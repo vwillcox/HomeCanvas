@@ -904,7 +904,8 @@ or a computer. The panel can't reach either, so they ask it: `GET /outbox` on
 the same port, with a sender's bearer token, held open for up to 50 seconds
 and answered the moment a link is sent. The companion app does this from a
 foreground service once "Receive links from the panel" is on; on a computer,
-`companion_pc/homecanvas-links` does it and opens each link in the browser.
+the helper in `companion_pc/` does it and opens each link in the browser.
+What both ends of this must agree on is `packages/homecanvas_link`.
 
 Each device makes its own X25519 key and sends the public half with every
 request (`X-Device-Key`, with `X-Device-Name` and `X-Device-Kind` for the

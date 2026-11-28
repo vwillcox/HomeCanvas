@@ -10,6 +10,10 @@
   voice, run in the background, bring a section of Settings and talk to the
   paired devices — the first steps to PC control and the phone app becoming
   add-ons of their own.
+- **The computer helper is new**, written in Dart: one file to download, for
+  Linux, Windows and macOS (only Linux tried on a real computer so far). It
+  can put a computer to sleep instead of shutting it down. On Linux, run its
+  `install` over the Python receiver: the pairing is kept.
 
 ## 2.0.0
 

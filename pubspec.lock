@@ -236,6 +236,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  homecanvas_links:
+    dependency: "direct dev"
+    description:
+      path: companion_pc
+      relative: true
+    source: path
+    version: "2.1.0"
   hooks:
     dependency: transitive
     description:

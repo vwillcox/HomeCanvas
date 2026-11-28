@@ -68,6 +68,10 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  # The computer's helper, tested here against the panel's own channel.
+  homecanvas_links:
+    path: companion_pc
+
 flutter:
   uses-material-design: true
   assets:
