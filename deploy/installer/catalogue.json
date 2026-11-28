@@ -393,7 +393,7 @@
     {
       "type": "pc_control",
       "name": "PC control",
-      "description": "Your computers: on or off, switch them off or to sleep, and wake them.",
+      "description": "Your computers: see which are on, switch them off or to sleep, and wake them.",
       "category": "Home lab",
       "width": 3,
       "height": 2

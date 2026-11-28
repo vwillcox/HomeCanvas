@@ -1940,7 +1940,7 @@ class _PairedDevicesDialogState extends State<_PairedDevicesDialog> {
                           'settings.pairName',
                           'Pair a phone or computer (name)',
                         ),
-                        hintText: "Mum's phone",
+                        hintText: tr('settings.pairNameHint', "Mum's phone"),
                         border: OutlineInputBorder(),
                       ),
                       onSubmitted: (_) => _add(),
