@@ -202,6 +202,25 @@ void main() {
       expect(woken, [('aa:bb:cc:dd:ee:ff', '10.0.0.30')]);
     });
 
+    test('still on while it shows its notice, however long it waited', () async {
+      await ask();
+      await choose('off', 'shutdown');
+      final waiting = outbox.poll(
+        sender: 'PC',
+        publicKey: pcPublic,
+        name: 'omarchy',
+        kind: 'computer',
+        wait: const Duration(seconds: 50),
+      );
+      await Future<void>.delayed(Duration.zero);
+      now = now.add(const Duration(seconds: 49));
+      await power().setPower(false);
+      expect((await waiting).items, hasLength(1));
+      // Not asking while the notice is up.
+      now = now.add(const Duration(seconds: 35));
+      expect(outbox.isHere(outbox.devices.single), isTrue);
+    });
+
     test('off, when it is not asking: off already', () async {
       await ask();
       now = now.add(const Duration(minutes: 5));
@@ -324,6 +343,37 @@ void main() {
       ));
       // Either of them: neither, rather than a guess.
       expect(pc('hey canvas turn off the laptop', computers: two), isNull);
+    });
+
+    test('one named for a word that means any: that one, said whole', () {
+      // "Desktop" means the PC, and is what one of them is called.
+      expect(pc('hey canvas turn the desktop off', computers: [
+        'laptop',
+        'desktop',
+      ]), (false, 'desktop'));
+      expect(pc('hey canvas turn the pc off', computers: ['laptop', 'PC']), (
+        false,
+        'pc',
+      ));
+      expect(
+        pc('hey canvas turn the desktop pc off', computers: [
+          'pc',
+          'Desktop PC',
+        ]),
+        (false, 'desktop pc'),
+      );
+      // Only part of a name: still the computer heard from last.
+      expect(
+        pc('hey canvas turn the computer off', computers: [
+          'omarchy',
+          'Kids Computer',
+        ]),
+        (false, null),
+      );
+      expect(
+        pc('hey canvas turn the pc off', computers: ['Desktop PC', 'Kids PC']),
+        (false, null),
+      );
     });
 
     test('a scene with "PC" in its name is Home Assistant’s still', () {

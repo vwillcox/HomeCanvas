@@ -4,7 +4,10 @@
 /// A device cannot be reached from the panel, so it asks: `GET /outbox` on
 /// the panel's port, held open until there is something for it, then asked
 /// again. Everything sent to it is sealed to its own key ([seal]), so
-/// nothing between — a router, a reverse proxy — can read or make it.
+/// nothing between — a router, a reverse proxy — can read it.
+///
+/// Sealing does not say who sealed: whatever can answer in the panel's place
+/// and has seen a device's public key can send to it.
 library;
 
 import 'dart:convert';

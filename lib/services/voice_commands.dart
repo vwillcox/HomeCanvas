@@ -619,6 +619,21 @@ class VoiceCommands {
       }
       if (tied) return null;
     }
+    // A name made of the switchable's own words — a computer called
+    // "Desktop" — counts when the whole of it was said: "turn the desktop
+    // off" is that one, not whichever was heard from last. Part of a name
+    // does not: "the computer" is not the "Kids Computer" for that.
+    if (picked == null) {
+      final whole = [
+        for (final MapEntry(:key, :value) in named.entries)
+          if (saidOthers.contains(key.$1) && value.every(said.contains))
+            (key, value.length),
+      ]..sort((a, b) => b.$2.compareTo(a.$2));
+      if (whole.isNotEmpty &&
+          (whole.length == 1 || whole[0].$2 > whole[1].$2)) {
+        picked = whole.first.$1;
+      }
+    }
     // A name with something else, and not its own word ("PC"): a name like
     // any other — "the office lights" — for Home Assistant.
     if (picked != null &&

@@ -145,8 +145,10 @@ if ($script:kept) { Write-Output 'keep' }
 
   @override
   Future<String> install(String from) async {
+    // Stopped even when run from where it goes: one already collecting would
+    // leave two, each with its own notice.
+    await _stop();
     if (File(from).absolute.path != File(program).absolute.path) {
-      await _stop();
       await place(from, program);
     }
     await must('reg', [

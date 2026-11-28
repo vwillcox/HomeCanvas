@@ -716,7 +716,7 @@ Anyone with the companion Android app (`companion_app/`) can share a photo, GIF,
 video, web link or note to the kiosk from any app's share sheet.
 
 Install **Phone sharing** from the Add-ons page first. A panel updated from
-before 2.1 with a phone already paired is given it.
+before 2.1 with anything already paired is given it.
 
 There's no relay: the kiosk runs its own small listener. Making that reachable
 from wherever the phones are — same Wi-Fi, or the whole internet — is up to

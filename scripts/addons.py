@@ -77,6 +77,10 @@ MAX_FILE = 512 * 1024
 MAX_INDEX = 4 * 1024 * 1024
 # Add-ons taken off by hand, which `ensure` leaves off.
 REMOVED = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "addons-removed.json")
+# Written once a panel has what it had before 2.1 (see `kept`), or turns out
+# to need none of it. After that what is installed is the owner's choice, and a
+# token made for something else brings nothing with it.
+CARRIED = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "addons-carried-2.1")
 
 
 class Refused(Exception):
@@ -356,7 +360,7 @@ PHONE_SHARE = "phone_share"
 
 def kept(c):
     """The add-ons this panel needs to go on doing what it did before 2.1:
-    PC control where a computer collects from it, Phone sharing where a phone
+    PC control where a computer collects from it, Phone sharing where anything
     is paired with it."""
     path = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "outbox.json")
     try:
@@ -364,20 +368,33 @@ def kept(c):
             devices = [d for d in json.load(f)["devices"] if isinstance(d, dict)]
     except (OSError, ValueError, KeyError, TypeError):
         devices = []
-    senders = lambda k: {str(d.get("sender")) for d in devices if d.get("kind") == k}
-    computers, phones = senders("computer"), senders("phone")
-    # A phone that only ever shares to the panel is nowhere but in its name
-    # for a token: any token that is not a computer's is taken for one.
+    kinds = {d.get("kind") for d in devices}
+    # A phone that only shares to the panel is never heard from otherwise, and
+    # may use the computer's token: 2.0 took shares from any of them, so any
+    # token is taken to be a phone's too.
     try:
         tokens = {str(t["name"]) for t in c["shareInbox"]["senderTokens"]}
     except (KeyError, TypeError):
         tokens = set()
     out = set()
-    if computers:
+    if "computer" in kinds:
         out.add(PC_CONTROL)
-    if phones or tokens - computers:
+    if "phone" in kinds or tokens:
         out.add(PHONE_SHARE)
     return out
+
+
+def carried_over(src, keep):
+    """Notes that this panel has what [keep] names, or says what [src] could
+    not give it, which the next update tries again."""
+    missing = sorted(keep - set(installed()) - removed())
+    if missing:
+        print(f"This panel used {', '.join(missing)} before 2.1, and {src} did not "
+              "give it: it does without until an update that can.", file=sys.stderr)
+        return
+    os.makedirs(os.path.dirname(CARRIED), exist_ok=True)
+    with open(CARRIED, "w") as f:
+        f.write("2.1\n")
 
 
 def theme_files():
@@ -552,9 +569,10 @@ def ensure(arg=None):
                     and (a["kind"] != "dart" or code_allowed(c))
                 ]
             connected = bool(c.get("immichUrl")) and bool(c.get("apiKey"))
+            carrying = official and not os.path.exists(CARRIED)
+            keep = kept(c) if carrying else frozenset()
             ids = wanted(cat, c.get("dashboard"), have, connected, removed(),
-                         theme_files(), starters=official,
-                         keep=kept(c) if official else frozenset())
+                         theme_files(), starters=official, keep=keep)
             if ids:
                 try:
                     fetch(src, cat, ids, ADDONS)
@@ -564,6 +582,8 @@ def ensure(arg=None):
                     place_described(ids)
                 where = "" if official else f" (from {src}, unchecked)"
                 print("Add-ons installed: " + ", ".join(ids) + where)
+            if carrying:
+                carried_over(src, keep)
         except Refused as e:
             print(f"Add-ons were not fetched from {src}: {e}", file=sys.stderr)
         except Exception as e:  # whatever it was, the build goes ahead

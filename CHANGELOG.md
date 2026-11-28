@@ -22,7 +22,7 @@
 - **Phone sharing, an add-on**: taking in what the phone app shares, reading
   notes aloud, and "Send to…" a phone. Pop-ups, the chime and Do Not Disturb
   stay with the panel, so Mastodon and Bluesky notifications need nothing.
-  A panel with a phone paired gets it with the update.
+  A panel with anything paired gets it with the update.
 - **Each computer says how "off" goes**: shut down or sleep, chosen on the
   panel. Computers already paired go on shutting down; a newly paired one
   asks for the choice first. Sleep needs the new helper — the panel never

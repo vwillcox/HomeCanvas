@@ -28,6 +28,7 @@ class FakeDesktop extends Desktop {
   bool keep = false;
   String? mac = 'aa:bb:cc:dd:ee:ff';
   Future<void> Function()? onPower;
+  Future<void> Function()? onAsk;
 
   @override
   Future<void> openUrl(String url) async => did.add('open $url');
@@ -39,6 +40,7 @@ class FakeDesktop extends Desktop {
   @override
   Future<bool> askToKeepOn(String title, String body, Duration time) async {
     did.add('ask $title');
+    await onAsk?.call();
     return keep;
   }
 

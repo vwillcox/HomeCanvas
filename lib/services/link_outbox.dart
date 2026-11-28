@@ -340,6 +340,10 @@ class LinkOutbox extends ChangeNotifier implements DeviceChannel {
       _listeners[device.kid]?.remove(heard);
       ready = _newer(device.kid, after);
     }
+    // Heard from as it takes these, however long it waited for them: what it
+    // then does — a notice half a minute long — keeps it from asking again,
+    // and it is still on meanwhile.
+    if (ready.isNotEmpty) device.seen = _clock();
     return OutboxPoll(kid: device.kid, items: ready);
   }
 

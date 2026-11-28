@@ -230,6 +230,9 @@ class Collector {
     }
   }
 
+  /// When the panel asked for the last notice put up, by its clock.
+  DateTime? _asked;
+
   /// Switches this computer off, or to sleep, as the panel asked — after a
   /// notice with a button to keep it on. Asked too long ago, it is not done.
   Future<void> _switchOff(Map<String, dynamic> command) async {
@@ -243,6 +246,14 @@ class Collector {
       log('Not switching off: asked ${age.inSeconds} seconds ago');
       return;
     }
+    // Pressed twice, or said as well as pressed: the first one's notice was
+    // the answer to both. Done after it, this would undo "Keep it on", or put
+    // a computer just woken back to sleep.
+    final last = _asked;
+    if (last != null && !at.isAfter(last.add(notice))) {
+      log('Not switching off: asked again while the last notice was up');
+      return;
+    }
     // How, as chosen on the panel for this computer. A panel from before
     // 2.1 does not say, and means shut down.
     final how = command['how'] ?? 'shutdown';
@@ -251,6 +262,7 @@ class Collector {
       return;
     }
     final sleeping = how == 'sleep';
+    _asked = at;
     log(
       'The panel asked this computer to ${sleeping ? 'sleep' : 'switch off'}',
     );
@@ -273,6 +285,12 @@ class Collector {
     // Closed early is not "keep it on": the rest of the time still.
     final left = notice - waited.elapsed;
     if (left > Duration.zero) await _pause(left);
+    // Looked at again: one put to sleep during the notice must not act on it
+    // hours later, as it wakes.
+    if (_now().difference(at) > powerFresh + notice) {
+      log('Not switching off: this computer slept before the notice was up');
+      return;
+    }
     log(sleeping ? 'Going to sleep' : 'Switching off');
     await (sleeping ? desktop.sleep() : desktop.shutDown());
   }

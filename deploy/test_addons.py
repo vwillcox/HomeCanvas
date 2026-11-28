@@ -373,12 +373,13 @@ class Panel(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.home = os.path.join(self.dir, "home")
         config = os.path.join(self.home, ".config", "homecanvas")
-        self.was = {k: getattr(addons, k) for k in ("CONFIG", "ADDONS", "THEMES", "REMOVED", "get")}
+        self.was = {k: getattr(addons, k) for k in ("CONFIG", "ADDONS", "THEMES", "REMOVED", "CARRIED", "get")}
         self.github = GitHub()
         addons.CONFIG = os.path.join(config, "config.json")
         addons.ADDONS = os.path.join(config, "addons")
         addons.THEMES = os.path.join(config, "themes")
         addons.REMOVED = os.path.join(config, "addons-removed.json")
+        addons.CARRIED = os.path.join(config, "addons-carried-2.1")
         addons.get = self.github.get
         self.env = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("HOMECANVAS_")}
         self.github.publish(addons.DEFAULT_REPO, checkout(
@@ -426,8 +427,9 @@ class Ensuring(Panel):
         # A token nothing has been heard from is taken for a phone's.
         self.assertEqual(kept("Sam"), {"phone_share"})
         self.outbox([("computer", "Desk")])
-        self.assertEqual(kept("Desk"), {"pc_control"})
-        self.assertEqual(kept("Desk", "Sam"), {"pc_control", "phone_share"})
+        # The phone may share with the computer's token.
+        self.assertEqual(kept("Desk"), {"pc_control", "phone_share"})
+        self.assertEqual(kept(), {"pc_control"})
         self.outbox([("phone", "Desk"), ("computer", "Desk")])
         self.assertEqual(kept("Desk"), {"pc_control", "phone_share"})
         # Records that make no sense are no computers.
@@ -436,17 +438,38 @@ class Ensuring(Panel):
             self.assertEqual(kept(), set(), record)
         self.assertEqual(addons.kept({"shareInbox": {"senderTokens": 3}}), set())
 
-    def test_ensure_adds_what_a_paired_panel_needs(self):
+    def with_both(self, **more):
         self.github.publish(addons.DEFAULT_REPO, checkout(
-            os.path.join(self.dir, "with_both"),
-            clock=dart("clock"), pc_control=dart("pc_control"),
-            phone_share=dart("phone_share")))
+            os.path.join(self.dir, f"cat{len(more)}"), clock=dart("clock"), **more))
+
+    def test_ensure_carries_over_what_a_paired_panel_needs_once(self):
         self.config(widgets=[{"type": "clock"}])
-        self.assertEqual(addons.ensure(), 0)
-        self.assertEqual(self.installed(), ["clock"])
         self.outbox([("computer", "Desk")])
+        # The catalogue has not got it yet: tried again the next time.
+        self.with_both()
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(addons.ensure(), 0)
+        self.assertIn("pc_control before 2.1", said.getvalue())
+        self.assertEqual(self.installed(), ["clock"])
+        self.assertFalse(os.path.exists(addons.CARRIED))
+        self.with_both(pc_control=dart("pc_control"),
+                       phone_share=dart("phone_share"))
         self.assertEqual(addons.ensure(), 0)
         self.assertEqual(self.installed(), ["clock", "pc_control"])
+        self.assertTrue(os.path.exists(addons.CARRIED))
+        # Carried over once: what is paired afterwards brings nothing.
+        self.outbox([("computer", "Desk"), ("phone", "Sam")])
+        self.assertEqual(addons.ensure(), 0)
+        self.assertEqual(self.installed(), ["clock", "pc_control"])
+
+    def test_a_new_panel_has_nothing_to_carry_over(self):
+        self.with_both(pc_control=dart("pc_control"))
+        self.config(widgets=[{"type": "clock"}])
+        self.assertEqual(addons.ensure(), 0)
+        self.outbox([("computer", "Desk")])
+        self.assertEqual(addons.ensure(), 0)
+        self.assertEqual(self.installed(), ["clock"])
 
     def test_one_taken_off_stays_off(self):
         cat = {"addons": [{"id": "pc_control", "types": ["pc_control"]},

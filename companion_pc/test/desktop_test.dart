@@ -182,6 +182,23 @@ void main() {
       ]);
     });
 
+    test(
+      'installed again from where it is: the one running is stopped',
+      () async {
+        final w = Windows(
+          run: ran.run,
+          start: ran.start,
+          environment: {'LOCALAPPDATA': '${temp.path}/app'},
+        );
+        final built = File('${temp.path}/built')..writeAsStringSync('program');
+        await w.install(built.path);
+        ran.commands.clear();
+        ran.environments.clear();
+        await w.install(w.program);
+        expect(ran.commands.first.first, 'taskkill');
+      },
+    );
+
     test('its hardware address, as Windows writes it', () async {
       ran.answers['powershell'] = '3C-52-82-00-AA-BB\r\n';
       expect(await windows().wakeAddress(), '3c:52:82:00:aa:bb');

@@ -127,6 +127,25 @@ void main() {
     expect(desktop.did, ['ask Switching off in 30 seconds']);
   });
 
+  test('put to sleep during the notice: not done on waking', () async {
+    desktop.onAsk = () async => now = now.add(const Duration(hours: 3));
+    await sent([off()]);
+    expect(desktop.did, ['ask Switching off in 30 seconds']);
+    expect(said.last, contains('slept before the notice was up'));
+  });
+
+  test('asked again while the notice was up: that one is moot', () async {
+    desktop.keep = true;
+    await sent([off(), off(ago: const Duration(seconds: -10))]);
+    expect(desktop.did, ['ask Switching off in 30 seconds']);
+    // Asked later on, it is asked for itself.
+    now = now.add(const Duration(minutes: 5));
+    await panel.send(off(how: 'sleep'));
+    final c = collector();
+    await c.run(once: true);
+    expect(desktop.did.last, 'ask Going to sleep in 30 seconds');
+  });
+
   test('asked too long ago, or in a way it does not know: left on', () async {
     await sent([
       off(ago: const Duration(seconds: 121)),
