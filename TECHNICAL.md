@@ -866,6 +866,10 @@ failing later with a TLS handshake error that names the wrong thing.
 
 ## Sharing and encryption
 
+What a phone shares is taken in by the **Phone sharing** add-on (in the
+add-ons catalogue), on the app's port for paired devices (`PanelLink`); the
+cards it comes up on, and the sealing, are the app's.
+
 There's no relay: the kiosk runs its own small HTTP listener. Getting that
 listener reachable from wherever the app is — same Wi-Fi, or the whole internet
 — is your own networking concern: a port forward, a reverse proxy, whatever you

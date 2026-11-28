@@ -1,12 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:home_canvas/config/app_config.dart';
-import 'package:home_canvas/services/config_service.dart';
 import 'package:home_canvas/services/parcel_carriers.dart';
-import 'package:home_canvas/services/share_inbox_service.dart';
 
 /// Recognising a parcel. In a file of its own, away from any widget test:
 /// those answer every real HTTP request with a 400, and the inbox's tests
@@ -204,79 +199,5 @@ void main() {
     expect(Carrier.named('Evri (Hermes UK)'), Carrier.evri);
     expect(Carrier.named('ups'), Carrier.ups);
     expect(Carrier.named('Some Courier'), isNull);
-  });
-
-  group('shared to the panel', () {
-    late HttpServer server;
-    late ShareInboxService inbox;
-    final shared = <SharedItem>[];
-
-    setUp(() async {
-      shared.clear();
-      final config = ConfigService();
-      config.config.shareInbox.senderTokens = [
-        SenderToken(name: 'Vinny', token: 'right'),
-      ];
-      inbox = ShareInboxService(config)..onShared = shared.add;
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen(inbox.handle);
-    });
-    tearDown(() => server.close(force: true));
-
-    Future<int> post(Map<String, Object> body) async {
-      final client = HttpClient();
-      try {
-        final r = await client.postUrl(
-          Uri.parse('http://127.0.0.1:${server.port}/share'),
-        );
-        r.headers
-          ..set('authorization', 'Bearer right')
-          ..contentType = ContentType.json;
-        r.write(jsonEncode(body));
-        final response = await r.close();
-        await response.drain<void>();
-        return response.statusCode;
-      } finally {
-        client.close();
-      }
-    }
-
-    test('a tracking link shared as a link is a parcel', () async {
-      expect(
-        await post({
-          'type': 'link',
-          'content': 'https://track.dpd.co.uk/parcels/15501234567890*19826',
-        }),
-        200,
-      );
-      final item = shared.single;
-      expect(item.type, ShareType.parcel);
-      expect(item.parcel!.carrier, Carrier.dpd);
-      expect(item.sender, 'Vinny');
-    });
-
-    test('a number sent as a parcel, with its name', () async {
-      expect(
-        await post({
-          'type': 'parcel',
-          'content': '5566778899',
-          'label': 'Birthday present',
-        }),
-        200,
-      );
-      expect(shared.single.parcel!.number, '5566778899');
-      expect(shared.single.title, 'Birthday present');
-    });
-
-    test('a parcel that is not one is turned away', () async {
-      expect(await post({'type': 'parcel', 'content': 'hello'}), 400);
-      expect(shared, isEmpty);
-    });
-
-    test('a note is still a note', () async {
-      expect(await post({'type': 'text', 'content': 'Buy milk'}), 200);
-      expect(shared.single.type, ShareType.text);
-      expect(shared.single.parcel, isNull);
-    });
   });
 }

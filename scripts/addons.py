@@ -349,20 +349,35 @@ def note_removed(add=(), drop=()):
 # The Photo albums: the kiosk's first screen until 2.0, an add-on since.
 ALBUMS = "immich_albums"
 
-# PC control: part of the app until 2.1, an add-on since.
+# PC control and Phone sharing: part of the app until 2.1, add-ons since.
 PC_CONTROL = "pc_control"
+PHONE_SHARE = "phone_share"
 
 
-def computer_paired():
-    """Whether a computer collects from this panel: one that could be switched
-    off by voice before 2.1, and needs the add-on for that to go on."""
+def kept(c):
+    """The add-ons this panel needs to go on doing what it did before 2.1:
+    PC control where a computer collects from it, Phone sharing where a phone
+    is paired with it."""
     path = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "outbox.json")
     try:
         with open(path) as f:
-            devices = json.load(f)["devices"]
-        return any(d.get("kind") == "computer" for d in devices)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return False
+            devices = [d for d in json.load(f)["devices"] if isinstance(d, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        devices = []
+    senders = lambda k: {str(d.get("sender")) for d in devices if d.get("kind") == k}
+    computers, phones = senders("computer"), senders("phone")
+    # A phone that only ever shares to the panel is nowhere but in its name
+    # for a token: any token that is not a computer's is taken for one.
+    try:
+        tokens = {str(t["name"]) for t in c["shareInbox"]["senderTokens"]}
+    except (KeyError, TypeError):
+        tokens = set()
+    out = set()
+    if computers:
+        out.add(PC_CONTROL)
+    if phones or tokens - computers:
+        out.add(PHONE_SHARE)
+    return out
 
 
 def theme_files():
@@ -373,7 +388,7 @@ def theme_files():
 
 
 def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=frozenset(),
-           starters=True, computer=False):
+           starters=True, keep=frozenset()):
     """The add-ons to fetch: what [dashboard] uses and [have] does not bring,
     and nothing that was taken off by hand ([gone]).
 
@@ -382,9 +397,8 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
 
     A panel [connected] to Immich that has not yet been given its albums tile
     — the app adds it on its first start with them built in — is given the
-    albums too: before 2.0 it opened on them. A panel with a [computer]
-    paired is given PC control, with or without a tile of it: before 2.1 the
-    app itself switched that computer off by voice.
+    albums too: before 2.0 it opened on them. Those named in [keep] are
+    wanted by name, tile or no tile (see [kept]).
 
     A panel with nothing yet is given the [cat]'s starter set, if it has
     [starters]: the catalogue does, a library never.
@@ -403,13 +417,11 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
             return []
         return [a["id"] for a in cat["addons"]
                 if a.get("starter") is True
-                or (computer and a["id"] == PC_CONTROL and a["id"] not in gone)]
+                or (a["id"] in keep and a["id"] not in gone)]
     missing = used - brought
     offered = isinstance(dashboard, dict) and dashboard.get("albumsOffered") is True
     if connected and not offered:
         missing.add(ALBUMS)
-    if computer:
-        missing.add(PC_CONTROL)
     missing -= brought
     theme = dashboard.get("themeId") if isinstance(dashboard, dict) else None
     dressed = set()
@@ -420,7 +432,8 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
         for a in cat["addons"]
         if a["id"] not in have
         and a["id"] not in gone
-        and (missing.intersection(a["types"])
+        and (a["id"] in keep
+             or missing.intersection(a["types"])
              or dressed.intersection(a.get("themes") or []))
     ]
 
@@ -541,7 +554,7 @@ def ensure(arg=None):
             connected = bool(c.get("immichUrl")) and bool(c.get("apiKey"))
             ids = wanted(cat, c.get("dashboard"), have, connected, removed(),
                          theme_files(), starters=official,
-                         computer=official and computer_paired())
+                         keep=kept(c) if official else frozenset())
             if ids:
                 try:
                     fetch(src, cat, ids, ADDONS)

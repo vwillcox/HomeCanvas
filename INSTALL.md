@@ -715,6 +715,9 @@ See [TV Remote](#tv-remote).
 Anyone with the companion Android app (`companion_app/`) can share a photo, GIF,
 video, web link or note to the kiosk from any app's share sheet.
 
+Install **Phone sharing** from the Add-ons page first. A panel updated from
+before 2.1 with a phone already paired is given it.
+
 There's no relay: the kiosk runs its own small listener. Making that reachable
 from wherever the phones are — same Wi-Fi, or the whole internet — is up to
 you: a port forward, a reverse proxy, whatever you already run.
@@ -952,7 +955,7 @@ The gear at the top right. Seven tabs:
 | **Home** | weather, Home Assistant, the television, the camera |
 | **Display** | the screen turning off, brightness, the dashboard |
 | **Volumes** | Do Not Disturb, and separate volumes for notifications, speech, the news reader and timers |
-| **Sharing** | paired devices, the share inbox, reading notes aloud |
+| **Sharing** | paired devices; and with their add-ons, the share inbox (reading notes aloud) and PC control |
 | **System** | restart, power off, and About — every library and its licence |
 
 ---

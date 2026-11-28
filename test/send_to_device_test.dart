@@ -7,12 +7,13 @@ import 'package:home_canvas/services/link_outbox.dart';
 import 'package:home_canvas/widgets/send_to_device.dart';
 
 void main() {
-  /// Opens "Send to…" on a panel with [kinds] paired, and the PC control
-  /// add-on when [pc].
-  Future<void> open(
+  /// A panel with [kinds] paired, and whichever of the Phone sharing and PC
+  /// control add-ons are said.
+  Future<void> show(
     WidgetTester tester, {
     required List<String> kinds,
-    required bool pc,
+    bool phone = false,
+    bool pc = false,
   }) async {
     final outbox = LinkOutbox(senders: () => ['S'], persist: false);
     for (final (i, kind) in kinds.indexed) {
@@ -24,7 +25,12 @@ void main() {
       );
     }
     final abilities = AddonAbilities()
-      ..start(installed: {if (pc) 'pc_control': (_) {}});
+      ..start(
+        installed: {
+          if (phone) 'phone_share': (_) {},
+          if (pc) 'pc_control': (_) {},
+        },
+      );
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -38,26 +44,52 @@ void main() {
         ),
       ),
     );
+  }
+
+  Future<void> open(WidgetTester tester) async {
     await tester.tap(find.text('Send to…'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('without PC control, computers are not offered', (tester) async {
-    await open(tester, kinds: ['phone', 'computer'], pc: false);
+  testWidgets('with neither add-on, there is nothing to send to', (
+    tester,
+  ) async {
+    await show(tester, kinds: ['phone', 'computer']);
+    expect(find.text('Send to…'), findsNothing);
+  });
+
+  testWidgets('phones with Phone sharing, computers with PC control', (
+    tester,
+  ) async {
+    await show(tester, kinds: ['phone', 'computer'], phone: true);
+    await open(tester);
     expect(find.text('a phone'), findsOneWidget);
     expect(find.text('a computer'), findsNothing);
   });
 
-  testWidgets('with it, they are', (tester) async {
-    await open(tester, kinds: ['phone', 'computer'], pc: true);
+  testWidgets('PC control alone: computers only', (tester) async {
+    await show(tester, kinds: ['phone', 'computer'], pc: true);
+    await open(tester);
+    expect(find.text('a phone'), findsNothing);
+    expect(find.text('a computer'), findsOneWidget);
+  });
+
+  testWidgets('both', (tester) async {
+    await show(tester, kinds: ['phone', 'computer'], phone: true, pc: true);
+    await open(tester);
     expect(find.text('a phone'), findsOneWidget);
     expect(find.text('a computer'), findsOneWidget);
   });
 
-  testWidgets('only a computer paired, and no PC control: says how', (
-    tester,
-  ) async {
-    await open(tester, kinds: ['computer'], pc: false);
+  testWidgets('none to send to yet: says how to have one', (tester) async {
+    await show(tester, kinds: ['computer'], phone: true);
+    await open(tester);
     expect(find.textContaining('add PC control'), findsOneWidget);
+  });
+
+  testWidgets('and with PC control alone, about computers', (tester) async {
+    await show(tester, kinds: ['phone'], pc: true);
+    await open(tester);
+    expect(find.textContaining('No computer is collecting'), findsOneWidget);
   });
 }

@@ -5,8 +5,19 @@ import '../addons/addon_abilities.dart';
 import '../l10n/l10n.dart';
 import '../services/link_outbox.dart';
 
+/// What "Send to…" can send to: phones with the Phone sharing add-on,
+/// computers with PC control, which sending to each is part of.
+({bool phones, bool computers}) _sendable(BuildContext context) {
+  final started = context.read<AddonAbilities?>()?.started ?? const <String>[];
+  return (
+    phones: started.contains('phone_share'),
+    computers: started.contains('pc_control'),
+  );
+}
+
 /// "Send to…" for a link: it opens on a phone or computer instead, or as
-/// well. Nothing at all where the panel has no outbox.
+/// well. Nothing at all where the panel has no outbox, or no add-on that
+/// sends.
 class SendToDeviceButton extends StatelessWidget {
   const SendToDeviceButton({
     super.key,
@@ -29,7 +40,10 @@ class SendToDeviceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.read<LinkOutbox?>() == null) return const SizedBox.shrink();
+    final can = _sendable(context);
+    if (context.read<LinkOutbox?>() == null || !(can.phones || can.computers)) {
+      return const SizedBox.shrink();
+    }
     return OutlinedButton.icon(
       onPressed: () async {
         await before?.call();
@@ -49,9 +63,8 @@ class SendToDeviceButton extends StatelessWidget {
   }
 }
 
-/// Offers the phones that collect links — and the computers, with the PC
-/// control add-on, which sending to a computer is part of — and sends [url]
-/// to each one touched. True if it went anywhere.
+/// Offers what collects links — phones, computers, as their add-ons are
+/// there — and sends [url] to each one touched. True if it went anywhere.
 Future<bool> showSendToDevice(
   BuildContext context, {
   required String url,
@@ -60,8 +73,7 @@ Future<bool> showSendToDevice(
 }) async {
   final outbox = context.read<LinkOutbox?>();
   if (outbox == null) return false;
-  final computers =
-      context.read<AddonAbilities?>()?.started.contains('pc_control') ?? false;
+  final can = _sendable(context);
   final sent = await showDialog<bool>(
     context: context,
     builder: (_) => ChangeNotifierProvider.value(
@@ -70,7 +82,8 @@ Future<bool> showSendToDevice(
         url: url,
         title: title,
         from: from,
-        computers: computers,
+        phones: can.phones,
+        computers: can.computers,
       ),
     ),
   );
@@ -82,9 +95,11 @@ class _SendDialog extends StatefulWidget {
     required this.url,
     this.title,
     this.from,
+    required this.phones,
     required this.computers,
   });
 
+  final bool phones;
   final bool computers;
 
   final String url;
@@ -125,7 +140,7 @@ class _SendDialogState extends State<_SendDialog> {
     final outbox = context.watch<LinkOutbox>();
     final devices = [
       for (final d in outbox.devices)
-        if (widget.computers || d.kind != 'computer') d,
+        if (d.kind == 'computer' ? widget.computers : widget.phones) d,
     ];
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return AlertDialog(
@@ -136,24 +151,27 @@ class _SendDialogState extends State<_SendDialog> {
       content: SizedBox(
         width: 560,
         child: devices.isEmpty
-            ? Text(
-                widget.computers
-                    ? tr(
-                        'sendTo.noDevices',
-                        'No phone or computer is collecting links yet. On a '
-                            'phone, turn on “Receive links from the panel” in '
-                            'the HomeCanvas Share app; on a computer, run the '
-                            'receiver in companion_pc.',
-                      )
-                    : tr(
-                        'sendTo.noPhones',
-                        'No phone is collecting links yet. On a phone, turn '
-                            'on “Receive links from the panel” in the '
-                            'HomeCanvas Share app. For a computer, add PC '
-                            'control from Add-ons.',
-                      ),
-                style: const TextStyle(fontSize: 18, height: 1.4),
-              )
+            ? Text(switch ((widget.phones, widget.computers)) {
+                (true, true) => tr(
+                  'sendTo.noDevices',
+                  'No phone or computer is collecting links yet. On a '
+                      'phone, turn on “Receive links from the panel” in '
+                      'the HomeCanvas Share app; on a computer, run the '
+                      'receiver in companion_pc.',
+                ),
+                (false, _) => tr(
+                  'sendTo.noComputers',
+                  'No computer is collecting links yet. Run the '
+                      'HomeCanvas helper on one.',
+                ),
+                _ => tr(
+                  'sendTo.noPhones',
+                  'No phone is collecting links yet. On a phone, turn '
+                      'on “Receive links from the panel” in the HomeCanvas '
+                      'Share app. For a computer, add PC control from '
+                      'Add-ons.',
+                ),
+              }, style: const TextStyle(fontSize: 18, height: 1.4))
             : SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -13,8 +11,6 @@ import 'config_service.dart';
 import 'link_outbox.dart';
 import 'panel_link.dart';
 import 'parcel_carriers.dart';
-import 'sealed_share.dart';
-import 'sealed_stream.dart';
 import 'tts_service.dart';
 import 'media_cache.dart';
 
@@ -53,21 +49,18 @@ class SharedItem {
   });
 }
 
-/// Takes in what is shared from the companion Android app and queues it for
-/// [IncomingShareOverlay] to show.
+/// The cards that come up over whatever is on screen — what was shared from
+/// a phone, and the panel's own news — queued for [IncomingShareOverlay] to
+/// show, with their chime, read-aloud and Do Not Disturb.
 ///
-/// It arrives through the panel's [PanelLink], which knows which paired
-/// device each request is from. There's no separate relay: the phone talks
-/// to the panel itself.
+/// What arrives from a phone is taken in by the **Phone sharing** add-on,
+/// which hands it here with [add]. The panel's own news, Mastodon's and
+/// Bluesky's among it, comes by [notice], add-on or not.
 class ShareInboxService extends ChangeNotifier {
   /// The app gives it the panel's [link]; without one — a test — it makes
   /// its own, which listens on nothing.
   ShareInboxService(this._configService, {PanelLink? link})
-    : link = link ?? _unheard(_configService) {
-    this.link
-      ..route('GET', '/pubkey', _publicKey)
-      ..route('POST', '/share', _share);
-  }
+    : link = link ?? _unheard(_configService);
 
   static PanelLink _unheard(ConfigService config) => PanelLink(
     config,
@@ -79,11 +72,11 @@ class ShareInboxService extends ChangeNotifier {
 
   final ConfigService _configService;
 
-  /// The panel's port, which shares and the deck arrive through.
+  /// The panel's port, which the deck arrives through.
   final PanelLink link;
 
-  /// A request as the port would handle it, for tests with a server of
-  /// their own — StreamerDeck's among them.
+  /// A request as the port would handle it, for StreamerDeck 1.0.1's test,
+  /// which has a server of its own.
   @visibleForTesting
   Future<void> handle(HttpRequest request) => link.handle(request);
 
@@ -119,26 +112,18 @@ class ShareInboxService extends ChangeNotifier {
 
   ShareInboxSettings get _settings => _configService.config.shareInbox;
 
-  /// The panel's end-to-end encryption identity. Rotated on a schedule; see
-  /// [ShareKeys] for why per-message keys matter more than the schedule does.
-  final ShareKeys keys = ShareKeys();
-  bool _keysReady = false;
-
   SharedItem? get current => _queue.isEmpty ? null : _queue.first;
   int get pendingCount => _queue.length;
 
   Future<void> start() async {
-    await keys.load();
-    _keysReady = true;
     await _extractChimeAsset();
     // The queue is not kept across a restart, so any file still here belongs
     // to a share nobody can open any more.
-    await clearFolder(_sharedDir);
-    link.use('share_inbox');
+    await clearFolder(sharedDir);
   }
 
   /// Where shared photos and videos are kept until they have been seen.
-  static Directory get _sharedDir =>
+  static Directory get sharedDir =>
       Directory(p.join(HomeCanvasCache.root, 'shared'));
 
   /// Empties [dir] of files, leaving the folder.
@@ -158,298 +143,6 @@ class ShareInboxService extends ChangeNotifier {
     }
   }
 
-  /// Content type a sealed body arrives as. The real type is inside, where
-  /// the network cannot see it.
-  static const String sealedMime = 'application/vnd.kiosk.sealed';
-
-  /// The key to seal a share to. Every sender is a paired device holding a
-  /// token, so it is handed out to them rather than to the world — it is not
-  /// secret, but there is no reason to answer strangers either.
-  Future<void> _publicKey(HttpRequest request, String sender) async {
-    // Something else may have opened the port while the keys load.
-    if (!_keysReady) {
-      request.response.statusCode = HttpStatus.serviceUnavailable;
-      await request.response.close();
-      return;
-    }
-    await keys.maybeRotate();
-    request.response
-      ..headers.contentType = ContentType.json
-      ..write(
-        jsonEncode({
-          'v': SealedShare.version,
-          'kid': keys.currentKeyId,
-          'key': base64Encode(await keys.currentPublicKey()),
-          'rotatedAt': keys.rotatedAt?.toIso8601String(),
-          'rotateEveryHours': keys.rotateEvery.inHours,
-        }),
-      );
-    await request.response.close();
-  }
-
-  /// Something shared, from [sender].
-  Future<void> _share(HttpRequest request, String sender) async {
-    try {
-      final contentType = request.headers.contentType;
-      final sealed = contentType?.mimeType == sealedMime;
-
-      if (!sealed && _settings.requireEncryption) {
-        // Refusing rather than quietly accepting: a setting that says
-        // everything must be encrypted is worth nothing if a sender can opt
-        // out by omitting a header.
-        debugPrint('ShareInbox: refused an unencrypted share from $sender');
-        request.response.statusCode = HttpStatus.preconditionFailed;
-        request.response.write(
-          'This kiosk accepts encrypted shares only. Update the app.',
-        );
-        await request.response.close();
-        return;
-      }
-
-      if (!sealed) {
-        // Said plainly, and only reachable when enforcement is off. Without
-        // it a plaintext share and an encrypted one both look like silence in
-        // the log, so there is no way to tell by reading it which you got.
-        debugPrint('ShareInbox: accepted a PLAINTEXT share from $sender');
-      }
-
-      if (sealed) {
-        await _handleSealed(request, sender);
-      } else if (contentType?.mimeType == 'application/json') {
-        await _handleJson(request, await _drain(request), sender);
-      } else if (contentType != null) {
-        await _handleFile(request, request, sender, contentType.mimeType);
-      } else {
-        request.response.statusCode = HttpStatus.badRequest;
-        await request.response.close();
-        return;
-      }
-    } on _TooLarge {
-      debugPrint('ShareInbox: refused an oversized share from $sender');
-      request.response.statusCode = HttpStatus.requestEntityTooLarge;
-      await request.response.close();
-    } on SealedAuthException catch (e) {
-      debugPrint('ShareInbox: rejected a sealed share from $sender: $e');
-      request.response.statusCode = HttpStatus.unauthorized;
-      request.response.write(e.message);
-      await request.response.close();
-    } on SealedFormatException catch (e) {
-      debugPrint('ShareInbox: malformed sealed share from $sender: $e');
-      request.response.statusCode = HttpStatus.badRequest;
-      request.response.write(e.message);
-      await request.response.close();
-    } catch (e) {
-      debugPrint('ShareInbox request error: $e');
-      request.response.statusCode = HttpStatus.internalServerError;
-      await request.response.close();
-    }
-  }
-
-  /// Opens a sealed body and hands the plaintext to the ordinary handlers.
-  ///
-  /// The decryption streams, so a video is written to disk a chunk at a time
-  /// rather than being assembled in memory first.
-  Future<void> _handleSealed(HttpRequest request, String sender) async {
-    if (!_keysReady) {
-      request.response.statusCode = HttpStatus.serviceUnavailable;
-      await request.response.close();
-      return;
-    }
-
-    final header = Completer<SealedHeader>();
-    // Plain StreamController, not broadcast: it holds what arrives until a
-    // listener attaches, which is what lets the route be chosen from the
-    // header — known only once the first bytes have been decrypted — without
-    // losing the bytes that followed it.
-    final plaintext = StreamController<List<int>>();
-
-    final reader = SealedReader(keyFor: keys.keyPairFor);
-    reader
-        .open(
-          request,
-          onHeader: (h) {
-            if (!header.isCompleted) header.complete(h);
-          },
-        )
-        .listen(
-          plaintext.add,
-          onError: (Object e, StackTrace st) {
-            if (!header.isCompleted) header.completeError(e, st);
-            if (!plaintext.isClosed) plaintext.addError(e, st);
-            unawaited(plaintext.close());
-          },
-          onDone: () {
-            if (!header.isCompleted) {
-              header.completeError(
-                const SealedFormatException('the message carried no header'),
-              );
-            }
-            if (!plaintext.isClosed) plaintext.close();
-          },
-          cancelOnError: true,
-        );
-
-    final open = await header.future;
-    // Naming the key it was sealed to, so rotation can be watched working:
-    // the id here changes when the panel rotates, and a share sealed to the
-    // previous key still opens for one further period.
-    debugPrint(
-      'ShareInbox: opened a SEALED share from $sender '
-      '(key ${open.kid}, ${open.mime})',
-    );
-
-    if (open.mime == 'application/json') {
-      await _handleJson(request, await _drain(plaintext.stream), sender);
-      return;
-    }
-    await _handleFile(request, plaintext.stream, sender, open.mime);
-  }
-
-  Future<void> _handleJson(
-    HttpRequest request,
-    List<int> bytes,
-    String sender,
-  ) async {
-    final body = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    final kindStr = body['type'] as String?;
-    final content = (body['content'] as String? ?? '').trim();
-    if (!const {'link', 'text', 'parcel'}.contains(kindStr) ||
-        content.isEmpty) {
-      request.response.statusCode = HttpStatus.badRequest;
-      await request.response.close();
-      return;
-    }
-    // A tracking link or number goes on the Parcels tile, whether it was
-    // sent as one or shared from a carrier's email like any other link.
-    final parcel = ParcelRef.find(content, explicit: kindStr == 'parcel');
-    if (kindStr == 'parcel' && parcel == null) {
-      request.response
-        ..statusCode = HttpStatus.badRequest
-        ..write('That is not a tracking number or a tracking link.');
-      await request.response.close();
-      return;
-    }
-    final label = body['label'] is String
-        ? (body['label'] as String).trim()
-        : '';
-    _enqueue(
-      SharedItem(
-        type: parcel != null
-            ? ShareType.parcel
-            : kindStr == 'link'
-            ? ShareType.link
-            : ShareType.text,
-        sender: sender,
-        content: content,
-        // Kept to a line, as the Parcels list keeps it.
-        title: parcel == null || label.isEmpty
-            ? null
-            : label.length > 60
-            ? label.substring(0, 60)
-            : label,
-        parcel: parcel,
-      ),
-    );
-    await _respondOk(request);
-  }
-
-  Future<void> _handleFile(
-    HttpRequest request,
-    Stream<List<int>> body,
-    String sender,
-    String mime,
-  ) async {
-    final type = _typeForMime(mime);
-    if (type == null) {
-      request.response.statusCode = HttpStatus.unsupportedMediaType;
-      await request.response.close();
-      return;
-    }
-    final dir = _sharedDir;
-    await dir.create(recursive: true);
-    final path = p.join(
-      dir.path,
-      '${DateTime.now().microsecondsSinceEpoch}${_extForMime(mime)}',
-    );
-    final sink = File(path).openWrite();
-    try {
-      // A sealed stream raises at the end if it was cut short, so reaching
-      // the end of this without error is what proves the file whole.
-      await sink.addStream(_capped(body, maxFileBytes));
-      await sink.close();
-    } catch (e) {
-      await sink.close();
-      // A half-written file from a message that failed its check is rubbish;
-      // leaving it would put a truncated video in the queue.
-      try {
-        await File(path).delete();
-      } catch (_) {}
-      rethrow;
-    }
-    _enqueue(SharedItem(type: type, sender: sender, localPath: path));
-    await _respondOk(request);
-  }
-
-  Future<void> _respondOk(HttpRequest request) async {
-    request.response.statusCode = HttpStatus.ok;
-    request.response.headers.contentType = ContentType.json;
-    request.response.write('{"ok":true}');
-    await request.response.close();
-  }
-
-  /// The most a link or a piece of text may run to: a phone's share of
-  /// either is a few hundred bytes.
-  static const maxJsonBytes = 1024 * 1024;
-
-  /// The most a shared file may run to — a long video from a phone — so
-  /// that a sender, or a stolen token, cannot fill the card.
-  static const maxFileBytes = 2 * 1024 * 1024 * 1024;
-
-  Future<List<int>> _drain(Stream<List<int>> stream) async {
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in _capped(stream, maxJsonBytes)) {
-      bytes.add(chunk);
-    }
-    return bytes.takeBytes();
-  }
-
-  /// [stream] as it is, until it has sent more than [max] bytes: then it
-  /// ends with [_TooLarge].
-  static Stream<List<int>> _capped(Stream<List<int>> stream, int max) async* {
-    var total = 0;
-    await for (final chunk in stream) {
-      total += chunk.length;
-      if (total > max) throw const _TooLarge();
-      yield chunk;
-    }
-  }
-
-  ShareType? _typeForMime(String mime) {
-    if (mime == 'image/gif') return ShareType.gif;
-    if (mime.startsWith('image/')) return ShareType.image;
-    if (mime.startsWith('video/')) return ShareType.video;
-    return null;
-  }
-
-  String _extForMime(String mime) {
-    switch (mime) {
-      case 'image/gif':
-        return '.gif';
-      case 'image/png':
-        return '.png';
-      case 'image/webp':
-        return '.webp';
-      case 'video/mp4':
-        return '.mp4';
-      case 'video/quicktime':
-        return '.mov';
-      case 'video/webm':
-        return '.webm';
-      default:
-        return mime.startsWith('image/') ? '.jpg' : '.bin';
-    }
-  }
-
   /// Puts up a card of the panel's own — [title] on it, [text] when it is
   /// opened — with the chime a share gets, and wakes the screen for it,
   /// unless Do Not Disturb is on.
@@ -460,7 +153,7 @@ class ShareInboxService extends ChangeNotifier {
     required String title,
     required String text,
     ParcelRef? parcel,
-  }) => _enqueue(
+  }) => add(
     SharedItem(
       type: ShareType.notice,
       sender: from,
@@ -470,7 +163,10 @@ class ShareInboxService extends ChangeNotifier {
     ),
   );
 
-  void _enqueue(SharedItem item) {
+  /// Queues [item]'s card, tells [onShared], and — unless Do Not Disturb is
+  /// on — chimes, reads a note out if that is switched on, and wakes the
+  /// screen.
+  void add(SharedItem item) {
     _queue.add(item);
     notifyListeners();
     onShared?.call(item);
@@ -563,9 +259,4 @@ class ShareInboxService extends ChangeNotifier {
     _chime?.dispose();
     super.dispose();
   }
-}
-
-/// A share bigger than the inbox takes.
-class _TooLarge implements Exception {
-  const _TooLarge();
 }
