@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:home_canvas/addons/addon_abilities.dart';
-import 'package:home_canvas/addons/built_in.dart';
 import 'package:home_canvas/config/app_config.dart';
 import 'package:home_canvas/services/config_service.dart';
 import 'package:home_canvas/services/device_channel.dart';
@@ -123,11 +122,15 @@ void main() {
     expect(await ask('GET', '/broken'), HttpStatus.internalServerError);
   });
 
-  test('PC control uses the channel as it starts', () async {
+  test('an add-on that talks to devices uses the channel', () async {
     await panel.start();
     AddonAbilities()
       ..provide<DeviceChannel>(outbox)
-      ..start(builtIn: builtInAddons);
+      ..start(
+        installed: {
+          'pc_control': (host) => host.find<DeviceChannel>()?.use(host.id),
+        },
+      );
     await panel.refreshFromSettings();
     expect(panel.port, isNotNull);
   });

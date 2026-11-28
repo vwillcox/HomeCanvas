@@ -407,6 +407,43 @@ class Panel(unittest.TestCase):
 class Ensuring(Panel):
     """addons.py ensure, as install.sh runs it before every build."""
 
+    def outbox(self, *kinds):
+        """The panel's record of what is paired, as the app writes it."""
+        path = os.path.join(os.path.dirname(addons.ADDONS), "outbox.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(kinds[0] if kinds and kinds[0].startswith("{") else
+                    json.dumps({"devices": [{"name": k, "kind": k} for k in kinds]}))
+
+    def test_a_panel_with_a_computer_paired_keeps_pc_control(self):
+        self.github.publish(addons.DEFAULT_REPO, checkout(
+            os.path.join(self.dir, "with_pc"),
+            clock=dart("clock"), pc_control=dart("pc_control")))
+        self.config(widgets=[{"type": "clock"}])
+        # Phones, and a record that makes no sense, are not computers.
+        for record in (("phone",), ("{\"devices\": 3}",), ("{\"devices\": [1]}",)):
+            self.outbox(*record)
+            self.assertEqual(addons.ensure(), 0)
+            self.assertEqual(self.installed(), ["clock"], record)
+        self.outbox("phone", "computer")
+        self.assertEqual(addons.ensure(), 0)
+        self.assertEqual(self.installed(), ["clock", "pc_control"])
+
+    def test_pc_control_taken_off_stays_off(self):
+        cat = {"addons": [{"id": "pc_control", "types": ["pc_control"]},
+                          {"id": "clock", "types": ["clock"], "starter": True}]}
+        dash = {"widgets": [{"type": "clock"}]}
+        have = {"clock": {"types": ["clock"]}}
+        self.assertEqual(addons.wanted(cat, dash, have, computer=True), ["pc_control"])
+        self.assertEqual(addons.wanted(cat, dash, have, computer=True, gone={"pc_control"}), [])
+        self.assertEqual(addons.wanted(cat, dash, have), [])
+        # A panel with nothing yet has it beside the starters.
+        self.assertEqual(addons.wanted(cat, {}, {}, computer=True), ["pc_control", "clock"])
+        self.assertEqual(addons.wanted(cat, {}, {}, computer=True, gone={"pc_control"}), ["clock"])
+        self.assertEqual(addons.wanted(cat, {}, {}), ["clock"])
+        # Before the catalogue has it, nothing is asked of it.
+        self.assertEqual(addons.wanted({"addons": []}, dash, have, computer=True), [])
+
     def test_a_library_brings_code_only_with_the_switch_on(self):
         self.library(tide=dart("tide"), sea=described("sea", "sea"))
         dash = {"addonLibraries": [self.LIBRARY],

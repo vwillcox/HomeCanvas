@@ -907,6 +907,9 @@ the same port, with a sender's bearer token, held open for up to 50 seconds
 and answered the moment a link is sent. The companion app does this from a
 foreground service once "Receive links from the panel" is on; on a computer,
 the helper in `companion_pc/` does it and opens each link in the browser.
+Computers are the **PC control** add-on's (in the add-ons catalogue): sending
+to one, switching it off and waking it. The app keeps what the add-on is made
+from, `DeviceChannel` and `ComputerPower`.
 What both ends of this must agree on is `packages/homecanvas_link`.
 
 Each device makes its own X25519 key and sends the public half with every

@@ -5,7 +5,6 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:home_canvas/addons/addon_host.dart';
-import 'package:home_canvas/addons/pc_control.dart';
 import 'package:home_canvas/dashboard/dashboard_model.dart';
 import 'package:home_canvas/services/computer_power.dart';
 import 'package:home_canvas/services/link_outbox.dart';
@@ -362,7 +361,7 @@ class _Computers implements Switchable {
   String get label => 'PC';
 
   @override
-  Set<String> get words => PcSwitchable.pcWords;
+  Set<String> get words => const {'pc', 'computer', 'desktop'};
 
   @override
   bool get ready => true;

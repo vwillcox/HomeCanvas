@@ -349,6 +349,21 @@ def note_removed(add=(), drop=()):
 # The Photo albums: the kiosk's first screen until 2.0, an add-on since.
 ALBUMS = "immich_albums"
 
+# PC control: part of the app until 2.1, an add-on since.
+PC_CONTROL = "pc_control"
+
+
+def computer_paired():
+    """Whether a computer collects from this panel: one that could be switched
+    off by voice before 2.1, and needs the add-on for that to go on."""
+    path = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "outbox.json")
+    try:
+        with open(path) as f:
+            devices = json.load(f)["devices"]
+        return any(d.get("kind") == "computer" for d in devices)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
 
 def theme_files():
     """The ids of the themes in the themes folder: downloaded, or made by hand."""
@@ -358,7 +373,7 @@ def theme_files():
 
 
 def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=frozenset(),
-           starters=True):
+           starters=True, computer=False):
     """The add-ons to fetch: what [dashboard] uses and [have] does not bring,
     and nothing that was taken off by hand ([gone]).
 
@@ -367,7 +382,9 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
 
     A panel [connected] to Immich that has not yet been given its albums tile
     — the app adds it on its first start with them built in — is given the
-    albums too: before 2.0 it opened on them.
+    albums too: before 2.0 it opened on them. A panel with a [computer]
+    paired is given PC control, with or without a tile of it: before 2.1 the
+    app itself switched that computer off by voice.
 
     A panel with nothing yet is given the [cat]'s starter set, if it has
     [starters]: the catalogue does, a library never.
@@ -384,11 +401,15 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
     if not used and not have:
         if not starters:
             return []
-        return [a["id"] for a in cat["addons"] if a.get("starter") is True]
+        return [a["id"] for a in cat["addons"]
+                if a.get("starter") is True
+                or (computer and a["id"] == PC_CONTROL and a["id"] not in gone)]
     missing = used - brought
     offered = isinstance(dashboard, dict) and dashboard.get("albumsOffered") is True
     if connected and not offered:
         missing.add(ALBUMS)
+    if computer:
+        missing.add(PC_CONTROL)
     missing -= brought
     theme = dashboard.get("themeId") if isinstance(dashboard, dict) else None
     dressed = set()
@@ -519,7 +540,8 @@ def ensure(arg=None):
                 ]
             connected = bool(c.get("immichUrl")) and bool(c.get("apiKey"))
             ids = wanted(cat, c.get("dashboard"), have, connected, removed(),
-                         theme_files(), starters=official)
+                         theme_files(), starters=official,
+                         computer=official and computer_paired())
             if ids:
                 try:
                     fetch(src, cat, ids, ADDONS)

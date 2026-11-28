@@ -6,13 +6,8 @@ import 'package:home_canvas/addons/addon_abilities.dart';
 import 'package:home_canvas/addons/addon_host.dart';
 import 'package:home_canvas/addons/addon_settings.dart';
 import 'package:home_canvas/addons/addon_starter.dart';
-import 'package:home_canvas/addons/built_in.dart';
-import 'package:home_canvas/addons/pc_control.dart';
 import 'package:home_canvas/dashboard/dashboard_model.dart';
-import 'package:home_canvas/services/computer_power.dart';
-import 'package:home_canvas/services/device_channel.dart';
 import 'package:home_canvas/services/home_control.dart';
-import 'package:home_canvas/services/link_outbox.dart';
 import 'package:home_canvas/services/tv_service.dart';
 import 'package:home_canvas/services/voice_commands.dart';
 
@@ -282,40 +277,6 @@ void main() {
       expect(heard('turn arty off')?.others, isEmpty);
       expect(heard('turn the tv off')?.others, isEmpty);
       expect(heard('turn the bedroom heater on'), isNull);
-    });
-  });
-
-  group('PC control', () {
-    test('brings the computers, over the panel’s channel', () {
-      final outbox = LinkOutbox(senders: () => [], persist: false);
-      final abilities = AddonAbilities()
-        ..provide<DeviceChannel>(outbox)
-        ..start(builtIn: builtInAddons);
-      final pc = abilities.switchable('pc')!;
-      expect(pc.words, {'pc', 'computer', 'desktop'});
-      expect(pc.ready, isFalse, reason: 'no computer is paired');
-      expect(abilities.find<ComputerPower>(), isNotNull);
-    });
-
-    test('without a channel, brings nothing', () {
-      final abilities = AddonAbilities()..start(builtIn: builtInAddons);
-      expect(abilities.switchables, isEmpty);
-    });
-
-    test('says what it always said', () {
-      String? said(PcSwitch r, {bool on = true}) =>
-          PcSwitchable.said(r, on: on);
-      expect(said(PcSwitch.done), isNull);
-      expect(said(PcSwitch.none), isNull);
-      expect(said(PcSwitch.already), 'The PC is already on.');
-      expect(said(PcSwitch.already, on: false), 'The PC is already off.');
-      expect(said(PcSwitch.notWoken), "The PC didn't wake up.");
-      expect(
-        said(PcSwitch.cannotWake),
-        "The PC hasn't told the panel how to wake it yet.",
-      );
-      expect(said(PcSwitch.notChosen), contains('Choose in Settings'));
-      expect(said(PcSwitch.cannotSleep), contains('too old'));
     });
   });
 }

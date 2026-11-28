@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../addons/addon_abilities.dart';
 import '../l10n/l10n.dart';
 import '../services/link_outbox.dart';
 
@@ -48,8 +49,9 @@ class SendToDeviceButton extends StatelessWidget {
   }
 }
 
-/// Offers the phones and computers that collect links, and sends [url] to
-/// each one touched. True if it went anywhere.
+/// Offers the phones that collect links — and the computers, with the PC
+/// control add-on, which sending to a computer is part of — and sends [url]
+/// to each one touched. True if it went anywhere.
 Future<bool> showSendToDevice(
   BuildContext context, {
   required String url,
@@ -58,18 +60,32 @@ Future<bool> showSendToDevice(
 }) async {
   final outbox = context.read<LinkOutbox?>();
   if (outbox == null) return false;
+  final computers =
+      context.read<AddonAbilities?>()?.started.contains('pc_control') ?? false;
   final sent = await showDialog<bool>(
     context: context,
     builder: (_) => ChangeNotifierProvider.value(
       value: outbox,
-      child: _SendDialog(url: url, title: title, from: from),
+      child: _SendDialog(
+        url: url,
+        title: title,
+        from: from,
+        computers: computers,
+      ),
     ),
   );
   return sent ?? false;
 }
 
 class _SendDialog extends StatefulWidget {
-  const _SendDialog({required this.url, this.title, this.from});
+  const _SendDialog({
+    required this.url,
+    this.title,
+    this.from,
+    required this.computers,
+  });
+
+  final bool computers;
 
   final String url;
   final String? title;
@@ -107,7 +123,10 @@ class _SendDialogState extends State<_SendDialog> {
   @override
   Widget build(BuildContext context) {
     final outbox = context.watch<LinkOutbox>();
-    final devices = outbox.devices;
+    final devices = [
+      for (final d in outbox.devices)
+        if (widget.computers || d.kind != 'computer') d,
+    ];
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return AlertDialog(
       title: Text(
@@ -118,13 +137,21 @@ class _SendDialogState extends State<_SendDialog> {
         width: 560,
         child: devices.isEmpty
             ? Text(
-                tr(
-                  'sendTo.noDevices',
-                  'No phone or computer is collecting links yet. On a phone, '
-                      'turn on “Receive links from the panel” in the '
-                      'HomeCanvas Share app; on a computer, run the receiver '
-                      'in companion_pc.',
-                ),
+                widget.computers
+                    ? tr(
+                        'sendTo.noDevices',
+                        'No phone or computer is collecting links yet. On a '
+                            'phone, turn on “Receive links from the panel” in '
+                            'the HomeCanvas Share app; on a computer, run the '
+                            'receiver in companion_pc.',
+                      )
+                    : tr(
+                        'sendTo.noPhones',
+                        'No phone is collecting links yet. On a phone, turn '
+                            'on “Receive links from the panel” in the '
+                            'HomeCanvas Share app. For a computer, add PC '
+                            'control from Add-ons.',
+                      ),
                 style: const TextStyle(fontSize: 18, height: 1.4),
               )
             : SingleChildScrollView(

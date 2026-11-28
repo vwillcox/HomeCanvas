@@ -17,7 +17,8 @@
 - **PC control, an add-on**: a tile showing each computer as on or off, to
   switch off, put to sleep or wake it, with its own section in Settings for
   the name, how "off" goes and the wake address. It needs nothing from the
-  phone app.
+  phone app. "Turn the PC off" and "Send to…" a computer are part of it now;
+  a panel with a computer already paired gets it with the update.
 - **Each computer says how "off" goes**: shut down or sleep, chosen on the
   panel. Computers already paired go on shutting down; a newly paired one
   asks for the choice first. Sleep needs the new helper — the panel never

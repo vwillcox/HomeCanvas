@@ -334,6 +334,7 @@
   "sendTo.done": "Done",
   "sendTo.failed": "Could not send it",
   "sendTo.noDevices": "No phone or computer is collecting links yet. On a phone, turn on “Receive links from the panel” in the HomeCanvas Share app; on a computer, run the receiver in companion_pc.",
+  "sendTo.noPhones": "No phone is collecting links yet. On a phone, turn on “Receive links from the panel” in the HomeCanvas Share app. For a computer, add PC control from Add-ons.",
   "sendTo.sent": "Sent",
   "sendTo.title": "Send to…",
   "settings.03ForWhenThe": "0-3, for when the phone gets its own orientation wrong",

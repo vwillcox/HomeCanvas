@@ -278,8 +278,9 @@ videos, links and notes to the kiosk from any app's share sheet, from anywhere,
 by a voice that runs on the Pi. New Mastodon and Bluesky notifications can pop
 up on the panel the same way, from the accounts their tiles sign in to. And the
 other way: **Send to…** on a post, a news story or an open page puts it on your
-phone as a notification, or opens it in your computer's browser
-([companion_pc](companion_pc/README.md)) — sealed to that device's own key.
+phone as a notification — or, with the **PC control** add-on, opens it in your
+computer's browser ([companion_pc](companion_pc/README.md)) — sealed to that
+device's own key.
 
 **A phone as a camera** — an old Android phone running IP Webcam becomes a
 camera in a corner window; pinch to drive the phone's own zoom.

@@ -602,8 +602,8 @@ void main() async {
   // "Turn the TV off", "lights on", "I'm going to bed". The lights go
   // through Home Assistant's Assist, which knows which lights there are;
   // what went wrong is said, what went right is only shown.
-  // What add-ons bring can be switched by voice too: the PC, off through
-  // its own receiver and on by Wake-on-LAN (lib/addons/pc_control.dart).
+  // What add-ons bring can be switched by voice too, such as the PC with the
+  // PC control add-on.
   // Made below: a routine's question is answered through it.
   late final VoiceService voice;
   final house = HomeControl(

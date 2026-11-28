@@ -1,8 +1,9 @@
 # Links from the panel, on a computer
 
-Touch **Send to…** on a post, a news story or an open page on the panel, pick
-this computer, and the page opens in your browser here, with a notification
-saying where it came from.
+With the **PC control** add-on on the panel, touch **Send to…** on a post, a
+news story or an open page, pick this computer, and the page opens in your
+browser here, with a notification saying where it came from. The panel can
+also switch this computer off, put it to sleep and wake it.
 
 `homecanvas-links` asks the panel for links over the port paired devices
 use, a request at a time held open until there is one. Each link is sealed on
@@ -33,8 +34,9 @@ Linux needs `xdg-open` and `notify-send` (in `libnotify`).
 
 ## Setting it up
 
-In the panel's **Settings → Sharing → Paired devices**, pair the computer by
-name and copy its token. Then, with the file you downloaded:
+Install **PC control** from the panel's Add-ons page. Then, in the panel's
+**Settings → Sharing → Paired devices**, pair the computer by name and copy
+its token. With the file you downloaded:
 
 ```sh
 ./homecanvas-links-linux-x64 setup http://192.168.1.40:8081 TOKEN
