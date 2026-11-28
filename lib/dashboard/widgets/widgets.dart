@@ -10,6 +10,9 @@ import 'custom/custom_registry.dart';
 /// is what widgets are made from. See `lib/dashboard/widgets/README.md`.
 void registerBuiltInWidgets() => registerCustomCodeWidgets();
 
+/// The add-ons in Dart built into this copy of the app, by name.
+Set<String> get compiledAddons => {...addonWidgets.keys};
+
 /// The installed add-ons that do more than bring widgets, by name: each
 /// the `start` the app calls as it comes up. See `AddonHost`.
 Map<String, AddonStart> get installedAddonStarts => addonStarts;

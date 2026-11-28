@@ -3,8 +3,10 @@
     python3 -m unittest deploy/test_addons.py
 """
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -294,6 +296,19 @@ class Registry(unittest.TestCase):
         registry = self.generate()
         self.assertIn("'tide': () =>", registry)
 
+    def test_code_claiming_a_type_the_panel_has_is_not_compiled_in(self):
+        checkout(
+            os.path.join(self.dir, "repo"),
+            clock=dart("clock"),
+            # Sorts before the catalogue's own, so would register first.
+            aardvark=dart("aardvark", ["clock"], repo="someone/library"),
+        )
+        write_config(self.home, codeWidgets=True)
+        registry = self.generate()
+        self.assertNotIn("aardvark", registry)
+        self.assertIn("'clock': () => a0.widgetTypes,", registry)
+        self.assertEqual(os.listdir(os.path.join(self.dest, "addons")), ["clock"])
+
 
 def write_config(home, **dashboard):
     """A panel's config.json under [home], with [dashboard] as its dashboard."""
@@ -543,6 +558,48 @@ class BuildingIn(Panel):
         # Only true is on.
         self.config(codeWidgets="yes")
         self.assertEqual(self.built(), ["clock", "radio", "unifi"])
+
+    def built_and_said(self):
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            built = self.built()
+        return built, said.getvalue()
+
+    def test_a_library_never_fills_a_type_the_catalogue_brings(self):
+        self.install("clock")
+        self.install("sea", repo=addons.DEFAULT_REPO, types=["sea", "surf"])
+        # One taken type is enough, wherever its name sorts.
+        self.install("aardvark", repo=self.LIBRARY, types=["clock"])
+        self.install("zebra", repo=self.LIBRARY, types=["zebra", "surf"])
+        self.install("tide", repo=self.LIBRARY)
+        self.config(codeWidgets=True)
+        built, said = self.built_and_said()
+        self.assertEqual(built, ["clock", "sea", "tide"])
+        self.assertIn('Add-on aardvark is from someone/library and brings "clock", '
+                      "which clock already does: it is left out of the build.", said)
+        self.assertIn('Add-on zebra is from someone/library and brings "surf", '
+                      "which sea already does", said)
+
+    def test_two_from_libraries_never_share_a_type(self):
+        self.install("clock")
+        # Left out over the clock, so its other type is still to be had.
+        self.install("aardvark", repo=self.LIBRARY, types=["clock", "tide"])
+        self.install("tide", repo=self.LIBRARY)
+        self.install("tide_too", repo="other/library", types=["tide"])
+        self.config(codeWidgets=True)
+        built, said = self.built_and_said()
+        self.assertEqual(built, ["clock", "tide"])
+        self.assertIn('Add-on tide_too is from other/library and brings "tide", '
+                      "which tide already does", said)
+
+    def test_with_the_switch_off_the_switch_is_what_is_said(self):
+        self.install("clock")
+        self.install("aardvark", repo=self.LIBRARY, types=["clock"])
+        self.config()
+        built, said = self.built_and_said()
+        self.assertEqual(built, ["clock"])
+        self.assertIn('only while "Widgets written in Dart" is on', said)
+        self.assertNotIn("already does", said)
 
     def test_the_catalogue_is_the_one_this_panel_reads(self):
         self.install("clock", repo="someone/fork")

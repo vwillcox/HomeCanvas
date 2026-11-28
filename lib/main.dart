@@ -534,6 +534,7 @@ void main() async {
     repo: dashboard.settings.addonsRepo,
     libraries: () => dashboard.settings.addonLibraries,
     allowsCode: () => dashboard.settings.codeWidgets,
+    compiled: () => compiledAddons,
   );
 
   final homey = HomeyService(config);

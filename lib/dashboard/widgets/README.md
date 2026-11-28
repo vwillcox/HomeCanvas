@@ -49,8 +49,10 @@ index's sums and nothing more — nobody has reviewed them — so the page
 marks each add-on from one as untested, and one written in Dart is built
 in only while the panel's own "Widgets written in Dart" switch is on. The
 catalogue is read first: a library's add-on with a name or a widget type
-the catalogue has is left out. The builder is asked for one as
-`name@owner/repository`.
+the catalogue has is left out. Nor is one in Dart built in where it brings
+a widget type the panel already has — the types its `addon.json` lists —
+and the Add-ons page says when a downloaded add-on is not in the app, and
+why. The builder is asked for one as `name@owner/repository`.
 
 ### Working on add-ons
 

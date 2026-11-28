@@ -26,7 +26,8 @@ library is asked only for what the catalogue does not have at all — not for
 a widget type or theme it has, even one taken off this panel by hand. An
 add-on in Dart from a library is code nobody has checked, so it is fetched,
 and built in, only while the panel's own "Widgets written in Dart" switch is
-on: "codeWidgets" under "dashboard".
+on: "codeWidgets" under "dashboard". Nor is it built in where it brings a
+widget type the panel already has.
 
 `ensure` is run before a build by install.sh and sync.sh. A panel whose
 dashboard was laid out when its widgets were built in keeps them: whatever
@@ -436,20 +437,39 @@ def dart_addons():
     only while the panel's own "Widgets written in Dart" switch is on —
     whatever put it in the add-ons folder. Off, it is left out until the
     switch is on again, and said so.
+
+    Nor may it fill a widget type the panel has: one bringing a type of the
+    catalogue's, or of a library add-on already taken, is left out whole, and
+    said so. Its code would run even though the app kept the other's widget —
+    or its widget would be kept, being registered first. The types are the
+    ones its addon.json lists.
     """
     main, allowed = catalogue(), code_allowed(config())
+    have = installed()
+    # Widget type -> the add-on the panel has it from.
+    taken = {t: id for id, m in have.items() if from_catalogue(m, main)
+             for t in names(m, "types", TYPE)}
     out = []
-    for id, m in installed().items():
+    for id, m in have.items():
         entry = m.get("entry")
         if not (m.get("kind") == "dart" and ID.match(id)
                 and isinstance(entry, str) and DART_FILE.match(entry)
                 and os.path.isfile(os.path.join(ADDONS, id, entry))):
             continue
-        if not allowed and not from_catalogue(m, main):
-            print(f"Add-on {id} is from {m['repo']}, which nobody has checked: it is "
-                  "built in only while \"Widgets written in Dart\" is on.",
-                  file=sys.stderr)
-            continue
+        if not from_catalogue(m, main):
+            if not allowed:
+                print(f"Add-on {id} is from {m['repo']}, which nobody has checked: it is "
+                      "built in only while \"Widgets written in Dart\" is on.",
+                      file=sys.stderr)
+                continue
+            types = names(m, "types", TYPE)
+            claimed = next((t for t in types if t in taken), None)
+            if claimed:
+                print(f"Add-on {id} is from {m['repo']} and brings \"{claimed}\", which "
+                      f"{taken[claimed]} already does: it is left out of the build.",
+                      file=sys.stderr)
+                continue
+            taken.update((t, id) for t in types)
         out.append((id, entry, m.get("starts") is True))
     return out
 
