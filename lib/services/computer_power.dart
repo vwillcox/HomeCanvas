@@ -1,5 +1,3 @@
-import 'package:homecanvas_link/homecanvas_link.dart' show canSleep;
-
 import 'device_channel.dart';
 import 'voice_commands.dart' show VoiceCommands;
 import 'wake_on_lan.dart';
@@ -86,22 +84,24 @@ class ComputerPower {
   }
 
   /// Switches [named] — or the computer, with one — on or off.
+  Future<PcSwitch> setPower(bool on, {String? named}) async {
+    final pc = find(named);
+    return pc == null ? PcSwitch.none : switchComputer(pc, on);
+  }
+
+  /// Switches [pc] on or off — the one a tile or a list has in hand.
   ///
   /// Switching on waits, up to [wakeWait], to hear from it, and says
   /// [PcSwitch.notWoken] when it does not: the packet is sent across the
   /// router, which may not pass it on, and the only way to know is to see
   /// whether the computer comes.
-  Future<PcSwitch> setPower(bool on, {String? named}) async {
-    final pc = find(named);
-    if (pc == null) return PcSwitch.none;
+  Future<PcSwitch> switchComputer(OutboxDevice pc, bool on) async {
     final here = outbox.isHere(pc);
     if (here == on) return PcSwitch.already;
     if (!on) {
       final how = pc.settings['off'];
       if (how == null) return PcSwitch.notChosen;
-      if (how == canSleep && !pc.can.contains(canSleep)) {
-        return PcSwitch.cannotSleep;
-      }
+      if (how == 'sleep' && !pc.canSleep) return PcSwitch.cannotSleep;
       await outbox.command(pc, {'do': 'power', 'state': 'off', 'how': how});
       return PcSwitch.done;
     }

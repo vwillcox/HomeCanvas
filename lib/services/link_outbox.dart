@@ -64,6 +64,9 @@ class OutboxDevice {
   /// What it is called on the panel: the name chosen for it, or its own.
   String get label => settings['name'] ?? name;
 
+  /// Whether it can be put to sleep, and not only shut down.
+  bool get canSleep => can.contains(link.canSleep);
+
   static OutboxDevice? fromJson(Object? j) {
     if (j is! Map<String, dynamic>) return null;
     try {
