@@ -1,3 +1,4 @@
+import '../../addons/addon_abilities.dart';
 import 'custom/custom_registry.dart';
 
 /// Every widget type this build of the dashboard has.
@@ -8,3 +9,7 @@ import 'custom/custom_registry.dart';
 /// registry that [registerCustomCodeWidgets] reads. What this folder holds
 /// is what widgets are made from. See `lib/dashboard/widgets/README.md`.
 void registerBuiltInWidgets() => registerCustomCodeWidgets();
+
+/// The installed add-ons that do more than bring widgets, by name: each
+/// the `start` the app calls as it comes up. See `AddonHost`.
+Map<String, AddonStart> get installedAddonStarts => addonStarts;

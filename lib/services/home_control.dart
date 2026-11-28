@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../addons/addon_host.dart' show Switchable;
 import 'art_matrix_service.dart' show ArtMatrixResult;
-import 'computer_power.dart' show PcSwitch;
 import 'routines.dart';
 import 'tv_service.dart' show TvSwitch;
 import 'voice_commands.dart' show HomeThing;
@@ -24,9 +24,7 @@ class HomeControl {
     required this.stopPlaying,
     required this.screenOff,
     required this.say,
-    this.computerReady = _never,
-    this.computerNames = _noNames,
-    this.computer = _noComputer,
+    this.switchables = _noSwitchables,
     this.artMatrixReady = _never,
     this.artMatrix = _noArtMatrix,
     this.artMatrixBrightness = _noArtMatrixLevel,
@@ -42,9 +40,7 @@ class HomeControl {
   static Future<List<String>?> _noLights(List<String> keep) =>
       Future.value(null);
   static Future<bool?> _noAnswer(RoutineQuestion q) => Future.value(null);
-  static List<String> _noNames() => const [];
-  static Future<PcSwitch> _noComputer(bool on, String? named) async =>
-      PcSwitch.none;
+  static List<Switchable> _noSwitchables() => const [];
   static Future<ArtMatrixResult> _noArtMatrix(bool on) async =>
       ArtMatrixResult.notSetUp;
   static Future<ArtMatrixResult> _noArtMatrixLevel(int level) async =>
@@ -72,14 +68,8 @@ class HomeControl {
   /// Says something out loud — a problem, or a routine's reply.
   final void Function(String text) say;
 
-  /// Whether a computer collects links from the panel, to be switched.
-  final bool Function() computerReady;
-
-  /// What the computers are called, for the voice to know them by.
-  final List<String> Function() computerNames;
-
-  /// Switches a computer, by name or the only one: see `ComputerPower`.
-  final Future<PcSwitch> Function(bool on, String? named) computer;
+  /// What the add-ons bring to be switched — the PC — as they are now.
+  final List<Switchable> Function() switchables;
 
   /// Whether there is an Art Matrix in Settings → Art Matrix.
   final bool Function() artMatrixReady;
@@ -120,42 +110,46 @@ class HomeControl {
   /// Switches [things] on or off, and says what that is — "TV and lights
   /// off" — or null when none of them is set up here, for Home Assistant to
   /// be asked instead.
+  ///
+  /// [others] are what add-ons switch, by id, each with the name of the
+  /// one said or null: see `VoiceSwitch.others`.
   String? switchThings(
     Set<HomeThing> things, {
     required bool on,
-    String? computer,
+    Map<String, String?> others = const {},
   }) {
     final doing = [
       if (things.contains(HomeThing.tv) && tvReady()) HomeThing.tv,
       if (things.contains(HomeThing.lights) && assistReady()) HomeThing.lights,
-      if (things.contains(HomeThing.computer) && computerReady())
-        HomeThing.computer,
       if (things.contains(HomeThing.artMatrix) && artMatrixReady())
         HomeThing.artMatrix,
     ];
-    if (doing.isEmpty) return null;
-    unawaited(_switch(doing, on: on, computer: computer));
+    final theirs = {
+      for (final s in switchables())
+        if (others.containsKey(s.id) && s.ready) s: others[s.id],
+    };
+    if (doing.isEmpty && theirs.isEmpty) return null;
+    unawaited(_switch(doing, theirs, on: on));
+    // In the order they always were: the PC before the Art Matrix.
     final names = [
-      for (final t in doing)
-        switch (t) {
-          HomeThing.tv => 'TV',
-          HomeThing.lights => 'lights',
-          HomeThing.computer => 'PC',
-          HomeThing.artMatrix => 'Art Matrix',
-        },
+      if (doing.contains(HomeThing.tv)) 'TV',
+      if (doing.contains(HomeThing.lights)) 'lights',
+      for (final s in theirs.keys) s.label,
+      if (doing.contains(HomeThing.artMatrix)) 'Art Matrix',
     ].join(' and ');
     return '$names ${on ? 'on' : 'off'}';
   }
 
   Future<void> _switch(
-    List<HomeThing> things, {
+    List<HomeThing> things,
+    Map<Switchable, String?> theirs, {
     required bool on,
-    String? computer,
   }) async {
     final problems = await Future.wait([
       if (things.contains(HomeThing.tv)) _tv(on, quietIfGone: false),
       if (things.contains(HomeThing.lights)) _lights(on),
-      if (things.contains(HomeThing.computer)) _computer(on, computer),
+      for (final MapEntry(key: s, value: named) in theirs.entries)
+        _theirs(s, on, named),
       if (things.contains(HomeThing.artMatrix))
         _artMatrix(() => artMatrix(on), quietIfGone: false),
     ]);
@@ -357,23 +351,14 @@ class HomeControl {
     };
   }
 
-  /// A computer switched; what to say about it. Unlike the TV, whether it
-  /// was already so is said too: the computer is seldom in the room.
-  Future<String?> _computer(bool on, String? named) async {
-    final PcSwitch result;
+  /// Something an add-on brings switched; what it says went wrong.
+  Future<String?> _theirs(Switchable s, bool on, String? named) async {
     try {
-      result = await computer(on, named);
+      return await s.setPower(on, named: named);
     } catch (e) {
-      debugPrint('Home: PC: $e');
-      return "Couldn't reach the PC.";
+      debugPrint('Home: ${s.label}: $e');
+      return "Couldn't reach the ${s.label}.";
     }
-    debugPrint('Home: PC ${on ? 'on' : 'off'}: ${result.name}');
-    return switch (result) {
-      PcSwitch.done || PcSwitch.none => null,
-      PcSwitch.already => 'The PC is already ${on ? 'on' : 'off'}.',
-      PcSwitch.notWoken => "The PC didn't wake up.",
-      PcSwitch.cannotWake => "The PC hasn't told the panel how to wake it yet.",
-    };
   }
 
   /// The lights switched; what to say about it if it went wrong.

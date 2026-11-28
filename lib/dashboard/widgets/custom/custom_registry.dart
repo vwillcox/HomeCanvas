@@ -3,11 +3,17 @@
 // at every build.
 import 'package:flutter/foundation.dart';
 
+import '../../../addons/addon_abilities.dart';
 import '../../widget_registry.dart';
 
 /// The add-ons installed from the catalogue and built into this copy of
 /// the app, by name: each the widgets it brings.
 final Map<String, List<DashboardWidgetType> Function()> addonWidgets = {
+};
+
+/// Those of them that do more than bring widgets — "starts": true in their
+/// addon.json — by name: each the `start` the app calls as it comes up.
+final Map<String, AddonStart> addonStarts = {
 };
 
 /// The widgets uploaded as Dart from the editor and built into this copy

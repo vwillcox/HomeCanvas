@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../app_paths.dart';
+import 'device_channel.dart';
 import 'private_file.dart';
 
 /// A phone or computer that collects links from the panel: the companion
@@ -94,7 +95,7 @@ class OutboxDevice {
 /// Each link is sealed to the device's own key as it is queued — a fresh
 /// X25519 key per link, as shares from the phone are — so it is only ever
 /// stored and sent here in a form the one device can open.
-class LinkOutbox extends ChangeNotifier {
+class LinkOutbox extends ChangeNotifier implements DeviceChannel {
   LinkOutbox({
     required this.senders,
     String? file,
@@ -134,6 +135,7 @@ class LinkOutbox extends ChangeNotifier {
   int _lastId = 0;
 
   /// The devices to offer, the most recently heard from first.
+  @override
   List<OutboxDevice> get devices {
     final allowed = senders().toSet();
     final since = _clock().subtract(offerFor);
@@ -170,6 +172,7 @@ class LinkOutbox extends ChangeNotifier {
   }
 
   /// Seals [url] to [device] and leaves it for it to collect.
+  @override
   Future<void> send(
     OutboxDevice device, {
     required String url,
@@ -185,6 +188,7 @@ class LinkOutbox extends ChangeNotifier {
   /// any; a phone, or an older receiver, sees no web page in it and opens
   /// nothing. Stamped with the time, so one collected late — the computer
   /// off, and back days after — is known for stale and not done.
+  @override
   Future<void> command(
     OutboxDevice device,
     Map<String, Object?> command,
@@ -210,11 +214,13 @@ class LinkOutbox extends ChangeNotifier {
   }
 
   /// The time by the outbox's own clock.
+  @override
   DateTime get now => _clock();
 
   /// Whether [device] is asking now: a request held open, or one made a
   /// moment ago — a receiver asks again as soon as one ends. Off, asleep or
   /// not running, it is not.
+  @override
   bool isHere(OutboxDevice device) =>
       (_listeners[device.kid]?.isNotEmpty ?? false) ||
       _clock().difference(device.seen) < hereFor;
@@ -225,6 +231,7 @@ class LinkOutbox extends ChangeNotifier {
 
   /// Waits, up to [within], for [device] to ask after [since]; whether it
   /// did. For a computer just sent the Wake-on-LAN packet.
+  @override
   Future<bool> heardFrom(
     OutboxDevice device, {
     required DateTime since,

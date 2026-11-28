@@ -8,7 +8,7 @@
     addons.py removed add|drop ID…     note an add-on taken off by hand, or
                                        downloaded again
     addons.py dart                     the add-ons in Dart to build in, a line
-                                       each: id<TAB>entry
+                                       each: id<TAB>entry<TAB>starts (or none)
 
 The catalogue is a repository of its own — vwillcox/HomeCanvas-Widgets —
 whose `catalogue` branch carries an index.json written by its own checks:
@@ -428,7 +428,9 @@ def from_catalogue(m, main):
 
 
 def dart_addons():
-    """The add-ons in Dart to build into the app: [(id, entry)].
+    """The add-ons in Dart to build into the app: [(id, entry, starts)],
+    [starts] for one whose addon.json says it does more than bring widgets:
+    its entry has a `start` for the app to call.
 
     One from a library is code that nobody has checked, so it is built in
     only while the panel's own "Widgets written in Dart" switch is on —
@@ -448,7 +450,7 @@ def dart_addons():
                   "built in only while \"Widgets written in Dart\" is on.",
                   file=sys.stderr)
             continue
-        out.append((id, entry))
+        out.append((id, entry, m.get("starts") is True))
     return out
 
 
@@ -544,8 +546,8 @@ def main():
     if args.action == "ensure":
         return ensure(args.repo)
     if args.action == "dart":
-        for id, entry in dart_addons():
-            print(f"{id}\t{entry}")
+        for id, entry, starts in dart_addons():
+            print(f"{id}\t{entry}\t{'starts' if starts else ''}")
         return 0
 
     try:

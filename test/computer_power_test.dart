@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:home_canvas/addons/addon_host.dart';
+import 'package:home_canvas/addons/pc_control.dart';
 import 'package:home_canvas/dashboard/dashboard_model.dart';
 import 'package:home_canvas/services/computer_power.dart';
 import 'package:home_canvas/services/link_outbox.dart';
@@ -213,15 +215,13 @@ void main() {
           pages: const [],
           widgets: const <DashboardWidgetConfig>[],
           nameOf: (_) => null,
-          computers: computers,
+          switchables: [_Computers(computers)],
         );
 
     (bool, String?)? pc(String heard, {List<String>? computers}) {
       final a = panel(computers: computers ?? const ['omarchy']).resolve(heard);
-      if (a is! VoiceSwitch || !a.things.contains(HomeThing.computer)) {
-        return null;
-      }
-      return (a.on, a.computer);
+      if (a is! VoiceSwitch || !a.others.containsKey('pc')) return null;
+      return (a.on, a.others['pc']);
     }
 
     test('the PC, the computer, or its name', () {
@@ -266,4 +266,27 @@ void main() {
       expect(pc('hey canvas turn the pc and the lights off'), (false, null));
     });
   });
+}
+
+/// The PC add-on's words, with computers called [names].
+class _Computers implements Switchable {
+  _Computers(this.names);
+
+  @override
+  final List<String> names;
+
+  @override
+  String get id => 'pc';
+
+  @override
+  String get label => 'PC';
+
+  @override
+  Set<String> get words => PcSwitchable.pcWords;
+
+  @override
+  bool get ready => true;
+
+  @override
+  Future<String?> setPower(bool on, {String? named}) async => null;
 }

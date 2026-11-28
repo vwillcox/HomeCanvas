@@ -255,6 +255,19 @@ class Registry(unittest.TestCase):
         self.generate(HOMECANVAS_ADDON_TESTS="1")
         self.assertTrue(os.path.isfile(os.path.join(self.tests, "clock", "clock_test.dart")))
 
+    def test_one_that_starts_has_its_start_called(self):
+        checkout(
+            os.path.join(self.dir, "repo"),
+            clock=dart("clock"),
+            heater=dart("heater", starts=True),
+            # Only true is a start.
+            tide=dart("tide", starts="yes"),
+        )
+        registry = self.generate()
+        self.assertIn("'heater': a1.start,", registry)
+        self.assertEqual(registry.count(".start,"), 1)
+        self.assertIn("'heater': () => a1.widgetTypes,", registry)
+
     def test_with_nothing_installed_the_registry_is_empty_and_whole(self):
         os.makedirs(os.path.join(self.dir, "repo", "widgets"))
         registry = self.generate()
@@ -516,7 +529,7 @@ class BuildingIn(Panel):
             f.write(files[f"{id}.dart"])
 
     def built(self):
-        return [id for id, _ in addons.dart_addons()]
+        return [id for id, *_ in addons.dart_addons()]
 
     def test_code_from_a_library_waits_for_the_switch(self):
         self.install("clock")  # from a checkout of the catalogue: nothing noted

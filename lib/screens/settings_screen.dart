@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../addons/addon_settings.dart';
 import '../look.dart';
 import 'package:provider/provider.dart';
 
@@ -75,6 +76,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _tab = _lastTab;
 
   List<Widget> _sectionsFor(
+    int tab,
+    ConfigService config,
+    LockedFolderService locked,
+    String maskedKey,
+  ) => [
+    ..._ownSectionsFor(tab, config, locked, maskedKey),
+    // What add-ons bring to this tab.
+    ...addonSections(context, tab),
+  ];
+
+  List<Widget> _ownSectionsFor(
     int tab,
     ConfigService config,
     LockedFolderService locked,

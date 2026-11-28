@@ -133,6 +133,15 @@ final widgetTypes = <DashboardWidgetType>[tideWidgetType];
 
 That is the whole integration.
 
+An add-on can do more than bring widgets: say `"starts": true` in its
+`addon.json` and declare `void start(AddonHost host)` beside
+`widgetTypes`, and the app calls it as it comes up. It can add things to
+switch by voice, hear what the panel had nothing for, run in the
+background, bring a section of Settings and talk to paired devices — see
+[`lib/addons/addon_host.dart`](../../addons/addon_host.dart). Parts of the
+app on their way to becoming add-ons are started the same way:
+[`lib/addons/built_in.dart`](../../addons/built_in.dart).
+
 ## Fetching things
 
 Widgets are rebuilt often — whenever the clock ticks, a track changes, or

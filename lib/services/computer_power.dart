@@ -1,4 +1,4 @@
-import 'link_outbox.dart';
+import 'device_channel.dart';
 import 'voice_commands.dart' show VoiceCommands;
 import 'wake_on_lan.dart';
 
@@ -32,7 +32,7 @@ enum PcSwitch {
 /// the receiver has told the panel, at the address it last asked from — see
 /// [WakeOnLan] for how that crosses to another network.
 ///
-/// Whether it is on is whether its receiver is asking: [LinkOutbox.isHere].
+/// Whether it is on is whether its receiver is asking: [DeviceChannel.isHere].
 class ComputerPower {
   ComputerPower(
     this.outbox, {
@@ -40,7 +40,9 @@ class ComputerPower {
     this.wakeWait = const Duration(minutes: 3),
   }) : _wake = wake ?? WakeOnLan.send;
 
-  final LinkOutbox outbox;
+  /// The computers' receivers, collecting from the panel: in the app, its
+  /// [LinkOutbox].
+  final DeviceChannel outbox;
   final Future<bool> Function(String mac, String host) _wake;
 
   /// How long a woken computer has to start and ask: a boot, a sign-in
