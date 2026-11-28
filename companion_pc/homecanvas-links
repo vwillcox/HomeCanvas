@@ -3,7 +3,7 @@
 
 Touch "Send to…" on a post or a news story, pick this computer, and the page
 opens in your browser here. The panel cannot reach a computer, so this asks
-it: a request held open on the Share Inbox's port, answered the moment a
+it: a request held open on the panel's port, answered the moment a
 link is sent or after a minute with nothing, then asked again.
 
 Each link is sealed on the panel to this computer's own key, kept in
@@ -11,8 +11,8 @@ Each link is sealed on the panel to this computer's own key, kept in
 end-to-end encryption shares from the phone have. See lib/services/
 link_outbox.dart for the format.
 
-Set it up once, with the panel's Share Inbox address and a sender's token
-from its Settings → Share Inbox:
+Set it up once, with the panel's address and a token from its Settings →
+Sharing:
 
     homecanvas-links setup http://192.168.1.40:8081 TOKEN
 
@@ -246,15 +246,15 @@ def run(once=False):
     if not CONFIG.exists():
         sys.exit(
             "Not set up. Run: homecanvas-links setup ADDRESS TOKEN\n"
-            "(the panel's Share Inbox address and a sender's token from its "
-            "Settings → Share Inbox)"
+            "(the panel's address and a token from its "
+            "Settings → Sharing)"
         )
     config = json.loads(CONFIG.read_text())
     key = device_key()
     after = json.loads(STATE.read_text()).get("after", 0) if STATE.exists() else 0
     log(
         f"Collecting links from {config['address']} — this computer's key is "
-        f"{key_id(public_bytes(key))}, as the panel's Settings → Share Inbox "
+        f"{key_id(public_bytes(key))}, as the panel's Settings → Sharing "
         f"should show it."
     )
     pause = 2
@@ -264,7 +264,7 @@ def run(once=False):
             pause = 2
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                log("The panel turned the token down: was its sender removed?")
+                log("The panel turned the token down: was this computer removed?")
                 pause = 300
             else:
                 log(f"The panel answered {e.code}: {e.read()[:200]!r}")

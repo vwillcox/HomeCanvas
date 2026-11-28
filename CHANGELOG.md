@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 — unreleased
+
+- **Paired devices** have a place of their own in Settings → Sharing: the
+  port, the phones and computers paired by name with a token each, and those
+  collecting links. Share Inbox keeps what it does with what arrives. The
+  tokens and the port are the ones you had; nothing needs pairing again.
+- **Add-ons can do more than bring widgets.** One can add things to switch by
+  voice, run in the background, bring a section of Settings and talk to the
+  paired devices — the first steps to PC control and the phone app becoming
+  add-ons of their own.
+
 ## 2.0.0
 
 The widgets have a home of their own, anyone can add to them — and the

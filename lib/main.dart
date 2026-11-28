@@ -75,6 +75,7 @@ import 'services/link_outbox.dart';
 import 'services/locked_folder_service.dart';
 import 'services/media_cache.dart';
 import 'services/now_playing_service.dart';
+import 'services/panel_link.dart';
 import 'services/screen_idle_service.dart';
 import 'services/routines.dart';
 import 'services/voice_commands.dart';
@@ -183,8 +184,8 @@ void main() async {
   // the inbox, so speech being unavailable is not the inbox's problem.
   final speech = TtsService();
 
-  // Links sent from the panel to a phone or computer, which collect them
-  // from the inbox's port.
+  // Links and commands for a phone or computer, which collect them from
+  // the panel's port.
   final outbox = LinkOutbox(
     senders: () => config.config.shareInbox.senderTokens.map((t) => t.name),
   );
@@ -194,10 +195,12 @@ void main() async {
   // services are there to be found, under the providers below.
   final abilities = AddonAbilities()..provide<DeviceChannel>(outbox);
 
-  final shareInbox = ShareInboxService(config)
-    ..speech = speech
-    ..outbox = outbox;
-  unawaited(shareInbox.start());
+  // The port paired devices talk to, open while something uses it.
+  final panelLink = PanelLink(config, outbox: outbox);
+
+  final shareInbox = ShareInboxService(config, link: panelLink)
+    ..speech = speech;
+  unawaited(shareInbox.start().whenComplete(panelLink.start));
 
   // Reads a news article aloud, pausing whatever is playing while it does
   // and carrying it on afterwards — only if it was playing to begin with.
@@ -690,6 +693,7 @@ void main() async {
         ChangeNotifierProvider.value(value: indoor),
         ChangeNotifierProvider.value(value: shareInbox),
         ChangeNotifierProvider.value(value: outbox),
+        Provider<PanelLink>.value(value: panelLink),
         // What add-ons brought: Settings shows their sections.
         Provider<AddonAbilities>.value(value: abilities),
         ChangeNotifierProvider.value(value: ytDlp),

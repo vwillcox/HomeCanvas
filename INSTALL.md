@@ -719,14 +719,15 @@ There's no relay: the kiosk runs its own small listener. Making that reachable
 from wherever the phones are — same Wi-Fi, or the whole internet — is up to
 you: a port forward, a reverse proxy, whatever you already run.
 
-In **Settings → Sharing**:
+In **Settings → Sharing → Paired devices**:
 
 1. Set the listen port (8081 by default) and point your router or proxy at it.
-2. Add a name for each person — this makes a token for their copy of the app.
-   There's also a page for this, on the local network only, at
+2. Pair each person's phone by name — this makes a token for their copy of
+   the app. There's also a page for this, on the local network only, at
    `http://homecanvas.local:8090/senders`.
-3. Shares arrive with a chime and the sender's name. Photos open in the viewer,
-   videos in the player, notes in large type, links in a browser window.
+
+Shares then arrive with a chime and the sender's name. Photos open in the
+viewer, videos in the player, notes in large type, links in a browser window.
 
 A **Do Not Disturb** switch in the top bar mutes the chime. Shares are
 end-to-end encrypted by the app; set `requireEncryption` in `config.json` to
@@ -734,7 +735,7 @@ refuse anything that isn't, once every phone is up to date.
 
 #### Reading notes aloud
 
-**Settings → Sharing → Read notes aloud** speaks incoming notes, and the same
+**Settings → Sharing → Share Inbox → Read notes aloud** speaks incoming notes, and the same
 voice announces finished timers and bin reminders. It uses
 [piper](https://github.com/rhasspy/piper), which runs on the Pi — nothing is
 sent anywhere. Install it and a voice; neither needs root:
@@ -951,7 +952,7 @@ The gear at the top right. Seven tabs:
 | **Home** | weather, Home Assistant, the television, the camera |
 | **Display** | the screen turning off, brightness, the dashboard |
 | **Volumes** | Do Not Disturb, and separate volumes for notifications, speech, the news reader and timers |
-| **Sharing** | the share inbox, senders, reading notes aloud |
+| **Sharing** | paired devices, the share inbox, reading notes aloud |
 | **System** | restart, power off, and About — every library and its licence |
 
 ---

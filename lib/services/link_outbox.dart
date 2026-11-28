@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:crypto/crypto.dart' as legacy show sha256;
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
+import 'package:homecanvas_link/homecanvas_link.dart' as link;
 import 'package:path/path.dart' as p;
 
 import '../app_paths.dart';
@@ -88,7 +88,7 @@ class OutboxDevice {
 /// The panel cannot reach a phone, so a phone comes to it: the companion
 /// app and the computer receiver each hold a request open on the Share
 /// Inbox's port (`GET /outbox`), answered the moment a link is sent to them
-/// or after [ShareInboxService.outboxWait] with nothing. A device that is
+/// or after [PanelLink.outboxWait] with nothing. A device that is
 /// off or asleep collects what is waiting when it is next back, for up to
 /// [keepFor].
 ///
@@ -133,6 +133,12 @@ class LinkOutbox extends ChangeNotifier implements DeviceChannel {
   final Map<String, List<OutboxItem>> _waiting = {};
   final Map<String, List<Completer<void>>> _listeners = {};
   int _lastId = 0;
+
+  /// Told when something says it talks to devices: the panel's [PanelLink].
+  void Function(String who)? onUse;
+
+  @override
+  void use(String who) => onUse?.call(who);
 
   /// The devices to offer, the most recently heard from first.
   @override
@@ -423,86 +429,26 @@ class LinkOutbox extends ChangeNotifier implements DeviceChannel {
   }
 
   /// [keyId] for a device's public key.
-  static String keyId(List<int> publicKey) {
-    final digest = legacy.sha256.convert(publicKey).bytes.take(8);
-    return digest.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
+  static String keyId(List<int> publicKey) => link.keyId(publicKey);
 
-  /// Bound into the key and the seal, so a link can never be taken for a
-  /// share going the other way, nor a share for a link.
-  static const String label = 'homecanvas/link/v1';
+  /// Bound into the key and the seal: see `package:homecanvas_link`.
+  static const String label = link.linkLabel;
 
-  static final _x25519 = X25519();
-  static final _aead = Chacha20.poly1305Aead();
-  static final _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
-
-  /// [plaintext] sealed to the device with [publicKey]:
-  ///
-  /// `{"v":1,"kid":…,"epk":…,"salt":…,"box":…}` — the key from X25519
-  /// between a one-link key pair and the device's key, through HKDF-SHA256
-  /// with [salt] and `label|kid|epk`; the box ChaCha20-Poly1305 under that
-  /// key with a zero nonce (the key is never used again) and [label] as
-  /// associated data, ciphertext then tag. The companion app's
-  /// `link_receiver.dart` and `companion_pc/homecanvas-links` open it.
+  /// [plaintext] sealed to the device with [publicKey] — see
+  /// `package:homecanvas_link`, which the computer's helper opens it with;
+  /// the companion app's `link_receiver.dart` opens it too.
   static Future<Map<String, dynamic>> sealLink({
     required List<int> publicKey,
     required String kid,
     required List<int> plaintext,
-  }) async {
-    final ephemeral = await _x25519.newKeyPair();
-    final epk = (await ephemeral.extractPublicKey()).bytes;
-    final salt = SecretKeyData.random(length: 16).bytes;
-    final shared = await _x25519.sharedSecretKey(
-      keyPair: ephemeral,
-      remotePublicKey: SimplePublicKey(publicKey, type: KeyPairType.x25519),
-    );
-    final key = await _hkdf.deriveKey(
-      secretKey: SecretKey(await shared.extractBytes()),
-      nonce: salt,
-      info: utf8.encode('$label|$kid|${base64Encode(epk)}'),
-    );
-    final box = await _aead.encrypt(
-      plaintext,
-      secretKey: key,
-      nonce: List.filled(12, 0),
-      aad: utf8.encode(label),
-    );
-    return {
-      'v': 1,
-      'kid': kid,
-      'epk': base64Encode(epk),
-      'salt': base64Encode(salt),
-      'box': base64Encode([...box.cipherText, ...box.mac.bytes]),
-    };
-  }
+  }) => link.seal(publicKey: publicKey, kid: kid, plaintext: plaintext);
 
   /// Opens what [sealLink] made — what a device does, here for the tests.
   @visibleForTesting
   static Future<List<int>> openLink(
     SimpleKeyPair device,
     Map<String, dynamic> sealed,
-  ) async {
-    final epk = base64Decode('${sealed['epk']}');
-    final shared = await _x25519.sharedSecretKey(
-      keyPair: device,
-      remotePublicKey: SimplePublicKey(epk, type: KeyPairType.x25519),
-    );
-    final key = await _hkdf.deriveKey(
-      secretKey: SecretKey(await shared.extractBytes()),
-      nonce: base64Decode('${sealed['salt']}'),
-      info: utf8.encode('$label|${sealed['kid']}|${sealed['epk']}'),
-    );
-    final box = base64Decode('${sealed['box']}');
-    return _aead.decrypt(
-      SecretBox(
-        box.sublist(0, box.length - 16),
-        nonce: List.filled(12, 0),
-        mac: Mac(box.sublist(box.length - 16)),
-      ),
-      secretKey: key,
-      aad: utf8.encode(label),
-    );
-  }
+  ) => link.open(device, sealed);
 }
 
 /// One link, sealed, waiting to be collected.

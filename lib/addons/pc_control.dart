@@ -12,6 +12,7 @@ import 'addon_host.dart';
 void start(AddonHost host) {
   final channel = host.find<DeviceChannel>();
   if (channel == null) return;
+  channel.use(host.id);
   final power = ComputerPower(channel);
   host.provide<ComputerPower>(power);
   host.addSwitchable(PcSwitchable(power));

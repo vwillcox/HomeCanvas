@@ -51,6 +51,11 @@ dependencies:
   # X25519, HKDF and ChaCha20-Poly1305 for end-to-end encrypted shares
   cryptography: ^2.7.0
 
+  # The sealed channel to paired computers and phones: shared with the
+  # computer's helper, so it is pure Dart and lives in its own package.
+  homecanvas_link:
+    path: packages/homecanvas_link
+
   # Languages: Flutter's own translations for its built-in widgets, and
   # intl's plural rules for ours (Polish, Welsh and Irish have more than
   # "one" and "other").

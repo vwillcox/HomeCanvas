@@ -9,8 +9,13 @@ export 'link_outbox.dart' show OutboxDevice;
 /// there, and something sent to one of them. The panel offers it to the
 /// add-ons as a `DeviceChannel` (see `AddonHost.find`).
 ///
-/// For now it is the Share Inbox's [LinkOutbox].
+/// It is the [LinkOutbox] of the panel's `PanelLink`.
 abstract interface class DeviceChannel implements Listenable {
+  /// Says that [who] talks to devices: an add-on calls it as it starts, and
+  /// the panel opens the port they are paired through. Nothing using it,
+  /// the panel listens to nobody.
+  void use(String who);
+
   /// Those paired and seen lately, the most recently heard from first.
   List<OutboxDevice> get devices;
 

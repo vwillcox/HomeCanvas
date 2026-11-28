@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../config/app_config.dart' show ShareInboxSettings;
 import 'config_service.dart';
 import 'link_outbox.dart';
+import 'panel_link.dart';
 import 'parcel_carriers.dart';
 import 'sealed_share.dart';
 import 'sealed_stream.dart';
@@ -52,23 +53,40 @@ class SharedItem {
   });
 }
 
-/// Listens for content shared from the companion Android app and queues it
-/// for [IncomingShareOverlay] to show.
+/// Takes in what is shared from the companion Android app and queues it for
+/// [IncomingShareOverlay] to show.
 ///
-/// There's no separate relay: the kiosk runs its own small HTTP server
-/// directly (the same `dart:io` `HttpServer` primitive [SpotifyService]
-/// already uses for its OAuth loopback listener, just long-lived and bound
-/// on every interface rather than one-shot on loopback). Whatever gets it
-/// reachable from outside the house — port forwarding, a reverse proxy — is
-/// the user's own concern; this only needs to know which local port to bind.
-///
-/// The kiosk is the sole source of truth for who's allowed to share: each
-/// request's bearer token is checked directly against
-/// `config.shareInbox.senderTokens`, exactly like every other credential in
-/// this app lives in its own config.json rather than anywhere else.
+/// It arrives through the panel's [PanelLink], which knows which paired
+/// device each request is from. There's no separate relay: the phone talks
+/// to the panel itself.
 class ShareInboxService extends ChangeNotifier {
+  /// The app gives it the panel's [link]; without one — a test — it makes
+  /// its own, which listens on nothing.
+  ShareInboxService(this._configService, {PanelLink? link})
+    : link = link ?? _unheard(_configService) {
+    this.link
+      ..route('GET', '/pubkey', _publicKey)
+      ..route('POST', '/share', _share);
+  }
+
+  static PanelLink _unheard(ConfigService config) => PanelLink(
+    config,
+    outbox: LinkOutbox(
+      senders: () => config.config.shareInbox.senderTokens.map((t) => t.name),
+      persist: false,
+    ),
+  );
+
   final ConfigService _configService;
-  HttpServer? _server;
+
+  /// The panel's port, which shares and the deck arrive through.
+  final PanelLink link;
+
+  /// A request as the port would handle it, for tests with a server of
+  /// their own — StreamerDeck's among them.
+  @visibleForTesting
+  Future<void> handle(HttpRequest request) => link.handle(request);
+
   Player? _chime;
   String? _chimePath;
 
@@ -78,8 +96,6 @@ class ShareInboxService extends ChangeNotifier {
 
   final List<SharedItem> _queue = [];
 
-  ShareInboxService(this._configService);
-
   /// Called when something lands. A hook rather than a dependency because the
   /// screen service is built after this one, and because the inbox has no
   /// business knowing how the panel is switched on.
@@ -88,26 +104,18 @@ class ShareInboxService extends ChangeNotifier {
   /// Told about each thing shared, so text can also go on the Notes board.
   void Function(SharedItem item)? onShared;
 
-  /// Links sent from the panel to a phone or computer, collected here by
-  /// those holding a sender's token. Null answers nobody.
-  LinkOutbox? outbox;
+  LinkRoute? _onDeck;
 
   /// StreamerDeck on a computer, connecting to drive the deck (`GET
   /// /deck`): handed the request and whose token let it in. The deck is an
   /// add-on, StreamerDeck, which sets this once the app is up; null —
   /// without it — answers nobody.
-  Future<void> Function(HttpRequest request, String sender)? onDeck;
-
-  /// The longest a device's request for links is held open with nothing to
-  /// send; each device asks for its own, up to this. The phone app asks for
-  /// all of it — every answer wakes the phone, and once in five minutes
-  /// sips its battery where once in 50 seconds did not — and drops to
-  /// [proxyWait] if a reverse proxy cuts it short. The computer receiver
-  /// asks for [proxyWait].
-  static const outboxWait = Duration(minutes: 5);
-
-  /// Under the minute a reverse proxy usually lets a request sit idle.
-  static const proxyWait = Duration(seconds: 50);
+  LinkRoute? get onDeck => _onDeck;
+  set onDeck(LinkRoute? deck) {
+    _onDeck = deck;
+    link.route('GET', '/deck', deck);
+    if (deck != null) link.use('streamerdeck');
+  }
 
   ShareInboxSettings get _settings => _configService.config.shareInbox;
 
@@ -126,7 +134,7 @@ class ShareInboxService extends ChangeNotifier {
     // The queue is not kept across a restart, so any file still here belongs
     // to a share nobody can open any more.
     await clearFolder(_sharedDir);
-    await _bind();
+    link.use('share_inbox');
   }
 
   /// Where shared photos and videos are kept until they have been seen.
@@ -150,112 +158,37 @@ class ShareInboxService extends ChangeNotifier {
     }
   }
 
-  /// Call after Settings saves a change — rebinds if the port changed.
-  Future<void> refreshFromSettings() async {
-    final server = _server;
-    if (server != null && server.port == _settings.listenPort) return;
-    await server?.close(force: true);
-    await _bind();
-  }
-
-  Future<void> _bind() async {
-    try {
-      final server = await HttpServer.bind(
-        InternetAddress.anyIPv4,
-        _settings.listenPort,
-      );
-      _server = server;
-      server.listen(
-        _handleRequest,
-        onError: (e) => debugPrint('ShareInbox server error: $e'),
-      );
-      debugPrint('ShareInbox listening on :${_settings.listenPort}');
-    } catch (e) {
-      debugPrint('ShareInbox failed to bind :${_settings.listenPort}: $e');
-    }
-  }
-
   /// Content type a sealed body arrives as. The real type is inside, where
   /// the network cannot see it.
   static const String sealedMime = 'application/vnd.kiosk.sealed';
 
-  /// A request as the listener would handle it, for tests with a server
-  /// of their own.
-  @visibleForTesting
-  Future<void> handle(HttpRequest request) => _handleRequest(request);
-
-  Future<void> _handleRequest(HttpRequest request) async {
-    final path = request.uri.path;
-
-    // Every sender is a known device holding a token, so the public key is
-    // handed out to them rather than to the world — it is not secret, but
-    // there is no reason to answer strangers either.
-    if (request.method == 'GET' && path == '/pubkey') {
-      if (_senderFor(request) == null) {
-        request.response.statusCode = HttpStatus.unauthorized;
-        await request.response.close();
-        return;
-      }
-      if (_keysReady) await keys.maybeRotate();
-      request.response
-        ..headers.contentType = ContentType.json
-        ..write(
-          jsonEncode({
-            'v': SealedShare.version,
-            'kid': keys.currentKeyId,
-            'key': base64Encode(await keys.currentPublicKey()),
-            'rotatedAt': keys.rotatedAt?.toIso8601String(),
-            'rotateEveryHours': keys.rotateEvery.inHours,
-          }),
-        );
+  /// The key to seal a share to. Every sender is a paired device holding a
+  /// token, so it is handed out to them rather than to the world — it is not
+  /// secret, but there is no reason to answer strangers either.
+  Future<void> _publicKey(HttpRequest request, String sender) async {
+    // Something else may have opened the port while the keys load.
+    if (!_keysReady) {
+      request.response.statusCode = HttpStatus.serviceUnavailable;
       await request.response.close();
       return;
     }
+    await keys.maybeRotate();
+    request.response
+      ..headers.contentType = ContentType.json
+      ..write(
+        jsonEncode({
+          'v': SealedShare.version,
+          'kid': keys.currentKeyId,
+          'key': base64Encode(await keys.currentPublicKey()),
+          'rotatedAt': keys.rotatedAt?.toIso8601String(),
+          'rotateEveryHours': keys.rotateEvery.inHours,
+        }),
+      );
+    await request.response.close();
+  }
 
-    if (request.method == 'GET' && path == '/deck') {
-      final sender = _senderFor(request);
-      final deck = onDeck;
-      if (sender == null || deck == null) {
-        request.response.statusCode = sender == null
-            ? HttpStatus.unauthorized
-            : HttpStatus.notFound;
-        await request.response.close();
-        return;
-      }
-      try {
-        await deck(request, sender);
-      } catch (e) {
-        debugPrint('ShareInbox: deck request error: $e');
-      }
-      return;
-    }
-
-    if (request.method == 'GET' && path == '/outbox') {
-      try {
-        await _handleOutbox(request);
-      } catch (e) {
-        debugPrint('ShareInbox: outbox request error: $e');
-        try {
-          request.response.statusCode = HttpStatus.internalServerError;
-          await request.response.close();
-        } catch (_) {}
-      }
-      return;
-    }
-
-    if (request.method != 'POST' || path != '/share') {
-      request.response.statusCode = HttpStatus.notFound;
-      await request.response.close();
-      return;
-    }
-
-    final sender = _senderFor(request);
-    if (sender == null) {
-      request.response.statusCode = HttpStatus.unauthorized;
-      await request.response.close();
-      return;
-    }
-
+  /// Something shared, from [sender].
+  Future<void> _share(HttpRequest request, String sender) async {
     try {
       final contentType = request.headers.contentType;
       final sealed = contentType?.mimeType == sealedMime;
@@ -310,99 +243,6 @@ class ShareInboxService extends ChangeNotifier {
       request.response.statusCode = HttpStatus.internalServerError;
       await request.response.close();
     }
-  }
-
-  /// A device collecting the links sent to it: see [LinkOutbox].
-  ///
-  /// `X-Device-Key` is its X25519 public key, base64; `X-Device-Name`
-  /// (percent-encoded) and `X-Device-Kind` (`phone` or `computer`) say how
-  /// to offer it; a computer's `X-Device-Wake` is the hardware address it
-  /// wakes on. `?after=` is the newest id it has handled, `?wait=` how
-  /// many seconds it will wait for something, up to [outboxWait].
-  Future<void> _handleOutbox(HttpRequest request) async {
-    final sender = _senderFor(request);
-    final outbox = this.outbox;
-    if (sender == null || outbox == null) {
-      request.response.statusCode = sender == null
-          ? HttpStatus.unauthorized
-          : HttpStatus.notFound;
-      await request.response.close();
-      return;
-    }
-    List<int>? key;
-    try {
-      key = base64Decode(request.headers.value('x-device-key') ?? '');
-    } on FormatException {
-      key = null;
-    }
-    if (key == null || key.length != 32) {
-      request.response
-        ..statusCode = HttpStatus.badRequest
-        ..write('X-Device-Key must be a base64 X25519 public key.');
-      await request.response.close();
-      return;
-    }
-    final kind = request.headers.value('x-device-kind') == 'computer'
-        ? 'computer'
-        : 'phone';
-    var name = '';
-    try {
-      name = Uri.decodeComponent(
-        request.headers.value('x-device-name') ?? '',
-      ).trim();
-    } on ArgumentError {
-      name = '';
-    }
-    if (name.isEmpty) name = kind == 'computer' ? 'Computer' : 'Phone';
-    if (name.length > 60) name = name.substring(0, 60);
-    final q = request.uri.queryParameters;
-    final poll = await outbox.poll(
-      sender: sender,
-      publicKey: key,
-      name: name,
-      kind: kind,
-      after: int.tryParse(q['after'] ?? '') ?? 0,
-      // Where it is, and what it wakes on, for switching a computer on —
-      // see ComputerPower.
-      address: request.connectionInfo?.remoteAddress,
-      wakeMac: request.headers.value('x-device-wake'),
-      wait: Duration(
-        seconds: (int.tryParse(q['wait'] ?? '') ?? 0).clamp(
-          0,
-          outboxWait.inSeconds,
-        ),
-      ),
-    );
-    request.response
-      ..headers.contentType = ContentType.json
-      ..write(jsonEncode(poll.toJson()));
-    await request.response.close();
-  }
-
-  /// The name behind the bearer token, or null when it matches nobody.
-  String? _senderFor(HttpRequest request) {
-    final auth = request.headers.value(HttpHeaders.authorizationHeader) ?? '';
-    if (!auth.startsWith('Bearer ')) return null;
-    final token = auth.substring(7);
-    String? found;
-    // Every token compared in full, whichever matches: how long a refusal
-    // takes then says nothing about how close a guess came — this port is
-    // meant to be reachable from outside the house.
-    for (final t in _settings.senderTokens) {
-      if (sameSecret(t.token, token)) found ??= t.name;
-    }
-    return found;
-  }
-
-  /// [a] == [b], in a time that depends on their lengths alone.
-  @visibleForTesting
-  static bool sameSecret(String a, String b) {
-    final x = utf8.encode(a), y = utf8.encode(b);
-    var diff = x.length ^ y.length;
-    for (var i = 0; i < x.length; i++) {
-      diff |= x[i] ^ (i < y.length ? y[i] : 0);
-    }
-    return diff == 0;
   }
 
   /// Opens a sealed body and hands the plaintext to the ordinary handlers.
@@ -720,7 +560,6 @@ class ShareInboxService extends ChangeNotifier {
 
   @override
   void dispose() {
-    _server?.close(force: true);
     _chime?.dispose();
     super.dispose();
   }
