@@ -5,7 +5,7 @@ import 'package:home_canvas/services/vidaa_client.dart';
 void main() {
   group('a PIN submitted to the television', () {
     VidaaClient client() =>
-        VidaaClient(host: '192.0.2.1', uuid: '02:10:ac:92:12:52');
+        VidaaClient(host: '192.0.2.1', uuid: '02:00:00:00:00:01');
 
     test('an empty box is no PIN, and does not throw', () async {
       // It used to: int.parse threw out of the tap handler and left the

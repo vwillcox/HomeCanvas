@@ -22,7 +22,7 @@ class CheckResult {
 ///
 /// The target says how to check it:
 ///   https://immich.lan   — a web request; up unless the server errors
-///   10.0.0.76:445        — a connection to that port
+///   10.0.0.25:445        — a connection to that port
 ///   macmini.local        — a ping
 @immutable
 class ServiceTarget {

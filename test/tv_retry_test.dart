@@ -72,7 +72,7 @@ void main() {
       config.config.tv = TvSettings(
         enabled: false,
         host: '192.0.2.1',
-        uuid: '02:10:ac:92:12:52',
+        uuid: '02:00:00:00:00:01',
       );
       await tv.connect();
       expect(tv.conn, ConnState.disconnected);

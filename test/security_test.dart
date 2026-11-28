@@ -7,8 +7,8 @@ import 'package:home_canvas/services/share_inbox_service.dart';
 void main() {
   test('the editor answers only to names on the home network', () {
     bool ok(String? h) => DashboardService.localHostName(h);
-    expect(ok('192.168.1.57:8090'), isTrue);
-    expect(ok('192.168.1.57'), isTrue);
+    expect(ok('192.168.1.40:8090'), isTrue);
+    expect(ok('192.168.1.40'), isTrue);
     expect(ok('homecanvas.local'), isTrue);
     expect(ok('homecanvas.local:8090'), isTrue);
     expect(ok('HomeCanvas.Local.'), isTrue);

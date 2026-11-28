@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart';
 class HueRelay {
   HueRelay(this.target);
 
-  /// Where emulated_hue listens now: `http://192.168.1.57:8300`.
+  /// Where emulated_hue listens now: `http://192.168.1.40:8300`.
   final Uri target;
 
   /// The editor's own paths under /api. Everything else there is the Hue

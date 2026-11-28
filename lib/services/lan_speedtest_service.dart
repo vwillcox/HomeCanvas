@@ -91,7 +91,7 @@ class LanSpeedtestService extends ChangeNotifier {
     }
   }
 
-  /// Runs both phases against [baseUrl], e.g. `http://10.0.0.218:3000`.
+  /// Runs both phases against [baseUrl], e.g. `http://10.0.0.20:3000`.
   Future<void> run(String baseUrl) async {
     if (_state.running) return;
     final base = trimAddress(baseUrl);

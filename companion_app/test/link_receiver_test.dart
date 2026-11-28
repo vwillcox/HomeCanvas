@@ -37,7 +37,7 @@ void main() {
   group('a panel at home', () {
     test('is one at a private address or a home name', () {
       for (final a in [
-        'http://192.168.1.57:8081',
+        'http://192.168.1.40:8081',
         'http://10.0.0.5:8081',
         'http://172.20.1.2',
         'http://100.101.102.103:8081',
@@ -64,7 +64,7 @@ void main() {
   });
 
   group('the panel is asked', () {
-    const home = 'http://192.168.1.57:8081';
+    const home = 'http://192.168.1.40:8081';
     const away = 'https://share.example.com';
     const wifi = [ConnectivityResult.wifi];
     const mobile = [ConnectivityResult.mobile];

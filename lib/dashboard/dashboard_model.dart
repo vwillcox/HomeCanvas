@@ -153,7 +153,7 @@ class DashboardSettings {
   int webPort;
 
   /// Where Home Assistant's emulated_hue listens once it has given up port
-  /// 80 — `http://192.168.1.57:8300` — for Alexa's requests to be passed on
+  /// 80 — `http://192.168.1.40:8300` — for Alexa's requests to be passed on
   /// to. Empty when there is nothing to pass on.
   String hueRelay;
 

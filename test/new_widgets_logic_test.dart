@@ -610,9 +610,9 @@ void main() {
         'target': 'https://immich.lan',
       })!;
       expect(web.isWeb, isTrue);
-      final port = ServiceTarget.fromRow({'target': '10.0.0.76:445'})!;
-      expect(port.hostPort, ('10.0.0.76', 445));
-      expect(port.name, '10.0.0.76:445');
+      final port = ServiceTarget.fromRow({'target': '10.0.0.25:445'})!;
+      expect(port.hostPort, ('10.0.0.25', 445));
+      expect(port.name, '10.0.0.25:445');
       final ping = ServiceTarget.fromRow({
         'target': 'macmini.local',
         'mac': 'AA:BB:CC:DD:EE:FF',
@@ -646,22 +646,22 @@ void main() {
   });
 
   test('notes are only posted from the notes page itself', () {
-    expect(DashboardService.sameOrigin(null, '192.168.1.57:8090'), isTrue);
+    expect(DashboardService.sameOrigin(null, '192.168.1.40:8090'), isTrue);
     expect(
       DashboardService.sameOrigin(
-        'http://192.168.1.57:8090',
-        '192.168.1.57:8090',
+        'http://192.168.1.40:8090',
+        '192.168.1.40:8090',
       ),
       isTrue,
     );
     expect(
-      DashboardService.sameOrigin('https://evil.example', '192.168.1.57:8090'),
+      DashboardService.sameOrigin('https://evil.example', '192.168.1.40:8090'),
       isFalse,
     );
     expect(
       DashboardService.sameOrigin(
-        'http://192.168.1.57:9999',
-        '192.168.1.57:8090',
+        'http://192.168.1.40:9999',
+        '192.168.1.40:8090',
       ),
       isFalse,
     );

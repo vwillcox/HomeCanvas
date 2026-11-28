@@ -31,8 +31,8 @@ void main() {
 
   /// The receiver on the computer asking, from [from] with [mac].
   Future<OutboxPoll> ask({
-    String from = '10.0.0.239',
-    String? mac = '0c:ef:15:80:d7:47',
+    String from = '10.0.0.30',
+    String? mac = '00:00:5e:00:53:01',
     int after = 0,
   }) => outbox.poll(
     sender: 'PC',
@@ -58,10 +58,10 @@ void main() {
     test('kept from its asking, on the home network', () async {
       await ask();
       final d = outbox.devices.single;
-      expect((d.address, d.wakeMac), ('10.0.0.239', '0c:ef:15:80:d7:47'));
+      expect((d.address, d.wakeMac), ('10.0.0.30', '00:00:5e:00:53:01'));
       // And written down with it.
       final back = OutboxDevice.fromJson(d.toJson())!;
-      expect((back.address, back.wakeMac), ('10.0.0.239', '0c:ef:15:80:d7:47'));
+      expect((back.address, back.wakeMac), ('10.0.0.30', '00:00:5e:00:53:01'));
     });
 
     test(
@@ -80,10 +80,10 @@ void main() {
 
     test('home networks, and the rest', () {
       for (final a in [
-        '10.0.0.239',
+        '10.0.0.30',
         '172.16.4.1',
         '172.31.0.9',
-        '192.168.1.57',
+        '192.168.1.40',
       ]) {
         expect(LinkOutbox.isHomeAddress(InternetAddress(a)), isTrue, reason: a);
       }
@@ -140,7 +140,7 @@ void main() {
       now = now.add(const Duration(hours: 8));
       final switching = power().setPower(true);
       await Future<void>.delayed(Duration.zero);
-      expect(woken, [('0c:ef:15:80:d7:47', '10.0.0.239')]);
+      expect(woken, [('00:00:5e:00:53:01', '10.0.0.30')]);
       now = now.add(const Duration(seconds: 40));
       await ask();
       expect(await switching, PcSwitch.done);
@@ -196,8 +196,8 @@ void main() {
   group('the Wake-on-LAN packet, across the router', () {
     test('to everywhere here, to the machine, and to everywhere there', () {
       expect(
-        [for (final a in WakeOnLan.targets('10.0.0.239')) a.address],
-        ['255.255.255.255', '10.0.0.239', '10.0.0.255'],
+        [for (final a in WakeOnLan.targets('10.0.0.30')) a.address],
+        ['255.255.255.255', '10.0.0.30', '10.0.0.255'],
       );
       expect(
         [for (final a in WakeOnLan.targets('a-name')) a.address],

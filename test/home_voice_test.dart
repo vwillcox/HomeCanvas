@@ -330,24 +330,24 @@ void main() {
     });
 
     test('the Wake-on-LAN packet', () {
-      final p = WakeOnLan.magicPacket('dc:9a:7d:ec:5c:b3')!;
+      final p = WakeOnLan.magicPacket('00:00:5e:00:53:b3')!;
       expect(p.length, 6 + 16 * 6);
       expect(p.take(6), everyElement(0xff));
-      expect(p.sublist(6, 12), [0xdc, 0x9a, 0x7d, 0xec, 0x5c, 0xb3]);
-      expect(p.sublist(96), [0xdc, 0x9a, 0x7d, 0xec, 0x5c, 0xb3]);
-      expect(WakeOnLan.magicPacket('DC-9A-7D-EC-5C-B3'), p);
+      expect(p.sublist(6, 12), [0x00, 0x00, 0x5e, 0x00, 0x53, 0xb3]);
+      expect(p.sublist(96), [0x00, 0x00, 0x5e, 0x00, 0x53, 0xb3]);
+      expect(WakeOnLan.magicPacket('00-00-5E-00-53-B3'), p);
       expect(WakeOnLan.magicPacket(''), isNull);
-      expect(WakeOnLan.magicPacket('dc:9a:7d:ec:5c'), isNull);
-      expect(WakeOnLan.magicPacket('dc:9a:7d:ec:5c:zz'), isNull);
+      expect(WakeOnLan.magicPacket('00:00:5e:00:53'), isNull);
+      expect(WakeOnLan.magicPacket('00:00:5e:00:53:zz'), isNull);
     });
 
     test('its address, from the neighbour table', () {
       const arp =
           'IP address       HW type     Flags       HW address            Mask     Device\n'
           '192.168.1.1      0x1         0x2         24:5a:4c:00:00:01     *        eth1\n'
-          '192.168.1.156    0x1         0x2         DC:9A:7D:EC:5C:B3     *        eth1\n'
+          '192.168.1.100    0x1         0x2         00:00:5E:00:53:B3     *        eth1\n'
           '192.168.1.200    0x1         0x0         00:00:00:00:00:00     *        eth1\n';
-      expect(TvService.macIn(arp, '192.168.1.156'), 'dc:9a:7d:ec:5c:b3');
+      expect(TvService.macIn(arp, '192.168.1.100'), '00:00:5e:00:53:b3');
       // Asked for and never answered.
       expect(TvService.macIn(arp, '192.168.1.200'), isNull);
       expect(TvService.macIn(arp, '192.168.1.15'), isNull);

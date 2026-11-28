@@ -405,7 +405,7 @@ class VideoSiteSettings {
 class CameraSettings {
   bool enabled;
 
-  /// `host:port` of the phone, e.g. `192.168.1.52:4444`.
+  /// `host:port` of the phone, e.g. `192.168.1.30:4444`.
   String address;
   String username;
   String password;
@@ -642,7 +642,7 @@ class TvSettings {
 
   TvSettings({
     this.enabled = false,
-    this.host = '192.168.1.156',
+    this.host = '192.168.1.100',
     this.uuid = '7a:8d:88:86:27:93',
     this.mac = '',
   });
@@ -651,7 +651,7 @@ class TvSettings {
 
   factory TvSettings.fromJson(Map<String, dynamic> j) => TvSettings(
     enabled: j['enabled'] as bool? ?? false,
-    host: j['host'] as String? ?? '192.168.1.156',
+    host: j['host'] as String? ?? '192.168.1.100',
     uuid: j['uuid'] as String? ?? '7a:8d:88:86:27:93',
     mac: j['mac'] as String? ?? '',
   );

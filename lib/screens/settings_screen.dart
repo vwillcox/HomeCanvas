@@ -2496,7 +2496,7 @@ class _CameraSettingsTile extends StatelessWidget {
                 field(
                   tr('settings.address', 'Address'),
                   address,
-                  hint: '192.168.1.52:4444',
+                  hint: '192.168.1.30:4444',
                 ),
                 field(tr('settings.username', 'Username'), user),
                 field(tr('settings.password', 'Password'), pass, obscure: true),
@@ -2791,7 +2791,7 @@ class _TvSettingsTile extends StatelessWidget {
                 style: const TextStyle(fontSize: 18),
                 decoration: InputDecoration(
                   labelText: tr('settings.address', 'Address'),
-                  hintText: '192.168.1.156',
+                  hintText: '192.168.1.100',
                   border: OutlineInputBorder(),
                 ),
               ),

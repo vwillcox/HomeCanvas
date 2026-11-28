@@ -17,7 +17,7 @@ use your own) and copy its token. Then:
 
 ```bash
 install -Dm755 companion_pc/homecanvas-links ~/.local/bin/homecanvas-links
-homecanvas-links setup http://192.168.1.57:8081 TOKEN
+homecanvas-links setup http://192.168.1.40:8081 TOKEN
 ```
 
 The address is the Share Inbox's: the panel's own on the home network, or

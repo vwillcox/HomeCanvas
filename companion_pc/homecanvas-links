@@ -14,7 +14,7 @@ link_outbox.dart for the format.
 Set it up once, with the panel's Share Inbox address and a sender's token
 from its Settings → Share Inbox:
 
-    homecanvas-links setup http://192.168.1.57:8081 TOKEN
+    homecanvas-links setup http://192.168.1.40:8081 TOKEN
 
 The panel can also switch this computer off — "hey canvas, turn the PC
 off" — through the same sealed channel: a notice comes up for half a minute

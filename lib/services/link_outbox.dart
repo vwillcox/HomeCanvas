@@ -294,7 +294,7 @@ class LinkOutbox extends ChangeNotifier {
     if (changed) unawaited(_save());
   }
 
-  /// "0c:ef:15:80:d7:47".
+  /// "00:00:5e:00:53:01".
   static final macPattern = RegExp(r'^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$');
 
   /// Whether [a] is on a home network — 10/8, 172.16/12 or 192.168/16 —
