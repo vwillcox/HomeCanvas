@@ -24,7 +24,9 @@ class OutboxDevice {
     required this.seen,
     this.address,
     this.wakeMac,
-  });
+    this.can = const {},
+    Map<String, String>? settings,
+  }) : settings = settings ?? {};
 
   /// First eight bytes of SHA-256 over [publicKey], as hex — worked out
   /// here, not taken from the device.
@@ -51,6 +53,17 @@ class OutboxDevice {
   String? address;
   String? wakeMac;
 
+  /// What it says it can do when told to switch off — `shutdown`, `sleep`.
+  /// Empty for a phone, and for the computer receiver from before 2.1,
+  /// which only shuts down.
+  Set<String> can;
+
+  /// What has been chosen for it on the panel: see [DeviceChannel.configure].
+  final Map<String, String> settings;
+
+  /// What it is called on the panel: the name chosen for it, or its own.
+  String get label => settings['name'] ?? name;
+
   static OutboxDevice? fromJson(Object? j) {
     if (j is! Map<String, dynamic>) return null;
     try {
@@ -65,6 +78,16 @@ class OutboxDevice {
             DateTime.fromMillisecondsSinceEpoch(0),
         address: j['address'] as String?,
         wakeMac: j['wakeMac'] as String?,
+        can: {for (final c in j['can'] as List? ?? const []) '$c'},
+        settings: switch (j['settings']) {
+          final Map<String, dynamic> m => {
+            for (final e in m.entries) e.key: '${e.value}',
+          },
+          // Written before 2.1, when "switch off" meant shut down: a
+          // computer paired then goes on doing so.
+          _ when j['kind'] == 'computer' => {'off': 'shutdown'},
+          _ => {},
+        },
       );
     } catch (_) {
       return null;
@@ -80,6 +103,10 @@ class OutboxDevice {
     'seen': seen.toIso8601String(),
     'address': ?address,
     'wakeMac': ?wakeMac,
+    if (can.isNotEmpty) 'can': can.toList(),
+    // Written even when empty: without it, it is taken for one paired
+    // before 2.1.
+    'settings': settings,
   };
 }
 
@@ -177,6 +204,20 @@ class LinkOutbox extends ChangeNotifier implements DeviceChannel {
     }
   }
 
+  @override
+  Future<void> configure(OutboxDevice device, String key, String? value) {
+    final known = _devices[device.kid];
+    if (known == null) return Future.value();
+    final chosen = value?.trim() ?? '';
+    if (chosen.isEmpty) {
+      known.settings.remove(key);
+    } else {
+      known.settings[key] = chosen;
+    }
+    notifyListeners();
+    return _save();
+  }
+
   /// Seals [url] to [device] and leaves it for it to collect.
   @override
   Future<void> send(
@@ -260,7 +301,8 @@ class LinkOutbox extends ChangeNotifier implements DeviceChannel {
   /// lost with it.
   ///
   /// [address] is where it asked from, kept only when it is on the home
-  /// network; [wakeMac] the hardware address it says it wakes on.
+  /// network; [wakeMac] the hardware address it says it wakes on; [can]
+  /// what it says it can do, as of now.
   Future<OutboxPoll> poll({
     required String sender,
     required List<int> publicKey,
@@ -270,9 +312,17 @@ class LinkOutbox extends ChangeNotifier implements DeviceChannel {
     Duration wait = Duration.zero,
     InternetAddress? address,
     String? wakeMac,
+    Set<String> can = const {},
   }) async {
     final device = _register(sender, publicKey, name, kind);
     _noteWhere(device, address, wakeMac);
+    // Taken as said each time: put back to an older receiver, a computer
+    // must not still be asked to sleep.
+    if (!setEquals(can, device.can)) {
+      device.can = can;
+      notifyListeners();
+      unawaited(_save());
+    }
     final list = _waiting[device.kid];
     if (list != null && after > 0) {
       final before = list.length;

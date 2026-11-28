@@ -14,6 +14,10 @@
   Linux, Windows and macOS (only Linux tried on a real computer so far). It
   can put a computer to sleep instead of shutting it down. On Linux, run its
   `install` over the Python receiver: the pairing is kept.
+- **Each computer says how "off" goes**: shut down or sleep, chosen on the
+  panel. Computers already paired go on shutting down; a newly paired one
+  asks for the choice first. Sleep needs the new helper — the panel never
+  asks the old receiver for it, as that would shut the computer down.
 
 ## 2.0.0
 

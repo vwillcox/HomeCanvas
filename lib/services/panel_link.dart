@@ -211,6 +211,11 @@ class PanelLink {
       // see ComputerPower.
       address: request.connectionInfo?.remoteAddress,
       wakeMac: request.headers.value(link.deviceWakeHeader),
+      can: {
+        for (final c
+            in (request.headers.value(link.deviceCanHeader) ?? '').split(','))
+          if (c.trim() case final c when c.isNotEmpty) c,
+      },
       wait: Duration(
         seconds: (int.tryParse(q['wait'] ?? '') ?? 0).clamp(
           0,

@@ -77,9 +77,24 @@ void main() {
 
   test('"turn the PC off" on the panel switches it off there', () async {
     final power = ComputerPower(panel.outbox);
+    expect(await power.setPower(false), PcSwitch.notChosen);
+    await panel.outbox.configure(
+      panel.outbox.devices.single,
+      'off',
+      'shutdown',
+    );
     expect(await power.setPower(false), PcSwitch.done);
     await helper.run(once: true);
     expect(desktop.did, ['ask Switching off in 30 seconds', 'shut down']);
+  });
+
+  test('or puts it to sleep, as chosen: it says it can', () async {
+    final pc = panel.outbox.devices.single;
+    expect(pc.can, {'shutdown', 'sleep'});
+    await panel.outbox.configure(pc, 'off', 'sleep');
+    expect(await ComputerPower(panel.outbox).setPower(false), PcSwitch.done);
+    await helper.run(once: true);
+    expect(desktop.did, ['ask Going to sleep in 30 seconds', 'sleep']);
   });
 }
 

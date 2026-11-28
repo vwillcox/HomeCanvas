@@ -19,6 +19,10 @@ abstract interface class DeviceChannel implements Listenable {
   /// Those paired and seen lately, the most recently heard from first.
   List<OutboxDevice> get devices;
 
+  /// Keeps [value] as [device]'s [key] setting — `name`, `off`, `wake` —
+  /// with the panel's record of it; null or empty takes it away.
+  Future<void> configure(OutboxDevice device, String key, String? value);
+
   /// The channel's clock: for [heardFrom]'s `since`.
   DateTime get now;
 

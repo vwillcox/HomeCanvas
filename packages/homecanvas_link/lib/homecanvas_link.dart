@@ -27,6 +27,18 @@ const deviceKindHeader = 'X-Device-Kind';
 /// The hardware address a computer wakes on, for a Wake-on-LAN packet.
 const deviceWakeHeader = 'X-Device-Wake';
 
+/// What a computer can do when told to switch off, comma separated:
+/// [canShutDown], [canSleep]. One that does not say — the receiver from
+/// before 2.1 — shuts down whatever it is told, so it is never asked to
+/// sleep.
+const deviceCanHeader = 'X-Device-Can';
+
+/// It can be shut down.
+const canShutDown = 'shutdown';
+
+/// It can be put to sleep.
+const canSleep = 'sleep';
+
 /// Bound into the key and the seal, so a link can never be taken for a
 /// share going the other way, nor a share for a link.
 const linkLabel = 'homecanvas/link/v1';

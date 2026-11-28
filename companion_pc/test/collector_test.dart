@@ -66,6 +66,7 @@ void main() {
     expect(asked['x-device-kind'], 'computer');
     expect(asked['x-device-name'], 'Study%20PC%20%26%20co');
     expect(asked['x-device-wake'], 'aa:bb:cc:dd:ee:ff');
+    expect(asked['x-device-can'], 'shutdown,sleep');
     expect(base64Decode(asked['x-device-key']!), hasLength(32));
   });
 

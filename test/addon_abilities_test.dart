@@ -314,6 +314,8 @@ void main() {
         said(PcSwitch.cannotWake),
         "The PC hasn't told the panel how to wake it yet.",
       );
+      expect(said(PcSwitch.notChosen), contains('Choose in Settings'));
+      expect(said(PcSwitch.cannotSleep), contains('too old'));
     });
   });
 }

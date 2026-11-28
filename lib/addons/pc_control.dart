@@ -58,5 +58,8 @@ class PcSwitchable implements Switchable {
     PcSwitch.already => 'The PC is already ${on ? 'on' : 'off'}.',
     PcSwitch.notWoken => "The PC didn't wake up.",
     PcSwitch.cannotWake => "The PC hasn't told the panel how to wake it yet.",
+    PcSwitch.notChosen =>
+      'Choose in Settings whether the PC shuts down or sleeps.',
+    PcSwitch.cannotSleep => "The PC's helper is too old to put it to sleep.",
   };
 }

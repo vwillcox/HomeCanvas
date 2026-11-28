@@ -98,7 +98,7 @@ class _SendDialogState extends State<_SendDialog> {
       );
       _sent.add(d.kid);
     } catch (e) {
-      debugPrint('Send to ${d.name}: $e');
+      debugPrint('Send to ${d.label}: $e');
       _failed.add(d.kid);
     }
     if (mounted) setState(() => _sending.remove(d.kid));
@@ -144,7 +144,7 @@ class _SendDialogState extends State<_SendDialog> {
                           size: 34,
                         ),
                         title: Text(
-                          d.name,
+                          d.label,
                           style: const TextStyle(fontSize: 22),
                         ),
                         subtitle: Text(

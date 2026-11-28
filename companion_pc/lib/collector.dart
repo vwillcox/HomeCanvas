@@ -154,7 +154,8 @@ class Collector {
           deviceNameHeader,
           Uri.encodeComponent(config.name ?? Platform.localHostname),
         )
-        ..set(deviceKindHeader, 'computer');
+        ..set(deviceKindHeader, 'computer')
+        ..set(deviceCanHeader, '$canShutDown,$canSleep');
       // For switching it on from the panel.
       if (wake != null) request.headers.set(deviceWakeHeader, wake);
       final response = await request.close();

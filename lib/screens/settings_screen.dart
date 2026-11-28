@@ -2153,7 +2153,7 @@ class _OutboxDevices extends StatelessWidget {
                   Expanded(
                     flex: 3,
                     child: Text(
-                      '${d.name} · ${d.sender}',
+                      '${d.label} · ${d.sender}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: context.look.textPrimary),
