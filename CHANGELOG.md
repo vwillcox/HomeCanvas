@@ -2,6 +2,8 @@
 
 ## 2.1.0 — unreleased
 
+Out for testing as the pre-release 2.1.0-alpha.1.
+
 - **Paired devices** have a place of their own in Settings → Sharing: the
   port, the phones and computers paired by name with a token each, and those
   collecting links. Share Inbox keeps what it does with what arrives. The

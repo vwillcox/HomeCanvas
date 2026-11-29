@@ -3,7 +3,7 @@ description: >-
   The HomeCanvas computer helper: opens links sent from the panel, and
   switches the computer off when the panel asks.
 publish_to: none
-version: 2.1.0
+version: 2.1.0-alpha.1
 
 environment:
   sdk: ^3.12.2
