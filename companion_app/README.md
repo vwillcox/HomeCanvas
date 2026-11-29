@@ -1,14 +1,16 @@
 # Kiosk Share
 
-The companion Android app for [HomeCanvas](../README.md)'s Share Inbox.
+The companion Android app for [HomeCanvas](../README.md)'s **Phone sharing**
+add-on.
 Registers as a share target — pick "Kiosk Share" from any app's share sheet
 (Photos, Chrome, a video, anything) to send a photo, GIF, video, link or
 note to the kiosk directly.
 
 There's no separate relay or server for this app to talk to: the kiosk
-itself listens for these (see `../lib/services/share_inbox_service.dart`).
+itself listens for these, with the Phone sharing add-on installed from its
+Add-ons page.
 This app just needs the kiosk's address and a token, both handed to you by
-whoever owns the kiosk (from its Settings → Share Inbox screen).
+whoever owns the kiosk (from its Settings → Sharing screen).
 
 ## Setup
 
@@ -54,7 +56,8 @@ If a reverse proxy sits in front of the panel and gives up on a request
 held five minutes, the app notices and asks for under a minute instead.
 
 Links are sealed on the panel to a key only this phone holds. The main screen
-shows its id, and the panel lists the same one in Settings → Share Inbox.
+shows its id, and the panel lists the same one in Settings → Sharing →
+Paired devices.
 
 ## Development
 

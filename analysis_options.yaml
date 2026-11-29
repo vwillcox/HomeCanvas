@@ -15,6 +15,9 @@ analyzer:
   # its packages were never fetched in this project's context.
   exclude:
     - companion_app/**
+    # The computer's helper is a Dart package of its own, analyzed and
+    # tested there (see .github/workflows/pc-helper.yml).
+    - companion_pc/**
     - build/**
     - android/**
     - ios/**

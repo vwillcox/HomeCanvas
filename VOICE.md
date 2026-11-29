@@ -349,7 +349,7 @@ always does.
 | "turn the TV on", "TV off", "switch off the telly" | Switches the television in **Settings → TV** on or off |
 | "turn the lights off", "lights on", "lights out" | Every light Home Assistant's Assist can see |
 | "turn the TV and the lights off" | Both |
-| "turn the PC off", "switch on the computer", "turn the omarchy PC on" | A computer running the panel's link receiver: see below |
+| "turn the PC off", "switch on the computer", "turn the study PC on" | A computer running the HomeCanvas helper, with the **PC control** add-on: see below |
 | "turn the Art Matrix off", "Art Matrix on", "switch off the Art Matrix", "Arty off" | Switches the Art Matrix LED display in **Settings → Home → Art Matrix** on or off: see below |
 | "Art Matrix brightness 40", "set the Art Matrix to 40 percent", "Art Matrix to forty percent" | Sets the Art Matrix's brightness, 1 to 100, and puts it on |
 | "turn off the TV and the Art Matrix" | Both; the lights can go with them too |
@@ -408,25 +408,29 @@ A *Work mode* routine, for example, could say: *"Work mode"* → Lounge 1–4
 at 80% warm white, every other light off, then *"Do you want the heater on
 or off?"*.
 
-**A computer** can be switched too, if it runs the receiver for links from
-the panel (`companion_pc/`; see its README). Say *"the PC"* or *"the
-computer"*, or use its name as the panel lists it under **Send to…**. A
-computer's name next to *"lights"* still means a room, though: *"the office
-lights"* goes to Home Assistant even with a computer called *office*.
+**A computer** can be switched too, with the **PC control** add-on
+installed and the computer running the HomeCanvas helper (`companion_pc/`;
+see its README). Say *"the PC"* or *"the computer"*, or use its name as the
+panel lists it. A computer's name next to *"lights"* still means a room,
+though: *"the office lights"* goes to Home Assistant even with a computer
+called *office*.
 
-- **Off.** The panel leaves a sealed *switch off* for the receiver, which
+- **Off.** Whether it shuts down or sleeps is chosen for each computer in
+  **Settings → Sharing → PC control** (computers paired before 2.1 go on
+  shutting down). Until it is chosen, the panel says so and leaves the
+  computer on. The panel leaves a sealed *switch off* for the helper, which
   collects it at once. A notice comes up on the computer for half a minute,
-  with **Keep it on** to stop it. Then the computer shuts down. A *switch
-  off* that waited while the computer was off isn't carried out when it
-  comes back.
-- **On.** This uses Wake-on-LAN, sent to the hardware address the receiver
-  reports and to the address it last asked from. The panel then waits up to
-  three minutes for the receiver to ask again. If it doesn't, the panel says
-  *"The PC didn't wake up."*
+  with **Keep it on** to stop it. A *switch off* that waited while the
+  computer was off isn't carried out when it comes back.
+- **On.** This uses Wake-on-LAN, sent to the hardware address the helper
+  reports (or the one set in Settings) and to the address it last asked
+  from. The panel then waits up to three minutes for the helper to ask
+  again. If it doesn't, the panel says *"The PC didn't wake up."*
 
-The panel knows whether a computer is on by whether its receiver is asking.
+The panel knows whether a computer is on by whether its helper is asking.
 So *"turn the PC off"* on a computer that isn't asking gets *"The PC is
-already off."*, which also covers a computer that is on but signed out.
+already off."*, which also covers a computer that is asleep, or on but
+signed out.
 
 **The Art Matrix**, an LED display on the home network, is switched and
 dimmed through its own HTTP API. Turn on **Art Matrix by voice** under

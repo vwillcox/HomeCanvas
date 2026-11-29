@@ -117,6 +117,8 @@ void main() {
           types.add(type);
         }
       }
+      // One with no tile of its own is pictured as what it is.
+      if (types.isEmpty) types.add(_tileless(manifest));
       final key = GlobalKey();
       await tester.pumpWidget(
         RepaintBoundary(
@@ -140,6 +142,32 @@ void main() {
     }
   });
 }
+
+/// A stand-in for an add-on that brings no tile, only what it does.
+DashboardWidgetType _tileless(Map manifest) => DashboardWidgetType(
+  type: 'tileless',
+  name: '${manifest['name']}',
+  description: '',
+  glyph: '${manifest['glyph']}',
+  category: WidgetCategory.other,
+  defaultWidth: 3,
+  defaultHeight: 2,
+  preview: [
+    PreviewLine(
+      '${manifest['glyph']}  ${manifest['name']}',
+      scale: 0.16,
+      accent: true,
+      centre: true,
+    ),
+    const PreviewLine(
+      'No tile: set up in Settings',
+      scale: 0.09,
+      muted: true,
+      centre: true,
+    ),
+  ],
+  build: (_, _) => const SizedBox.shrink(),
+);
 
 /// Up to four of an add-on's tiles on the Glass theme's background.
 class _Picture extends StatelessWidget {

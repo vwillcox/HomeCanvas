@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.1.0 — unreleased
+
+Out for testing as the pre-release 2.1.0-alpha.1.
+
+- **Paired devices** have a place of their own in Settings → Sharing: the
+  port, the phones and computers paired by name with a token each, and those
+  collecting links. Share Inbox keeps what it does with what arrives. The
+  tokens and the port are the ones you had; nothing needs pairing again.
+- **Add-ons can do more than bring widgets.** One can add things to switch by
+  voice, run in the background, bring a section of Settings and talk to the
+  paired devices — the first steps to PC control and the phone app becoming
+  add-ons of their own.
+- **The computer helper is new**, written in Dart: one file to download, for
+  Linux, Windows and macOS (only Linux tried on a real computer so far). It
+  can put a computer to sleep instead of shutting it down. On Linux, run its
+  `install` over the Python receiver: the pairing is kept.
+- **PC control, an add-on**: a tile showing each computer as on or off, to
+  switch off, put to sleep or wake it, with its own section in Settings for
+  the name, how "off" goes and the wake address. It needs nothing from the
+  phone app. "Turn the PC off" and "Send to…" a computer are part of it now;
+  a panel with a computer already paired gets it with the update.
+- **Phone sharing, an add-on**: taking in what the phone app shares, reading
+  notes aloud, and "Send to…" a phone. Pop-ups, the chime and Do Not Disturb
+  stay with the panel, so Mastodon and Bluesky notifications need nothing.
+  A panel with anything paired gets it with the update.
+- **Each computer says how "off" goes**: shut down or sleep, chosen on the
+  panel. Computers already paired go on shutting down; a newly paired one
+  asks for the choice first. Sleep needs the new helper — the panel never
+  asks the old receiver for it, as that would shut the computer down.
+
 ## 2.0.0
 
 The widgets have a home of their own, anyone can add to them — and the

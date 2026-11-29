@@ -272,14 +272,18 @@ Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and L
 pages and widgets that show only at certain hours, and an optional background
 of your own photos behind the tiles.
 
-**Share Inbox** — a companion Android app (in this repo) shares photos, GIFs,
-videos, links and notes to the kiosk from any app's share sheet, from anywhere,
-**end-to-end encrypted** with a fresh key per message. Notes can be read aloud
-by a voice that runs on the Pi. New Mastodon and Bluesky notifications can pop
-up on the panel the same way, from the accounts their tiles sign in to. And the
-other way: **Send to…** on a post, a news story or an open page puts it on your
-phone as a notification, or opens it in your computer's browser
-([companion_pc](companion_pc/README.md)) — sealed to that device's own key.
+**Phone sharing** (an add-on) — a companion Android app (in this repo) shares
+photos, GIFs, videos, links and notes to the kiosk from any app's share sheet,
+from anywhere, **end-to-end encrypted** with a fresh key per message. Notes can
+be read aloud by a voice that runs on the Pi, and **Send to…** on a post, a
+news story or an open page puts it on your phone as a notification. New
+Mastodon and Bluesky notifications pop up on the panel the same way, from the
+accounts their tiles sign in to, with or without the add-on.
+
+**PC control** (an add-on) — your computers on a tile: shut down, sleep or wake
+them, by touch or voice, and **Send to…** opens a page in the browser there
+([companion_pc](companion_pc/README.md)). Everything between the panel and a
+paired device is sealed to that device's own key.
 
 **A phone as a camera** — an old Android phone running IP Webcam becomes a
 camera in a corner window; pinch to drive the phone's own zoom.

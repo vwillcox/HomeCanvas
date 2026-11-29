@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../addons/addon_settings.dart';
 import '../look.dart';
 import 'package:provider/provider.dart';
 
@@ -21,7 +22,7 @@ import '../services/locked_folder_service.dart';
 import '../services/media_cache.dart';
 import '../services/now_playing_service.dart';
 import '../services/screen_idle_service.dart';
-import '../services/share_inbox_service.dart';
+import '../services/panel_link.dart';
 import '../services/spotify_service.dart';
 import '../services/floatplane_site.dart';
 import '../services/nebula_site.dart';
@@ -75,6 +76,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _tab = _lastTab;
 
   List<Widget> _sectionsFor(
+    int tab,
+    ConfigService config,
+    LockedFolderService locked,
+    String maskedKey,
+  ) => [
+    ..._ownSectionsFor(tab, config, locked, maskedKey),
+    // What add-ons bring to this tab.
+    ...addonSections(context, tab),
+  ];
+
+  List<Widget> _ownSectionsFor(
     int tab,
     ConfigService config,
     LockedFolderService locked,
@@ -229,10 +241,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ];
       case 5: // Sharing
         return [
-          GlassSection(
-            title: tr('settings.shareInbox', 'Share Inbox'),
-            children: [const _ShareInboxSettingsTile()],
-          ),
+          if (context.read<PanelLink?>()?.inUse ?? false)
+            GlassSection(
+              title: tr('settings.pairedDevices', 'Paired devices'),
+              children: const [_PairedDevicesSettingsTile()],
+            ),
         ];
       case 6: // System
         return [
@@ -1711,57 +1724,55 @@ class _SpotifyDialogState extends State<_SpotifyDialog> {
   }
 }
 
-/// Lets people with the companion app share a photo/GIF/video/link/note to
-/// the kiosk. See [ShareInboxService] for how it's actually received —
-/// there's no relay, the kiosk listens for these itself.
-class _ShareInboxSettingsTile extends StatelessWidget {
-  const _ShareInboxSettingsTile();
-
-  Future<void> _edit(BuildContext context) async {
-    final config = context.read<ConfigService>();
-    final shareInbox = context.read<ShareInboxService>();
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _ShareInboxDialog(config: config, shareInbox: shareInbox),
-    );
-  }
+/// The phones and computers paired with the panel, and the port they talk
+/// to: see [PanelLink].
+class _PairedDevicesSettingsTile extends StatelessWidget {
+  const _PairedDevicesSettingsTile();
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<ConfigService>().config.shareInbox;
+    final values = {'listenPort': s.listenPort, 'count': s.senderTokens.length};
     return ListTile(
-      leading: const Icon(Icons.ios_share),
-      title: Text(tr('settings.shareInbox', 'Share Inbox')),
+      leading: const Icon(Icons.devices_rounded),
+      title: Text(tr('settings.pairedDevices', 'Paired devices')),
       subtitle: Text(
         s.senderTokens.isEmpty
             ? tr(
-                'settings.listeningOnNoSendersAdded',
-                'Listening on :{listenPort} — no senders added yet',
-                {'listenPort': s.listenPort},
+                'settings.listeningOnNothingPaired',
+                'Listening on :{listenPort} — nothing paired yet',
+                values,
               )
-            : 'Listening on :${s.listenPort} — ${s.senderTokens.length} '
-                  '${s.senderTokens.length == 1 ? 'sender' : 'senders'}',
+            : tr(
+                'settings.listeningOnPaired',
+                'Listening on :{listenPort} — {count} paired',
+                values,
+              ),
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => _edit(context),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (_) => _PairedDevicesDialog(
+          config: context.read<ConfigService>(),
+          link: context.read<PanelLink>(),
+        ),
+      ),
     );
   }
 }
 
-class _ShareInboxDialog extends StatefulWidget {
+class _PairedDevicesDialog extends StatefulWidget {
   final ConfigService config;
-  final ShareInboxService shareInbox;
-  const _ShareInboxDialog({required this.config, required this.shareInbox});
+  final PanelLink link;
+  const _PairedDevicesDialog({required this.config, required this.link});
 
   @override
-  State<_ShareInboxDialog> createState() => _ShareInboxDialogState();
+  State<_PairedDevicesDialog> createState() => _PairedDevicesDialogState();
 }
 
-class _ShareInboxDialogState extends State<_ShareInboxDialog> {
+class _PairedDevicesDialogState extends State<_PairedDevicesDialog> {
   late final TextEditingController _port;
   late List<SenderToken> _tokens;
-  late bool _speak;
-  late bool _speakSender;
   final _newName = TextEditingController();
 
   static final _rand = Random.secure();
@@ -1776,8 +1787,6 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
     super.initState();
     final s = widget.config.config.shareInbox;
     _port = TextEditingController(text: s.listenPort.toString());
-    _speak = s.speakNotes;
-    _speakSender = s.speakSender;
     _tokens = s.senderTokens
         .map((t) => SenderToken(name: t.name, token: t.token))
         .toList();
@@ -1790,7 +1799,7 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
     super.dispose();
   }
 
-  void _addSender() {
+  void _add() {
     final name = _newName.text.trim();
     if (name.isEmpty) return;
     setState(() {
@@ -1823,18 +1832,16 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
     }
     final s = widget.config.config.shareInbox;
     s.listenPort = port;
-    s.speakNotes = _speak;
-    s.speakSender = _speakSender;
     s.senderTokens = _tokens;
     await widget.config.save();
-    await widget.shareInbox.refreshFromSettings();
+    await widget.link.refreshFromSettings();
     if (mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(tr('settings.shareInbox', 'Share Inbox')),
+      title: Text(tr('settings.pairedDevices', 'Paired devices')),
       content: SizedBox(
         width: 640,
         child: SingleChildScrollView(
@@ -1844,8 +1851,8 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
             children: [
               Text(
                 tr(
-                  'settings.peopleWithTheCompanionApp',
-                  'People with the companion app can share a photo, GIF, video, link or note to this kiosk. Add a name below, hand that person the generated token to enter in their app.',
+                  'settings.pairedDevicesHelp',
+                  'A phone or computer that talks to this panel is paired by name, with a token of its own: give it the token and this panel’s address.',
                 ),
                 style: TextStyle(
                   color: context.look.textSecondary,
@@ -1863,39 +1870,8 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
                 ),
               ),
               const SizedBox(height: 18),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  tr('settings.readNotesAloud', 'Read notes aloud'),
-                  style: TextStyle(color: context.look.textPrimary),
-                ),
-                subtitle: Text(
-                  tr(
-                    'settings.textNotesOnlyPhotosHave',
-                    'Text notes only. Photos have nothing to read, and a link read out is a stream of letters nobody can follow.',
-                  ),
-                  style: TextStyle(
-                    color: context.look.textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-                value: _speak,
-                onChanged: (v) => setState(() => _speak = v),
-              ),
-              if (_speak) ...[
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    tr('settings.sayWhoItIsFrom', 'Say who it is from first'),
-                    style: TextStyle(color: context.look.textPrimary),
-                  ),
-                  value: _speakSender,
-                  onChanged: (v) => setState(() => _speakSender = v),
-                ),
-              ],
-              const SizedBox(height: 18),
               Text(
-                tr('settings.senders', 'Senders'),
+                tr('settings.paired', 'Paired'),
                 style: TextStyle(
                   color: context.look.textPrimary,
                   fontWeight: FontWeight.w600,
@@ -1906,7 +1882,7 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    tr('settings.noOneAddedYet', 'No one added yet'),
+                    tr('settings.nothingPairedYet', 'Nothing paired yet'),
                     style: TextStyle(color: context.look.textSecondary),
                   ),
                 ),
@@ -1961,24 +1937,23 @@ class _ShareInboxDialogState extends State<_ShareInboxDialog> {
                       style: const TextStyle(fontSize: 16),
                       decoration: InputDecoration(
                         labelText: tr(
-                          'settings.addSenderName',
-                          'Add sender (name)',
+                          'settings.pairName',
+                          'Pair a phone or computer (name)',
                         ),
-                        hintText: "Mum's phone",
+                        hintText: tr('settings.pairNameHint', "Mum's phone"),
                         border: OutlineInputBorder(),
                       ),
-                      onSubmitted: (_) => _addSender(),
+                      onSubmitted: (_) => _add(),
                     ),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
-                    onPressed: _addSender,
+                    onPressed: _add,
                     child: Text(tr('settings.add', 'Add')),
                   ),
                 ],
               ),
-              if (widget.shareInbox.outbox case final outbox?)
-                _OutboxDevices(outbox: outbox),
+              _OutboxDevices(outbox: widget.link.outbox),
             ],
           ),
         ),
@@ -2024,10 +1999,10 @@ class _OutboxDevices extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               tr(
-                'settings.receivingLinksHelp',
+                'settings.receivingLinksPairedHelp',
                 'Phones and computers a link can be sent to with “Send to…”. '
-                    'One appears here once it has asked for links with a '
-                    'sender’s token.',
+                    'One appears here once it has asked for links with its '
+                    'token.',
               ),
               style: TextStyle(color: context.look.textSecondary, fontSize: 13),
             ),
@@ -2051,7 +2026,7 @@ class _OutboxDevices extends StatelessWidget {
                   Expanded(
                     flex: 3,
                     child: Text(
-                      '${d.name} · ${d.sender}',
+                      '${d.label} · ${d.sender}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: context.look.textPrimary),

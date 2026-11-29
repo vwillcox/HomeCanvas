@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:crypto/crypto.dart' as legacy show sha256;
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
+import 'package:homecanvas_link/homecanvas_link.dart' as link;
 import 'package:path/path.dart' as p;
 
 import '../app_paths.dart';
+import 'device_channel.dart';
 import 'private_file.dart';
 
 /// A phone or computer that collects links from the panel: the companion
@@ -23,7 +24,9 @@ class OutboxDevice {
     required this.seen,
     this.address,
     this.wakeMac,
-  });
+    this.can = const {},
+    Map<String, String>? settings,
+  }) : settings = settings ?? {};
 
   /// First eight bytes of SHA-256 over [publicKey], as hex — worked out
   /// here, not taken from the device.
@@ -50,6 +53,20 @@ class OutboxDevice {
   String? address;
   String? wakeMac;
 
+  /// What it says it can do when told to switch off — `shutdown`, `sleep`.
+  /// Empty for a phone, and for the computer receiver from before 2.1,
+  /// which only shuts down.
+  Set<String> can;
+
+  /// What has been chosen for it on the panel: see [DeviceChannel.configure].
+  final Map<String, String> settings;
+
+  /// What it is called on the panel: the name chosen for it, or its own.
+  String get label => settings['name'] ?? name;
+
+  /// Whether it can be put to sleep, and not only shut down.
+  bool get canSleep => can.contains(link.canSleep);
+
   static OutboxDevice? fromJson(Object? j) {
     if (j is! Map<String, dynamic>) return null;
     try {
@@ -64,6 +81,16 @@ class OutboxDevice {
             DateTime.fromMillisecondsSinceEpoch(0),
         address: j['address'] as String?,
         wakeMac: j['wakeMac'] as String?,
+        can: {for (final c in j['can'] as List? ?? const []) '$c'},
+        settings: switch (j['settings']) {
+          final Map<String, dynamic> m => {
+            for (final e in m.entries) e.key: '${e.value}',
+          },
+          // Written before 2.1, when "switch off" meant shut down: a
+          // computer paired then goes on doing so.
+          _ when j['kind'] == 'computer' => {'off': 'shutdown'},
+          _ => {},
+        },
       );
     } catch (_) {
       return null;
@@ -79,6 +106,10 @@ class OutboxDevice {
     'seen': seen.toIso8601String(),
     'address': ?address,
     'wakeMac': ?wakeMac,
+    if (can.isNotEmpty) 'can': can.toList(),
+    // Written even when empty: without it, it is taken for one paired
+    // before 2.1.
+    'settings': settings,
   };
 }
 
@@ -87,14 +118,14 @@ class OutboxDevice {
 /// The panel cannot reach a phone, so a phone comes to it: the companion
 /// app and the computer receiver each hold a request open on the Share
 /// Inbox's port (`GET /outbox`), answered the moment a link is sent to them
-/// or after [ShareInboxService.outboxWait] with nothing. A device that is
+/// or after [PanelLink.outboxWait] with nothing. A device that is
 /// off or asleep collects what is waiting when it is next back, for up to
 /// [keepFor].
 ///
 /// Each link is sealed to the device's own key as it is queued — a fresh
 /// X25519 key per link, as shares from the phone are — so it is only ever
 /// stored and sent here in a form the one device can open.
-class LinkOutbox extends ChangeNotifier {
+class LinkOutbox extends ChangeNotifier implements DeviceChannel {
   LinkOutbox({
     required this.senders,
     String? file,
@@ -133,7 +164,14 @@ class LinkOutbox extends ChangeNotifier {
   final Map<String, List<Completer<void>>> _listeners = {};
   int _lastId = 0;
 
+  /// Told when something says it talks to devices: the panel's [PanelLink].
+  void Function(String who)? onUse;
+
+  @override
+  void use(String who) => onUse?.call(who);
+
   /// The devices to offer, the most recently heard from first.
+  @override
   List<OutboxDevice> get devices {
     final allowed = senders().toSet();
     final since = _clock().subtract(offerFor);
@@ -169,7 +207,22 @@ class LinkOutbox extends ChangeNotifier {
     }
   }
 
+  @override
+  Future<void> configure(OutboxDevice device, String key, String? value) {
+    final known = _devices[device.kid];
+    if (known == null) return Future.value();
+    final chosen = value?.trim() ?? '';
+    if (chosen.isEmpty) {
+      known.settings.remove(key);
+    } else {
+      known.settings[key] = chosen;
+    }
+    notifyListeners();
+    return _save();
+  }
+
   /// Seals [url] to [device] and leaves it for it to collect.
+  @override
   Future<void> send(
     OutboxDevice device, {
     required String url,
@@ -185,6 +238,7 @@ class LinkOutbox extends ChangeNotifier {
   /// any; a phone, or an older receiver, sees no web page in it and opens
   /// nothing. Stamped with the time, so one collected late — the computer
   /// off, and back days after — is known for stale and not done.
+  @override
   Future<void> command(
     OutboxDevice device,
     Map<String, Object?> command,
@@ -210,11 +264,13 @@ class LinkOutbox extends ChangeNotifier {
   }
 
   /// The time by the outbox's own clock.
+  @override
   DateTime get now => _clock();
 
   /// Whether [device] is asking now: a request held open, or one made a
   /// moment ago — a receiver asks again as soon as one ends. Off, asleep or
   /// not running, it is not.
+  @override
   bool isHere(OutboxDevice device) =>
       (_listeners[device.kid]?.isNotEmpty ?? false) ||
       _clock().difference(device.seen) < hereFor;
@@ -225,6 +281,7 @@ class LinkOutbox extends ChangeNotifier {
 
   /// Waits, up to [within], for [device] to ask after [since]; whether it
   /// did. For a computer just sent the Wake-on-LAN packet.
+  @override
   Future<bool> heardFrom(
     OutboxDevice device, {
     required DateTime since,
@@ -247,7 +304,8 @@ class LinkOutbox extends ChangeNotifier {
   /// lost with it.
   ///
   /// [address] is where it asked from, kept only when it is on the home
-  /// network; [wakeMac] the hardware address it says it wakes on.
+  /// network; [wakeMac] the hardware address it says it wakes on; [can]
+  /// what it says it can do, as of now.
   Future<OutboxPoll> poll({
     required String sender,
     required List<int> publicKey,
@@ -257,9 +315,17 @@ class LinkOutbox extends ChangeNotifier {
     Duration wait = Duration.zero,
     InternetAddress? address,
     String? wakeMac,
+    Set<String> can = const {},
   }) async {
     final device = _register(sender, publicKey, name, kind);
     _noteWhere(device, address, wakeMac);
+    // Taken as said each time: put back to an older receiver, a computer
+    // must not still be asked to sleep.
+    if (!setEquals(can, device.can)) {
+      device.can = can;
+      notifyListeners();
+      unawaited(_save());
+    }
     final list = _waiting[device.kid];
     if (list != null && after > 0) {
       final before = list.length;
@@ -274,6 +340,10 @@ class LinkOutbox extends ChangeNotifier {
       _listeners[device.kid]?.remove(heard);
       ready = _newer(device.kid, after);
     }
+    // Heard from as it takes these, however long it waited for them: what it
+    // then does — a notice half a minute long — keeps it from asking again,
+    // and it is still on meanwhile.
+    if (ready.isNotEmpty) device.seen = _clock();
     return OutboxPoll(kid: device.kid, items: ready);
   }
 
@@ -416,86 +486,26 @@ class LinkOutbox extends ChangeNotifier {
   }
 
   /// [keyId] for a device's public key.
-  static String keyId(List<int> publicKey) {
-    final digest = legacy.sha256.convert(publicKey).bytes.take(8);
-    return digest.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
+  static String keyId(List<int> publicKey) => link.keyId(publicKey);
 
-  /// Bound into the key and the seal, so a link can never be taken for a
-  /// share going the other way, nor a share for a link.
-  static const String label = 'homecanvas/link/v1';
+  /// Bound into the key and the seal: see `package:homecanvas_link`.
+  static const String label = link.linkLabel;
 
-  static final _x25519 = X25519();
-  static final _aead = Chacha20.poly1305Aead();
-  static final _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
-
-  /// [plaintext] sealed to the device with [publicKey]:
-  ///
-  /// `{"v":1,"kid":…,"epk":…,"salt":…,"box":…}` — the key from X25519
-  /// between a one-link key pair and the device's key, through HKDF-SHA256
-  /// with [salt] and `label|kid|epk`; the box ChaCha20-Poly1305 under that
-  /// key with a zero nonce (the key is never used again) and [label] as
-  /// associated data, ciphertext then tag. The companion app's
-  /// `link_receiver.dart` and `companion_pc/homecanvas-links` open it.
+  /// [plaintext] sealed to the device with [publicKey] — see
+  /// `package:homecanvas_link`, which the computer's helper opens it with;
+  /// the companion app's `link_receiver.dart` opens it too.
   static Future<Map<String, dynamic>> sealLink({
     required List<int> publicKey,
     required String kid,
     required List<int> plaintext,
-  }) async {
-    final ephemeral = await _x25519.newKeyPair();
-    final epk = (await ephemeral.extractPublicKey()).bytes;
-    final salt = SecretKeyData.random(length: 16).bytes;
-    final shared = await _x25519.sharedSecretKey(
-      keyPair: ephemeral,
-      remotePublicKey: SimplePublicKey(publicKey, type: KeyPairType.x25519),
-    );
-    final key = await _hkdf.deriveKey(
-      secretKey: SecretKey(await shared.extractBytes()),
-      nonce: salt,
-      info: utf8.encode('$label|$kid|${base64Encode(epk)}'),
-    );
-    final box = await _aead.encrypt(
-      plaintext,
-      secretKey: key,
-      nonce: List.filled(12, 0),
-      aad: utf8.encode(label),
-    );
-    return {
-      'v': 1,
-      'kid': kid,
-      'epk': base64Encode(epk),
-      'salt': base64Encode(salt),
-      'box': base64Encode([...box.cipherText, ...box.mac.bytes]),
-    };
-  }
+  }) => link.seal(publicKey: publicKey, kid: kid, plaintext: plaintext);
 
   /// Opens what [sealLink] made — what a device does, here for the tests.
   @visibleForTesting
   static Future<List<int>> openLink(
     SimpleKeyPair device,
     Map<String, dynamic> sealed,
-  ) async {
-    final epk = base64Decode('${sealed['epk']}');
-    final shared = await _x25519.sharedSecretKey(
-      keyPair: device,
-      remotePublicKey: SimplePublicKey(epk, type: KeyPairType.x25519),
-    );
-    final key = await _hkdf.deriveKey(
-      secretKey: SecretKey(await shared.extractBytes()),
-      nonce: base64Decode('${sealed['salt']}'),
-      info: utf8.encode('$label|${sealed['kid']}|${sealed['epk']}'),
-    );
-    final box = base64Decode('${sealed['box']}');
-    return _aead.decrypt(
-      SecretBox(
-        box.sublist(0, box.length - 16),
-        nonce: List.filled(12, 0),
-        mac: Mac(box.sublist(box.length - 16)),
-      ),
-      secretKey: key,
-      aad: utf8.encode(label),
-    );
-  }
+  ) => link.open(device, sealed);
 }
 
 /// One link, sealed, waiting to be collected.

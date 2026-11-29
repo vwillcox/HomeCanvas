@@ -3,8 +3,10 @@
     python3 -m unittest deploy/test_addons.py
 """
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -255,6 +257,19 @@ class Registry(unittest.TestCase):
         self.generate(HOMECANVAS_ADDON_TESTS="1")
         self.assertTrue(os.path.isfile(os.path.join(self.tests, "clock", "clock_test.dart")))
 
+    def test_one_that_starts_has_its_start_called(self):
+        checkout(
+            os.path.join(self.dir, "repo"),
+            clock=dart("clock"),
+            heater=dart("heater", starts=True),
+            # Only true is a start.
+            tide=dart("tide", starts="yes"),
+        )
+        registry = self.generate()
+        self.assertIn("'heater': a1.start,", registry)
+        self.assertEqual(registry.count(".start,"), 1)
+        self.assertIn("'heater': () => a1.widgetTypes,", registry)
+
     def test_with_nothing_installed_the_registry_is_empty_and_whole(self):
         os.makedirs(os.path.join(self.dir, "repo", "widgets"))
         registry = self.generate()
@@ -280,6 +295,19 @@ class Registry(unittest.TestCase):
         write_config(self.home, codeWidgets=True)
         registry = self.generate()
         self.assertIn("'tide': () =>", registry)
+
+    def test_code_claiming_a_type_the_panel_has_is_not_compiled_in(self):
+        checkout(
+            os.path.join(self.dir, "repo"),
+            clock=dart("clock"),
+            # Sorts before the catalogue's own, so would register first.
+            aardvark=dart("aardvark", ["clock"], repo="someone/library"),
+        )
+        write_config(self.home, codeWidgets=True)
+        registry = self.generate()
+        self.assertNotIn("aardvark", registry)
+        self.assertIn("'clock': () => a0.widgetTypes,", registry)
+        self.assertEqual(os.listdir(os.path.join(self.dest, "addons")), ["clock"])
 
 
 def write_config(home, **dashboard):
@@ -345,12 +373,13 @@ class Panel(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.home = os.path.join(self.dir, "home")
         config = os.path.join(self.home, ".config", "homecanvas")
-        self.was = {k: getattr(addons, k) for k in ("CONFIG", "ADDONS", "THEMES", "REMOVED", "get")}
+        self.was = {k: getattr(addons, k) for k in ("CONFIG", "ADDONS", "THEMES", "REMOVED", "CARRIED", "get")}
         self.github = GitHub()
         addons.CONFIG = os.path.join(config, "config.json")
         addons.ADDONS = os.path.join(config, "addons")
         addons.THEMES = os.path.join(config, "themes")
         addons.REMOVED = os.path.join(config, "addons-removed.json")
+        addons.CARRIED = os.path.join(config, "addons-carried-2.1")
         addons.get = self.github.get
         self.env = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("HOMECANVAS_")}
         self.github.publish(addons.DEFAULT_REPO, checkout(
@@ -378,6 +407,87 @@ class Panel(unittest.TestCase):
 
 class Ensuring(Panel):
     """addons.py ensure, as install.sh runs it before every build."""
+
+    def outbox(self, record):
+        """The panel's record of what is paired, as the app writes it: text,
+        or (kind, sender) pairs."""
+        path = os.path.join(os.path.dirname(addons.ADDONS), "outbox.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(record if isinstance(record, str) else json.dumps(
+                {"devices": [{"kind": k, "sender": s} for k, s in record]}))
+
+    def tokens(self, *names):
+        return {"shareInbox": {"senderTokens": [{"name": n, "token": n} for n in names]}}
+
+    def test_what_a_panel_goes_on_needing(self):
+        kept = lambda *names: addons.kept(self.tokens(*names))
+        self.assertEqual(addons.kept({}), set())
+        self.assertEqual(kept(), set())
+        # A token nothing has been heard from is taken for a phone's.
+        self.assertEqual(kept("Sam"), {"phone_share"})
+        self.outbox([("computer", "Desk")])
+        # The phone may share with the computer's token.
+        self.assertEqual(kept("Desk"), {"pc_control", "phone_share"})
+        self.assertEqual(kept(), {"pc_control"})
+        self.outbox([("phone", "Desk"), ("computer", "Desk")])
+        self.assertEqual(kept("Desk"), {"pc_control", "phone_share"})
+        # Records that make no sense are no computers.
+        for record in ('{"devices": 3}', '{"devices": [1]}', "[]", "nonsense"):
+            self.outbox(record)
+            self.assertEqual(kept(), set(), record)
+        self.assertEqual(addons.kept({"shareInbox": {"senderTokens": 3}}), set())
+
+    def with_both(self, **more):
+        self.github.publish(addons.DEFAULT_REPO, checkout(
+            os.path.join(self.dir, f"cat{len(more)}"), clock=dart("clock"), **more))
+
+    def test_ensure_carries_over_what_a_paired_panel_needs_once(self):
+        self.config(widgets=[{"type": "clock"}])
+        self.outbox([("computer", "Desk")])
+        # The catalogue has not got it yet: tried again the next time.
+        self.with_both()
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(addons.ensure(), 0)
+        self.assertIn("pc_control before 2.1", said.getvalue())
+        self.assertEqual(self.installed(), ["clock"])
+        self.assertFalse(os.path.exists(addons.CARRIED))
+        self.with_both(pc_control=dart("pc_control"),
+                       phone_share=dart("phone_share"))
+        self.assertEqual(addons.ensure(), 0)
+        self.assertEqual(self.installed(), ["clock", "pc_control"])
+        self.assertTrue(os.path.exists(addons.CARRIED))
+        # Carried over once: what is paired afterwards brings nothing.
+        self.outbox([("computer", "Desk"), ("phone", "Sam")])
+        self.assertEqual(addons.ensure(), 0)
+        self.assertEqual(self.installed(), ["clock", "pc_control"])
+
+    def test_a_new_panel_has_nothing_to_carry_over(self):
+        self.with_both(pc_control=dart("pc_control"))
+        self.config(widgets=[{"type": "clock"}])
+        self.assertEqual(addons.ensure(), 0)
+        self.outbox([("computer", "Desk")])
+        self.assertEqual(addons.ensure(), 0)
+        self.assertEqual(self.installed(), ["clock"])
+
+    def test_one_taken_off_stays_off(self):
+        cat = {"addons": [{"id": "pc_control", "types": ["pc_control"]},
+                          {"id": "phone_share", "types": []},
+                          {"id": "clock", "types": ["clock"], "starter": True}]}
+        dash = {"widgets": [{"type": "clock"}]}
+        have = {"clock": {"types": ["clock"]}}
+        both = {"pc_control", "phone_share"}
+        self.assertEqual(addons.wanted(cat, dash, have, keep=both), ["pc_control", "phone_share"])
+        self.assertEqual(addons.wanted(cat, dash, have, keep=both, gone=both), [])
+        self.assertEqual(addons.wanted(cat, dash, have), [])
+        # A panel with nothing yet has them beside the starters.
+        self.assertEqual(addons.wanted(cat, {}, {}, keep=both),
+                         ["pc_control", "phone_share", "clock"])
+        self.assertEqual(addons.wanted(cat, {}, {}, keep=both, gone=both), ["clock"])
+        self.assertEqual(addons.wanted(cat, {}, {}), ["clock"])
+        # Before the catalogue has them, nothing is asked of it.
+        self.assertEqual(addons.wanted({"addons": []}, dash, have, keep=both), [])
 
     def test_a_library_brings_code_only_with_the_switch_on(self):
         self.library(tide=dart("tide"), sea=described("sea", "sea"))
@@ -516,7 +626,7 @@ class BuildingIn(Panel):
             f.write(files[f"{id}.dart"])
 
     def built(self):
-        return [id for id, _ in addons.dart_addons()]
+        return [id for id, *_ in addons.dart_addons()]
 
     def test_code_from_a_library_waits_for_the_switch(self):
         self.install("clock")  # from a checkout of the catalogue: nothing noted
@@ -530,6 +640,48 @@ class BuildingIn(Panel):
         # Only true is on.
         self.config(codeWidgets="yes")
         self.assertEqual(self.built(), ["clock", "radio", "unifi"])
+
+    def built_and_said(self):
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            built = self.built()
+        return built, said.getvalue()
+
+    def test_a_library_never_fills_a_type_the_catalogue_brings(self):
+        self.install("clock")
+        self.install("sea", repo=addons.DEFAULT_REPO, types=["sea", "surf"])
+        # One taken type is enough, wherever its name sorts.
+        self.install("aardvark", repo=self.LIBRARY, types=["clock"])
+        self.install("zebra", repo=self.LIBRARY, types=["zebra", "surf"])
+        self.install("tide", repo=self.LIBRARY)
+        self.config(codeWidgets=True)
+        built, said = self.built_and_said()
+        self.assertEqual(built, ["clock", "sea", "tide"])
+        self.assertIn('Add-on aardvark is from someone/library and brings "clock", '
+                      "which clock already does: it is left out of the build.", said)
+        self.assertIn('Add-on zebra is from someone/library and brings "surf", '
+                      "which sea already does", said)
+
+    def test_two_from_libraries_never_share_a_type(self):
+        self.install("clock")
+        # Left out over the clock, so its other type is still to be had.
+        self.install("aardvark", repo=self.LIBRARY, types=["clock", "tide"])
+        self.install("tide", repo=self.LIBRARY)
+        self.install("tide_too", repo="other/library", types=["tide"])
+        self.config(codeWidgets=True)
+        built, said = self.built_and_said()
+        self.assertEqual(built, ["clock", "tide"])
+        self.assertIn('Add-on tide_too is from other/library and brings "tide", '
+                      "which tide already does", said)
+
+    def test_with_the_switch_off_the_switch_is_what_is_said(self):
+        self.install("clock")
+        self.install("aardvark", repo=self.LIBRARY, types=["clock"])
+        self.config()
+        built, said = self.built_and_said()
+        self.assertEqual(built, ["clock"])
+        self.assertIn('only while "Widgets written in Dart" is on', said)
+        self.assertNotIn("already does", said)
 
     def test_the_catalogue_is_the_one_this_panel_reads(self):
         self.install("clock", repo="someone/fork")

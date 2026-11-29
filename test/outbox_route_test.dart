@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:home_canvas/config/app_config.dart';
 import 'package:home_canvas/services/config_service.dart';
 import 'package:home_canvas/services/link_outbox.dart';
-import 'package:home_canvas/services/share_inbox_service.dart';
+import 'package:home_canvas/services/panel_link.dart';
 
 void main() {
   late HttpServer server;
@@ -22,9 +22,9 @@ void main() {
       senders: () => config.config.shareInbox.senderTokens.map((t) => t.name),
       persist: false,
     );
-    final inbox = ShareInboxService(config)..outbox = outbox;
+    final panel = PanelLink(config, outbox: outbox);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen(inbox.handle);
+    server.listen(panel.handle);
     final pair = await X25519().newKeyPair();
     key = base64Encode((await pair.extractPublicKey()).bytes);
   });

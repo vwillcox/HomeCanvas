@@ -391,6 +391,14 @@
       "height": 4
     },
     {
+      "type": "pc_control",
+      "name": "PC control",
+      "description": "Your computers: see which are on, switch them off or to sleep, and wake them.",
+      "category": "Home lab",
+      "width": 3,
+      "height": 2
+    },
+    {
       "type": "planes",
       "name": "Planes overhead",
       "description": "The aircraft in the sky around home: who they are, where they’re flying from and to, how high, and which way to look. From adsb.lol, the open network of volunteer ADS-B receivers, and adsbdb — no key needed.",

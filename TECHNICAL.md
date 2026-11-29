@@ -65,8 +65,10 @@ index's sums and nothing more — nobody has reviewed them — so the page
 marks each add-on from one as untested, and one written in Dart is built
 in only while the panel's own "Widgets written in Dart" switch is on. The
 catalogue is read first: a library's add-on with a name or a widget type
-the catalogue has is left out. The builder is asked for one as
-`name@owner/repository`.
+the catalogue has is left out. Nor is one in Dart built in where it brings
+a widget type the panel already has — the types its `addon.json` lists —
+and the Add-ons page says when a downloaded add-on is not in the app, and
+why. The builder is asked for one as `name@owner/repository`.
 
 ### Widgets are described, not wired in
 
@@ -864,6 +866,10 @@ failing later with a TLS handshake error that names the wrong thing.
 
 ## Sharing and encryption
 
+What a phone shares is taken in by the **Phone sharing** add-on (in the
+add-ons catalogue), on the app's port for paired devices (`PanelLink`); the
+cards it comes up on, and the sealing, are the app's.
+
 There's no relay: the kiosk runs its own small HTTP listener. Getting that
 listener reachable from wherever the app is — same Wi-Fi, or the whole internet
 — is your own networking concern: a port forward, a reverse proxy, whatever you
@@ -904,7 +910,11 @@ or a computer. The panel can't reach either, so they ask it: `GET /outbox` on
 the same port, with a sender's bearer token, held open for up to 50 seconds
 and answered the moment a link is sent. The companion app does this from a
 foreground service once "Receive links from the panel" is on; on a computer,
-`companion_pc/homecanvas-links` does it and opens each link in the browser.
+the helper in `companion_pc/` does it and opens each link in the browser.
+Computers are the **PC control** add-on's (in the add-ons catalogue): sending
+to one, switching it off and waking it. The app keeps what the add-on is made
+from, `DeviceChannel` and `ComputerPower`.
+What both ends of this must agree on is `packages/homecanvas_link`.
 
 Each device makes its own X25519 key and sends the public half with every
 request (`X-Device-Key`, with `X-Device-Name` and `X-Device-Kind` for the

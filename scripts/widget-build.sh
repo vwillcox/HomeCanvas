@@ -45,18 +45,21 @@ mkdir -p "$SRC" "$STATE" "$DEST"
 generate() {
   find "$DEST" -maxdepth 1 -name '*.dart' -delete
   rm -rf "$DEST/addons" "$ROOT/test/addons"
-  local i=0 imports="" entries="" addons=""
+  local i=0 imports="" entries="" addons="" starts=""
   # Add-ons written in Dart: "id<TAB>entry" for each, as its addon.json
-  # says. One described in JSON is not built in; the app reads it as it is.
+  # says, and "starts" after them for one whose addon.json says it does more
+  # than bring widgets. One described in JSON is not built in; the app reads
+  # it as it is.
   # addons.py says which, because it knows where each came from: one in
   # Dart from a third-party library is built in only while the panel's
   # "Widgets written in Dart" switch is on, however it got into the folder.
-  while IFS=$'\t' read -r id entry; do
+  while IFS=$'\t' read -r id entry does; do
     [ -n "$id" ] || continue
     mkdir -p "$DEST/addons/$id"
     cp "$ADDONS/$id"/*.dart "$ADDONS/$id/addon.json" "$DEST/addons/$id/"
     imports+="import 'addons/$id/$entry' as a$i;"$'\n'
     addons+="    '$id': () => a$i.widgetTypes,"$'\n'
+    [ "$does" = starts ] && starts+="    '$id': a$i.start,"$'\n'
     i=$((i + 1))
     # Their tests, for whoever is working on them: see the README.
     if [ "${HOMECANVAS_ADDON_TESTS:-}" = 1 ] && [ -d "$ADDONS/$id/test" ]; then
@@ -107,12 +110,18 @@ PY
 // at every build.
 import 'package:flutter/foundation.dart';
 
+import '../../../addons/addon_abilities.dart';
 import '../../widget_registry.dart';
 $imports
 /// The add-ons installed from the catalogue and built into this copy of
 /// the app, by name: each the widgets it brings.
 final Map<String, List<DashboardWidgetType> Function()> addonWidgets = {
 $addons};
+
+/// Those of them that do more than bring widgets — "starts": true in their
+/// addon.json — by name: each the \`start\` the app calls as it comes up.
+final Map<String, AddonStart> addonStarts = {
+$starts};
 
 /// The widgets uploaded as Dart from the editor and built into this copy
 /// of the app, by the file each came from.

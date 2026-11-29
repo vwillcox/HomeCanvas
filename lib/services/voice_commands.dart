@@ -1,3 +1,4 @@
+import '../addons/addon_host.dart';
 import '../dashboard/dashboard_model.dart';
 import '../dashboard/schedule.dart';
 import '../dashboard/widget_registry.dart';
@@ -104,9 +105,6 @@ enum HomeThing {
   /// Every light Home Assistant's Assist can see.
   lights,
 
-  /// A computer that collects links from the panel — see `ComputerPower`.
-  computer,
-
   /// The Art Matrix LED display in Settings → Art Matrix: "the Art Matrix",
   /// or "Arty".
   artMatrix,
@@ -116,12 +114,14 @@ enum HomeThing {
 /// the TV and the lights". Only ever the whole of them: a room or a name
 /// said with them — "the bedroom lights" — is left to Home Assistant.
 class VoiceSwitch extends VoiceAction {
-  const VoiceSwitch(this.things, {required this.on, this.computer});
+  const VoiceSwitch(this.things, {required this.on, this.others = const {}});
   final Set<HomeThing> things;
   final bool on;
 
-  /// The computer by its name, when one was said: "the omarchy PC".
-  final String? computer;
+  /// What add-ons switch ([Switchable]s), by id, that was said too — each
+  /// with the name of the one said, as the voice hears it ("omarchy"), or
+  /// null for it with no name: "the PC".
+  final Map<String, String?> others;
 }
 
 /// The Art Matrix's display to [level] percent, 1 to 100, which puts it on
@@ -175,7 +175,7 @@ class VoiceCommands {
     DateTime? now,
     WakeWord? wake,
     this.routines = const [],
-    this.computers = const [],
+    this.switchables = const [],
   }) : wake = wake ?? WakeWord(),
        _nameOf = nameOf ?? ((type) => WidgetRegistry.find(type)?.name),
        _now = now ?? DateTime.now();
@@ -185,7 +185,7 @@ class VoiceCommands {
     DateTime? now,
     WakeWord? wake,
     List<HomeRoutine> routines = const [],
-    List<String> computers = const [],
+    List<Switchable> switchables = const [],
   }) => VoiceCommands(
     pageCount: settings.pageCount,
     pages: settings.pages,
@@ -193,7 +193,7 @@ class VoiceCommands {
     now: now,
     wake: wake,
     routines: routines,
-    computers: computers,
+    switchables: switchables,
   );
 
   final int pageCount;
@@ -203,8 +203,8 @@ class VoiceCommands {
   /// What "I'm going to bed" and the like set off — see [HomeRoutine].
   final List<HomeRoutine> routines;
 
-  /// What the computers that can be switched are called: "omarchy".
-  final List<String> computers;
+  /// What the add-ons bring for "turn … on/off" to name: the PC.
+  final List<Switchable> switchables;
 
   /// The words that wake the panel, to be passed over in what was said.
   final WakeWord wake;
@@ -527,12 +527,11 @@ class VoiceCommands {
     }
     final level = _artMatrixLevelOf(said);
     if (level != null) return level;
-    return _switchOf(said, computers: computers);
+    return _switchOf(said, switchables: switchables);
   }
 
   static const _tvWords = {'tv', 'television', 'telly', 'tele', 'telley'};
   static const _lightWords = {'light', 'lights'};
-  static const _computerWords = {'pc', 'computer', 'desktop'};
 
   /// The Art Matrix by name: "art matrix", made one word by
   /// [_artMatrixJoined], and "Arty", its name on the network, as a
@@ -556,7 +555,7 @@ class VoiceCommands {
   /// make sense of: "turn off the lounge lights", "the TV volume up".
   static VoiceSwitch? _switchOf(
     List<String> said, {
-    List<String> computers = const [],
+    List<Switchable> switchables = const [],
   }) {
     // "P C", as a recogniser may spell it out.
     said = [
@@ -567,29 +566,32 @@ class VoiceCommands {
           said[i],
     ];
     said = _artMatrixJoined(said);
-    // A computer's own name, word by word: "the omarchy PC".
-    final named = {
-      for (final c in computers) words(c).join(' '): words(c).toSet(),
+    // Each one's own name, word by word — "the omarchy PC" — by its
+    // switchable's id and the name as heard.
+    final named = <(String, String), Set<String>>{
+      for (final s in switchables)
+        for (final n in s.names)
+          if (words(n).isNotEmpty) (s.id, words(n).join(' ')): words(n).toSet(),
     };
     final nameWords = <String>{};
-    var saidComputer = false;
+    // The switchables said by a word of their own: "the PC".
+    final saidOthers = <String>{};
     final on = said.contains('on');
     // "Lights out", "kill the lights".
     final off = said.any(const {'off', 'out', 'kill'}.contains);
     if (on == off) return null;
     final things = <HomeThing>{};
     for (final w in said) {
+      final other = switchables.where((s) => s.words.contains(w)).firstOrNull;
       if (_tvWords.contains(w)) {
         things.add(HomeThing.tv);
       } else if (_lightWords.contains(w)) {
         things.add(HomeThing.lights);
-      } else if (_computerWords.contains(w)) {
-        things.add(HomeThing.computer);
-        saidComputer = true;
       } else if (_artMatrixWords.contains(w)) {
         things.add(HomeThing.artMatrix);
+      } else if (other != null) {
+        saidOthers.add(other.id);
       } else if (named.values.any((name) => name.contains(w))) {
-        things.add(HomeThing.computer);
         nameWords.add(w);
       } else if (!const {'on', 'off', 'out', 'kill'}.contains(w) &&
           !_asking.contains(w) &&
@@ -598,10 +600,10 @@ class VoiceCommands {
         return null;
       }
     }
-    // The computer the most of whose name was said: "the kids laptop" is
-    // the kids', not whichever laptop's name came first. Two as good — "the
+    // The one the most of whose name was said: "the kids laptop" is the
+    // kids', not whichever laptop's name came first. Two as good — "the
     // laptop", with two — is neither, rather than a guess at one.
-    String? computer;
+    (String, String)? picked;
     if (nameWords.isNotEmpty) {
       var best = 0;
       var tied = false;
@@ -609,7 +611,7 @@ class VoiceCommands {
         final heard = value.intersection(nameWords).length;
         if (heard > best) {
           best = heard;
-          computer = key;
+          picked = key;
           tied = false;
         } else if (heard == best) {
           tied = true;
@@ -617,12 +619,35 @@ class VoiceCommands {
       }
       if (tied) return null;
     }
-    // A computer's name with the lights or the TV, and no "PC": a name like
+    // A name made of the switchable's own words — a computer called
+    // "Desktop" — counts when the whole of it was said: "turn the desktop
+    // off" is that one, not whichever was heard from last. Part of a name
+    // does not: "the computer" is not the "Kids Computer" for that.
+    if (picked == null) {
+      final whole = [
+        for (final MapEntry(:key, :value) in named.entries)
+          if (saidOthers.contains(key.$1) && value.every(said.contains))
+            (key, value.length),
+      ]..sort((a, b) => b.$2.compareTo(a.$2));
+      if (whole.isNotEmpty &&
+          (whole.length == 1 || whole[0].$2 > whole[1].$2)) {
+        picked = whole.first.$1;
+      }
+    }
+    // A name with something else, and not its own word ("PC"): a name like
     // any other — "the office lights" — for Home Assistant.
-    if (computer != null && !saidComputer && things.length > 1) return null;
-    return things.isEmpty
+    if (picked != null &&
+        !saidOthers.contains(picked.$1) &&
+        (things.isNotEmpty || saidOthers.isNotEmpty)) {
+      return null;
+    }
+    final others = <String, String?>{
+      for (final id in saidOthers) id: null,
+      if (picked != null) picked.$1: picked.$2,
+    };
+    return things.isEmpty && others.isEmpty
         ? null
-        : VoiceSwitch(things, on: on, computer: computer);
+        : VoiceSwitch(things, on: on, others: others);
   }
 
   /// [said] with "art matrix" — "art matrix's" too — as the one word
