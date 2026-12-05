@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import 'addon_host.dart';
@@ -26,7 +28,46 @@ class AddonAbilities {
   final _switchables = <Switchable>[];
   final _hearers = <(String, String? Function(String))>[];
   final _settings = <AddonSettings>[];
+  final _pages = <String, AddonPages>{};
   final _started = <String>[];
+
+  /// The panel's web address, "http://192.168.1.20", while the dashboard
+  /// editor is switched on; null while it is not. Set once the editor's
+  /// service is there.
+  String? Function() webAddress = () => null;
+
+  /// Where [id]'s pages are, or null while there is no web address.
+  String? pagesAddress(String id) {
+    final web = webAddress();
+    return web == null ? null : '$web/addon/$id/';
+  }
+
+  /// Answers [request] for `/addon/<id>/<rest>` from the add-on that has
+  /// pages there; false when none does, or it has no such page, and the
+  /// response is left for the panel to say so. Reads only: anything but
+  /// GET and HEAD is refused, and answered here.
+  Future<bool> page(HttpRequest request) async {
+    final match = _pagePath.firstMatch(request.uri.path);
+    final pages = match == null ? null : _pages[match.group(1)];
+    if (pages == null) return false;
+    if (request.method != 'GET' && request.method != 'HEAD') {
+      request.response.statusCode = HttpStatus.methodNotAllowed;
+      await request.response.close();
+      return true;
+    }
+    try {
+      return await pages(request, match!.group(2) ?? '');
+    } catch (e) {
+      debugPrint('Add-on ${match!.group(1)}: ${request.uri.path}: $e');
+      try {
+        request.response.statusCode = HttpStatus.internalServerError;
+        await request.response.close();
+      } catch (_) {}
+      return true;
+    }
+  }
+
+  static final _pagePath = RegExp(r'^/addon/([a-z][a-z0-9_]*)(?:/(.*))?$');
 
   /// The add-ons started, in the order they were.
   List<String> get started => List.unmodifiable(_started);
@@ -108,6 +149,7 @@ class _Host implements AddonHost {
   final _switchables = <Switchable>[];
   final _hearers = <String? Function(String)>[];
   final _settings = <AddonSettings>[];
+  AddonPages? _pages;
 
   @override
   T? find<T extends Object>() => (_provided[T] as T?) ?? _to.find<T>();
@@ -141,6 +183,12 @@ class _Host implements AddonHost {
   @override
   void addSettings(AddonSettings section) => _settings.add(section);
 
+  @override
+  void addPages(AddonPages pages) => _pages = pages;
+
+  @override
+  String? get pagesAddress => _to.pagesAddress(id);
+
   void _commit() {
     _provided.forEach(
       (type, value) => _to._provided.putIfAbsent(type, () => value),
@@ -148,5 +196,7 @@ class _Host implements AddonHost {
     _to._switchables.addAll(_switchables);
     _to._hearers.addAll([for (final h in _hearers) (id, h)]);
     _to._settings.addAll(_settings);
+    final pages = _pages;
+    if (pages != null) _to._pages[id] = pages;
   }
 }

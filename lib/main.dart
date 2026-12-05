@@ -74,6 +74,7 @@ import 'services/indoor_sensor_service.dart';
 import 'services/link_outbox.dart';
 import 'services/locked_folder_service.dart';
 import 'services/media_cache.dart';
+import 'services/meeting_recorder.dart';
 import 'services/now_playing_service.dart';
 import 'services/panel_link.dart';
 import 'services/screen_idle_service.dart';
@@ -283,6 +284,9 @@ void main() async {
     },
   );
   unawaited(dashboard.start());
+  // Add-ons' pages, on the editor's web address.
+  dashboard.addonPages = abilities.page;
+  abilities.webAddress = () => dashboard.webAddress;
 
   // Switches the panel off by itself when nothing's playing and no
   // slideshow is running — see ScreenIdleService for why the switching
@@ -718,6 +722,9 @@ void main() async {
         // Idle until the visualiser asks it for something: creating it costs
         // nothing, and it starts no capture until a widget attaches.
         ChangeNotifierProvider(create: (_) => AudioLevelsService()),
+        // A meeting recorded and written down, for the note taker add-on.
+        // Nothing runs until one starts recording.
+        ChangeNotifierProvider(create: (_) => MeetingRecorder()),
         ChangeNotifierProvider.value(value: voice),
         ChangeNotifierProvider.value(value: notes),
         ChangeNotifierProvider<RemindersService?>.value(value: reminders),

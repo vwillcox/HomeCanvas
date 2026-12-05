@@ -401,11 +401,15 @@ class VoiceService extends ChangeNotifier {
 
   /// The listener's own file: beside the build it came with, or where the
   /// installer puts the source.
-  static String get script {
+  static String get script => deployFile('voice_listener.py');
+
+  /// One of the programs in `deploy/` — the listener, the meeting recorder —
+  /// beside the build it came with, or where the installer puts the source.
+  static String deployFile(String name) {
     // …/homecanvas/build/linux/<arch>/release/bundle/homecanvas
     var folder = File(Platform.resolvedExecutable).parent;
     for (var up = 0; up < 6; up++) {
-      final here = p.join(folder.path, 'deploy', 'voice_listener.py');
+      final here = p.join(folder.path, 'deploy', name);
       if (File(here).existsSync()) return here;
       folder = folder.parent;
     }
@@ -413,7 +417,7 @@ class VoiceService extends ChangeNotifier {
       Platform.environment['HOME'] ?? '.',
       'homecanvas',
       'deploy',
-      'voice_listener.py', //
+      name, //
     );
   }
 

@@ -38,7 +38,8 @@ open.
   marked `*` under *Sources*) and change it with `wpctl set-default <id>`.
 - About **300 MB** of disk for the speech engine and its two models, and a
   little CPU. Recognition only runs once something has been said, not
-  continuously.
+  continuously. The note taker uses two more small models (about 30 MB),
+  which are set up along with them.
 - *Optional:* [Home Assistant](INSTALL.md#home-assistant), for the lights,
   heating and questions. Without it you still have every command
   [listed below](#what-you-can-say).
@@ -74,6 +75,12 @@ R=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models
 for m in base tiny; do
   curl -fsSL $R/sherpa-onnx-moonshine-$m-en-int8.tar.bz2 | tar xj -C models
 done
+
+# The note taker's two: a speech finder, and voiceprints for who said what
+curl -fsSL -o models/silero_vad.onnx $R/silero_vad.onnx
+S=https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models
+curl -fsSL -o models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx \
+  $S/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx
 ```
 
 That leaves:
@@ -83,7 +90,9 @@ That leaves:
 ├── venv/                                     python with sherpa-onnx
 └── models/
     ├── sherpa-onnx-moonshine-base-en-int8/
-    └── sherpa-onnx-moonshine-tiny-en-int8/
+    ├── sherpa-onnx-moonshine-tiny-en-int8/
+    ├── silero_vad.onnx                       the note taker's speech finder
+    └── 3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx    and voiceprints
 ```
 
 Both models run on everything said. Neither hears "canvas" every time, but

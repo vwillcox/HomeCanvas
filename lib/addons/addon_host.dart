@@ -1,3 +1,5 @@
+import 'dart:io' show HttpRequest;
+
 import 'package:flutter/widgets.dart';
 
 /// What an add-on written in Dart can bring besides its widgets.
@@ -47,7 +49,25 @@ abstract class AddonHost {
 
   /// A section of its own in Settings.
   void addSettings(AddonSettings section);
+
+  /// Pages of its own on the panel's web address, for a browser on the home
+  /// network to read: everything under `/addon/<id>/` is handed to [pages],
+  /// with the rest of the path after that ("" for its front page). Only
+  /// reading: GET and HEAD, never a change. They are there while the
+  /// dashboard editor is switched on, on the editor's terms: the home
+  /// network only, nothing from elsewhere let read them.
+  void addPages(AddonPages pages);
+
+  /// Where those pages are, for sending to a phone or computer:
+  /// "http://192.168.1.20/addon/note_taker/". Null while the editor is
+  /// switched off, so there is no web address.
+  String? get pagesAddress;
 }
+
+/// Answers a request for one of an add-on's pages: [rest] is its path
+/// after `/addon/<id>/`. Writes and closes the response, and returns true;
+/// or false, touching nothing, for the panel to say it isn't there.
+typedef AddonPages = Future<bool> Function(HttpRequest request, String rest);
 
 /// Something switched on and off by voice: "turn the PC off".
 abstract class Switchable {

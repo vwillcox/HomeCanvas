@@ -25,6 +25,13 @@ Out for testing as the pre-release 2.1.0-alpha.1.
   notes aloud, and "Send to…" a phone. Pop-ups, the chime and Do Not Disturb
   stay with the panel, so Mastodon and Bluesky notifications need nothing.
   A panel with anything paired gets it with the update.
+- **Meetings recorded and written down on the panel**, for the new Note
+  taker add-on: the voice control's speech engine hears the meeting through
+  the panel's microphone, writes down each thing said as it is said, and
+  tells the voices apart when it stops. The sound is never kept. Run
+  `install.sh --voice` again for the two small models it adds.
+- **Add-ons can have web pages** on the panel's address, for reading from a
+  phone or computer at home while the dashboard editor is on.
 - **Each computer says how "off" goes**: shut down or sleep, chosen on the
   panel. Computers already paired go on shutting down; a newly paired one
   asks for the choice first. Sleep needs the new helper — the panel never

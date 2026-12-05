@@ -103,6 +103,10 @@ class DashboardService extends ChangeNotifier {
   /// preview the photo background with. Null in tests.
   Future<List<int>?> Function()? backgroundImage;
 
+  /// Add-ons' own pages, under `/addon/<id>/`: answers one and says true,
+  /// or false when no add-on has that page. Null in tests.
+  Future<bool> Function(HttpRequest request)? addonPages;
+
   DashboardSettings get settings => _config.config.dashboard;
 
   /// Where to point a browser. The host's own address is resolved once so the
@@ -124,6 +128,13 @@ class DashboardService extends ChangeNotifier {
   /// names (some Android versions). Null when [editorAddress] already is it.
   String? get editorIpAddress =>
       _ip == null || _ip == _host ? null : 'http://$_ip$_portSuffix';
+
+  /// The editor by IP address, for a link sent to a phone or computer —
+  /// which may not resolve .local names. Null while the editor is switched
+  /// off, or the address is not known yet.
+  String? get webAddress => !settings.enabled || _ip == null
+      ? null
+      : 'http://$_ip$_portSuffix';
 
   /// Reads the themes folder again, once a theme add-on has come or gone.
   /// A panel whose theme has just been taken off goes back to Glass, rather
@@ -694,6 +705,12 @@ class DashboardService extends ChangeNotifier {
 
       if (path.startsWith('/fonts/') && request.method == 'GET') {
         return await _serveFont(request, path.substring('/fonts/'.length));
+      }
+
+      // An add-on's own pages: reading only, on the same terms as the rest.
+      if (path.startsWith('/addon/') &&
+          (await addonPages?.call(request) ?? false)) {
+        return;
       }
 
       await _status(request, HttpStatus.notFound);
