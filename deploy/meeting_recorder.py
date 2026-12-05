@@ -486,7 +486,7 @@ def microphone(target=None):
     one, whichever that is at the time, or [target], a PipeWire node's
     name. The last few things it complains of are kept, to say why when it
     won't open."""
-    command = ["pw-record", "--channels=1", f"--rate={RATE}", "--format=s16",
+    command = ["pw-record", "--raw", "--channels=1", f"--rate={RATE}", "--format=s16",
                "--latency=100ms"]
     if target:
         command.append(f"--target={target}")
