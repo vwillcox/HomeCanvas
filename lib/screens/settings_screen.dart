@@ -2387,6 +2387,10 @@ class _VoiceControlTile extends StatelessWidget {
           {'error': voice.error!},
         ),
         VoiceStatus.starting => tr('settings.voiceStarting', 'Starting…'),
+        VoiceStatus.paused => tr(
+          'settings.voicePaused',
+          'Resting while a meeting is noted, so nothing said in it is taken as asked. It listens again when the meeting stops.',
+        ),
         _ => tr(
           'settings.voiceListening',
           'Listening for “{wake}”. Heard and understood on this device; nothing is sent anywhere.',

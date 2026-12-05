@@ -492,7 +492,11 @@ class VoiceCommands {
   /// recogniser makes of "hey canvas" can be anything — "hacambus", once.
   /// So when the whole of it means nothing, the start is given up a word at
   /// a time: the command is whatever the end of it says.
-  VoiceAction? resolve(String heard) {
+  ///
+  /// With [guessPages] false, nothing is taken for a page or a tile by its
+  /// name: what is left is for the add-ons to hear first ("take notes" is
+  /// the Note taker's, not the Notes page), and asked again after.
+  VoiceAction? resolve(String heard, {bool guessPages = true}) {
     final said = words(heard);
     // The directions are enough: "B, A" is two letters, and a recogniser
     // makes "be a", "bee hay" or nothing of them.
@@ -500,7 +504,7 @@ class VoiceCommands {
     final request = words(afterWake(heard, wake: wake));
     final home = _homeOf(request);
     if (home != null) return home;
-    final pages = !_forElsewhere(request);
+    final pages = guessPages && !_forElsewhere(request);
     for (var from = 0; from < said.length; from++) {
       final action = _resolve(said.sublist(from), pages: pages);
       if (action != null) return action;

@@ -59,6 +59,10 @@ enum VoiceStatus {
 
   /// It cannot listen on this machine: nothing is installed to do it with.
   unavailable,
+
+  /// Switched on, but resting while a meeting is noted: the microphone is
+  /// the meeting's, and nothing said in it is taken as asked.
+  paused,
 }
 
 /// What was asked elsewhere — as [heard], or as put right — and the
@@ -78,16 +82,24 @@ class VoiceService extends ChangeNotifier {
   VoiceService({
     required this.enabled,
     required this.act,
+    bool Function()? paused,
     WakeWord Function()? wake,
     this.onWake,
     this.ask,
     VoiceListenerOpener? open,
     this.linger = const Duration(seconds: 4),
   }) : wake = wake ?? WakeWord.new,
+       paused = paused ?? _never,
        _open = open ?? _startListener;
 
   /// Whether voice control is switched on, asked whenever it may have changed.
   final bool Function() enabled;
+
+  /// Whether it is to rest for now though switched on — while a meeting is
+  /// being noted — asked at the same times.
+  final bool Function() paused;
+
+  static bool _never() => false;
 
   /// The words that wake it, asked at the same times: the listener is
   /// started again when they change.
@@ -146,7 +158,9 @@ class VoiceService extends ChangeNotifier {
   /// Starts or stops listening to match the setting. Safe to call whenever
   /// the settings change.
   void sync() {
-    final want = enabled();
+    final on = enabled();
+    final resting = on && paused();
+    final want = on && !resting;
     final words = jsonEncode(wake().toJson());
     if (want && _wanted && words != _listeningFor) {
       // Other wake words, chosen while it was listening: the listener is
@@ -157,13 +171,20 @@ class VoiceService extends ChangeNotifier {
       unawaited(_start());
       return;
     }
-    if (want == _wanted) return;
+    if (want == _wanted) {
+      // Off, and paused or not: only what it says of itself changes.
+      if (!want) {
+        final now = resting ? VoiceStatus.paused : VoiceStatus.off;
+        if (_status != now && _status != VoiceStatus.unavailable) _set(now);
+      }
+      return;
+    }
     _wanted = want;
     if (want) {
       _schedule.reset();
       unawaited(_start());
     } else {
-      unawaited(_stop(VoiceStatus.off));
+      unawaited(_stop(resting ? VoiceStatus.paused : VoiceStatus.off));
     }
   }
 

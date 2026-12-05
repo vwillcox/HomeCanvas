@@ -660,18 +660,25 @@ void main() async {
   );
 
   // What was said, done by the panel, or else by an add-on that hears it;
-  // null, and it goes to Home Assistant.
+  // null, and it goes to Home Assistant. A page or tile guessed at by its
+  // name comes after the add-ons: "take notes" is the Note taker's, though
+  // there is a Notes page.
   String? doHere(String heard) =>
-      runVoiceCommand(heard, config, screenIdle, house) ??
+      runVoiceCommand(heard, config, screenIdle, house, guessPages: false) ??
       abilities.hearing(
         VoiceCommands.afterWake(heard, wake: config.config.screen.wakeWord),
-      );
+      ) ??
+      runVoiceCommand(heard, config, screenIdle, house);
 
   // The wake words, and what is said after them: heard by a listener this
   // starts while voice control is switched on, and done here. The screen
   // is lit on the wake words, before anything is asked for.
+  // A meeting being noted has the microphone to itself: voice control
+  // rests until it stops, so nothing said in the meeting is taken as asked.
+  final meetings = MeetingRecorder();
   voice = VoiceService(
     enabled: () => config.config.screen.voiceControl,
+    paused: () => meetings.busy,
     wake: () => config.config.screen.wakeWord,
     act: doHere,
     ask: askHomeAssistant,
@@ -681,6 +688,12 @@ void main() async {
     },
   );
   config.addListener(voice.sync);
+  var meetingBusy = false;
+  meetings.addListener(() {
+    if (meetings.busy == meetingBusy) return;
+    meetingBusy = meetings.busy;
+    voice.sync();
+  });
   voice.sync();
 
   runApp(
@@ -724,7 +737,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => AudioLevelsService()),
         // A meeting recorded and written down, for the note taker add-on.
         // Nothing runs until one starts recording.
-        ChangeNotifierProvider(create: (_) => MeetingRecorder()),
+        ChangeNotifierProvider.value(value: meetings),
         ChangeNotifierProvider.value(value: voice),
         ChangeNotifierProvider.value(value: notes),
         ChangeNotifierProvider<RemindersService?>.value(value: reminders),
@@ -863,8 +876,9 @@ String? runVoiceCommand(
   String heard,
   ConfigService config,
   ScreenIdleService screen,
-  HomeControl home,
-) {
+  HomeControl home, {
+  bool guessPages = true,
+}) {
   final navigator = rootNavigatorKey.currentState;
   final context = rootNavigatorKey.currentContext;
   if (navigator == null || context == null) return null;
@@ -883,7 +897,7 @@ String? runVoiceCommand(
     routines: config.config.routines,
     switchables: home.switchables(),
   );
-  final action = commands.resolve(heard);
+  final action = commands.resolve(heard, guessPages: guessPages);
   if (action == null) return null;
 
   // The house rather than the panel — "turn the TV off", "I'm going to

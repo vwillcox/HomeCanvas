@@ -156,6 +156,11 @@ class MeetingRecorder extends ChangeNotifier {
   Completer<MeetingHeard?>? _stopped;
   final _heard = StreamController<HeardLine>.broadcast();
 
+  /// Starts the notes of a meeting, or stops them, for a key elsewhere —
+  /// a StreamerDeck key. Set by the add-on that takes the notes (the Note
+  /// taker); null while there is none.
+  Future<void> Function()? startOrStop;
+
   RecorderState _state = RecorderState.idle;
   RecorderState get state => _state;
 

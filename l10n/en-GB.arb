@@ -702,6 +702,7 @@
   "settings.voiceNoMicrophone": "Not listening: {error}. Trying again.",
   "settings.voiceNotInstalled": "Voice control is not installed on this device. Run the installer again to add it: bash ~/homecanvas/install.sh --voice",
   "settings.voiceOff": "Say “{wake}”, then “show stocks”, “next page” or “open the remote”. Heard and understood on this device; nothing is sent anywhere. The microphone is closed while this is off. To choose other wake words, run the installer again: bash ~/homecanvas/install.sh --voice",
+  "settings.voicePaused": "Resting while a meeting is noted, so nothing said in it is taken as asked. It listens again when the meeting stops.",
   "settings.voiceStarting": "Starting…",
   "settings.volumes": "Volumes",
   "settings.waitFor": "Wait for",
