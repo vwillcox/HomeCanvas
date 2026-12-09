@@ -37,6 +37,9 @@ class Asset {
   final String id;
   final AssetType type;
   final String? fileName;
+
+  /// The original file's type, as Immich reports it: "image/gif".
+  final String? mimeType;
   final Duration? duration;
 
   /// When the photo was taken, as the camera's clock read it.
@@ -51,12 +54,21 @@ class Asset {
     required this.id,
     required this.type,
     this.fileName,
+    this.mimeType,
     this.duration,
     this.taken,
   });
 
   bool get isImage => type == AssetType.image;
   bool get isVideo => type == AssetType.video;
+
+  /// A GIF, which Immich counts as a photo. Its preview and thumbnail are
+  /// stills of the first frame: only the original moves. The name answers
+  /// when an older server leaves the type out.
+  bool get isGif =>
+      isImage &&
+      (mimeType?.toLowerCase() == 'image/gif' ||
+          (fileName?.toLowerCase().endsWith('.gif') ?? false));
 
   factory Asset.fromJson(Map<String, dynamic> j) {
     final t = (j['type'] ?? '').toString().toUpperCase();
@@ -66,6 +78,7 @@ class Asset {
           ? AssetType.video
           : (t == 'IMAGE' ? AssetType.image : AssetType.other),
       fileName: j['originalFileName'] as String?,
+      mimeType: j['originalMimeType'] as String?,
       duration: _parseDuration(j['duration']?.toString()),
       taken: DateTime.tryParse(
         (j['localDateTime'] ?? j['fileCreatedAt'] ?? '').toString(),

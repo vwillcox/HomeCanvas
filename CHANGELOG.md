@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **GIFs play** in the photo viewer and the slideshow. Immich keeps only a
+  still of a GIF's first frame as its preview, and that was all the panel
+  showed; a GIF is now shown from its original file, which moves.
+
 ## 2.0.0
 
 The widgets have a home of their own, anyone can add to them — and the
