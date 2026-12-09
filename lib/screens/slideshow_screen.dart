@@ -69,8 +69,9 @@ class _SlideshowScreenState extends State<SlideshowScreen>
     });
   }
 
+  // A GIF plays while it is up: shownUrl gives its original.
   ImageProvider _providerFor(int i) => CachedNetworkImageProvider(
-    widget.source.previewUrl(_order[i].id),
+    widget.source.shownUrl(_order[i]),
     headers: widget.source.authHeaders,
     cacheManager: HomeCanvasCache.manager,
   );

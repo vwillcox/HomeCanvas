@@ -1,3 +1,5 @@
+import '../models/immich_models.dart';
+
 /// Builds Immich media URLs and supplies the auth headers to fetch them.
 /// Two implementations: [ImmichService] (x-api-key, for normal browsing) and
 /// [BearerMediaSource] (session token, for Locked Folder assets).
@@ -7,6 +9,19 @@ abstract class MediaSource {
   String originalUrl(String assetId);
   String videoUrl(String assetId);
   Map<String, String> get authHeaders;
+}
+
+/// The image to show a photo by, full screen.
+extension ShownImage on MediaSource {
+  /// Immich's preview, sized for a screen, for almost every photo. A GIF's
+  /// preview is a still of its first frame, so a GIF is shown from its
+  /// original file, which plays.
+  String shownUrl(Asset a) => a.isGif ? originalUrl(a.id) : previewUrl(a.id);
+
+  /// Where to go when [shownUrl] fails: the original for a photo, and the
+  /// still preview for a GIF, which is better than nothing.
+  String shownFallbackUrl(Asset a) =>
+      a.isGif ? previewUrl(a.id) : originalUrl(a.id);
 }
 
 /// URL builders shared by both auth modes.

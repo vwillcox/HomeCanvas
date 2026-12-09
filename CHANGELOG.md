@@ -4,6 +4,9 @@
 
 Out for testing as the pre-release 2.1.0-alpha.1.
 
+- **GIFs play** in the photo viewer and the slideshow. Immich keeps only a
+  still of a GIF's first frame as its preview, and that was all the panel
+  showed; a GIF is now shown from its original file, which moves.
 - **Paired devices** have a place of their own in Settings → Sharing: the
   port, the phones and computers paired by name with a token each, and those
   collecting links. Share Inbox keeps what it does with what arrives. The

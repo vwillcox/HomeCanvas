@@ -95,12 +95,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 if (a.isImage) {
                   return ZoomablePhoto(
                     imageProvider: CachedNetworkImageProvider(
-                      source.previewUrl(a.id),
+                      source.shownUrl(a),
                       headers: source.authHeaders,
                       cacheManager: HomeCanvasCache.manager,
                     ),
                     fallbackProvider: CachedNetworkImageProvider(
-                      source.originalUrl(a.id),
+                      source.shownFallbackUrl(a),
                       headers: source.authHeaders,
                       cacheManager: HomeCanvasCache.manager,
                     ),
