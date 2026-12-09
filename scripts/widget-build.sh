@@ -314,7 +314,7 @@ if ! "$FL" build linux --release >>"$LOG" 2>&1 ||
 fi
 
 # Up when the editor answers, twice running: a build that starts and falls
-# over is not up.
+# over is not up. Asked whether it is signed in, which it answers to anyone.
 up() {
   local port
   port="$(python3 -c "
@@ -324,7 +324,7 @@ except Exception: print(8090)" "$CONFIG")"
   local good=0
   for _ in $(seq 1 30); do
     sleep 2
-    if curl -sf -m 3 -o /dev/null "http://127.0.0.1:$port/api/widgets/build"; then
+    if curl -sf -m 3 -o /dev/null "http://127.0.0.1:$port/api/session"; then
       good=$((good + 1))
       [ "$good" -ge 2 ] && return 0
     else

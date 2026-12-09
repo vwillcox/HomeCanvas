@@ -91,6 +91,8 @@
     <p class="note" data-t-html="web.senders.setup">Install Kiosk Share, open its settings, and enter the kiosk address
       followed by that person's token. The address is
       <code id="addr">…</code> on this network.</p>
+    <p class="note" data-t="web.senders.shownOnce">A token is shown in full here only as it is added, until this page is left.
+      After that it is on the panel itself, in Settings → Sharing → Paired devices.</p>
     <p class="note warn" data-t="web.senders.tokenIsAPassword">
       A token is a password: anyone holding one can put a photo, video or note
       on the screen. Hand them over in person or over something private, and
@@ -100,6 +102,7 @@
 </main>
 
 <script src="/i18n.js"></script>
+<script src="/session.js"></script>
 <script>
 "use strict";
 
@@ -122,6 +125,11 @@ async function api(method, path, body) {
 
 let revealed = new Set();
 
+/* The tokens added on this page, by name. The panel lists the others by
+   their last few characters only: a token is sent whole once, as it is
+   made, so being signed in here is not a way to take one. */
+const made = new Map();
+
 function render(data) {
   $("addr").textContent = location.hostname + ":" + data.port;
   const list = $("list");
@@ -143,10 +151,11 @@ function render(data) {
 
     // Hidden until asked for: this page may well be open on a screen with
     // somebody else in the room.
-    const shown = revealed.has(s.name);
+    const full = made.get(s.name);
+    const shown = full && revealed.has(s.name);
     const token = document.createElement("div");
     token.className = "token" + (shown ? "" : " hidden");
-    token.textContent = shown ? s.token : "•".repeat(32);
+    token.textContent = shown ? full : full ? "•".repeat(32) : s.token;
 
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -162,7 +171,7 @@ function render(data) {
     copy.textContent = t("web.senders.copy", "Copy");
     copy.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(s.token);
+        await navigator.clipboard.writeText(full);
         setStatus(t("web.senders.copied", "Copied {name}’s token.", { name: s.name }));
       } catch {
         // Clipboard access needs a secure context, which plain http on a LAN
@@ -179,11 +188,13 @@ function render(data) {
     remove.onclick = async () => {
       if (!confirm(t("web.senders.confirmRemove", "Remove {name}? That device can no longer share.", { name: s.name }))) return;
       await api("DELETE", "/api/senders?name=" + encodeURIComponent(s.name));
+      made.delete(s.name);
       setStatus(t("web.senders.removed", "{name} removed.", { name: s.name }));
       load();
     };
 
-    actions.append(reveal, copy, remove);
+    if (full) actions.append(reveal, copy);
+    actions.append(remove);
     el.append(name, token, actions);
     list.appendChild(el);
   }
@@ -204,10 +215,11 @@ $("add").onclick = async () => {
   const name = $("name").value.trim();
   if (!name) return setStatus(t("web.senders.nameFirst", "Give the device a name first."), true);
   try {
-    const made = await api("POST", "/api/senders", { name });
+    const added = await api("POST", "/api/senders", { name });
     $("name").value = "";
-    revealed.add(made.name);
-    setStatus(t("web.senders.added", "Added {name}. Their token is shown below.", { name: made.name }));
+    made.set(added.name, added.token);
+    revealed.add(added.name);
+    setStatus(t("web.senders.added", "Added {name}. Their token is shown below.", { name: added.name }));
     load();
   } catch (e) {
     setStatus(e.message === "409"

@@ -465,6 +465,13 @@ upload as YouTube and Floatplane; only nebula.tv's cookies are kept, in
 Reach it from the dashboard button in the toolbar at the top right. Arrange it
 from a browser on the same network at **`http://homecanvas.local:8090`**.
 
+The first time, the browser signs in: choose **Show a code on the panel**, and
+type in the six digits that come up on the panel's own screen. It stays signed
+in for a year. Every phone and computer that uses the editor's pages — the
+notes and the shopping list too — signs in once like that, so being on the
+home network is not enough to change the panel. **Signed in** in the editor's
+sidebar signs this browser out, or every one.
+
 - **Add a widget** from the groups on the right, then drag it into place and
   pull its corner to resize. Tap one to change its settings.
 - **Pages** — **+** adds one; drag a page's tab, or use **Move ‹ ›**, to reorder
@@ -521,7 +528,7 @@ reminds you from the evening before, and can say so out loud at a time you set
 
 Nothing to set up. Anyone on the home network can add to them from a phone at
 **`http://homecanvas.local:8090/notes`** and **`http://homecanvas.local:8090/list`** — add those to a
-phone's home screen. Text shared from the companion app lands on the Notes
+phone's home screen. Each phone signs in once, with a code from the panel. Text shared from the companion app lands on the Notes
 widget too. Port 8090 is meant for the home network: don't forward it.
 
 #### Train departures
@@ -727,7 +734,8 @@ In **Settings → Sharing → Paired devices**:
 1. Set the listen port (8081 by default) and point your router or proxy at it.
 2. Pair each person's phone by name — this makes a token for their copy of
    the app. There's also a page for this, on the local network only, at
-   `http://homecanvas.local:8090/senders`.
+   `http://homecanvas.local:8090/senders`; it shows a token whole only as it
+   is made, and Settings has them all.
 
 Shares then arrive with a chime and the sender's name. Photos open in the
 viewer, videos in the player, notes in large type, links in a browser window.

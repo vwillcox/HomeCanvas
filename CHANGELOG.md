@@ -32,6 +32,15 @@ Out for testing as the pre-release 2.1.0-alpha.1.
   `install.sh --voice` again for the two small models it adds.
 - **Add-ons can have web pages** on the panel's address, for reading from a
   phone or computer at home while the dashboard editor is on.
+- **The editor's pages need signing in.** Being on the home network was
+  enough to read the paired devices' tokens, change the dashboard or read a
+  meeting's notes — from curl, if not from a web page. Now a browser signs in
+  once with a code the panel shows on its own screen, and stays signed in
+  for a year; the editor's sidebar signs it out, or every browser. The
+  senders page shows a token whole only as it is made (Settings on the panel
+  has them all). Each phone using the notes or the shopping list page signs
+  in once too. A widget uploaded as JSON can no longer put markup into the
+  editor through its name or glyph.
 - **Each computer says how "off" goes**: shut down or sleep, chosen on the
   panel. Computers already paired go on shutting down; a newly paired one
   asks for the choice first. Sleep needs the new helper — the panel never

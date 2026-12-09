@@ -171,7 +171,8 @@ the dashboard. **[THEMES.md](THEMES.md)** shows each one full size.
 
 ![The dashboard editor in a browser](docs/screenshots/editor.jpg)
 
-The editor runs on the panel and opens in any browser on your network. The
+The editor runs on the panel and opens in any browser on your network, signed
+in once with a code the panel shows on its own screen. The
 previews are the panel's own drawing of each widget, so what you lay out is
 what you get. Widgets come in folding groups; drag to place and resize,
 reorder pages by dragging their tabs.

@@ -85,10 +85,12 @@ flutter:
     - assets/dashboard/widgets.html
     - assets/dashboard/addons.html
     - assets/dashboard/sign_in.html
+    - assets/dashboard/signed_out.html
     # The custom widget the editor hands out to be changed and uploaded.
     - assets/dashboard/example-widget.json
     - assets/dashboard/example_widget.dart
     - assets/dashboard/i18n.js
+    - assets/dashboard/session.js
     # Language packs: one ARB file each, keyed by string id.
     - assets/l10n/
     # Also listed as assets so the browser editor can be served the same
