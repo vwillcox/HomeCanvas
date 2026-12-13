@@ -1,0 +1,5 @@
+# Python packages for voice control (deploy/voice_listener.py and
+# deploy/wake_trainer.py). scripts/setup-voice.sh installs these into
+# ~/.local/share/homecanvas/voice/venv; see VOICE.md.
+numpy
+sherpa-onnx
