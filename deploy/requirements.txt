@@ -1,5 +1,6 @@
-# Python packages for voice control (deploy/voice_listener.py and
-# deploy/wake_trainer.py). scripts/setup-voice.sh installs these into
+# Python packages for voice control and the note taker
+# (deploy/voice_listener.py, deploy/wake_trainer.py and
+# deploy/meeting_recorder.py). scripts/setup-voice.sh installs these into
 # ~/.local/share/homecanvas/voice/venv; see VOICE.md.
 numpy
 sherpa-onnx

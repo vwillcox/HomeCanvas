@@ -1,3 +1,0 @@
-# Python packages for homecanvas-links (also available from apt as
-# python3-cryptography; see README.md).
-cryptography
