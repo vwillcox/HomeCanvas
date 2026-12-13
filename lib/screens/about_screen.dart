@@ -131,7 +131,7 @@ class _Header extends StatelessWidget {
           Text(
             tr(
               'about.aTouchscreenPhotoFrameAnd',
-              'A touchscreen photo frame and media browser for a self-hosted Immich server, built for a Raspberry Pi with a DSI touch display.',
+              'A wall or desktop display for your home: a dashboard you arrange from your phone, music, voice control, and a photo frame if you use Immich. Built for a Raspberry Pi with a touch display.',
             ),
             style: TextStyle(
               fontSize: 17,
@@ -307,7 +307,7 @@ class _Licence extends StatelessWidget {
           Text(
             tr(
               'about.homecanvasIsReleasedUnderThe',
-              'HomeCanvas is released under the MIT Licence. It talks only to your own Immich server and to Open-Meteo for the weather — there is no analytics and no third-party tracking.',
+              'HomeCanvas is released under the MIT Licence. It talks to your own Immich server if you connect one, and to a public service only when a widget needs it, such as Open-Meteo for the weather. There is no analytics and no third-party tracking.',
             ),
             style: TextStyle(
               fontSize: 16,

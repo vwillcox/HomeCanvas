@@ -1,5 +1,44 @@
 # Changelog
 
+## 2.1.1 — 2026-12-13
+
+Quick update to remove the Immich requirements.
+
+- **The installer leads with the dashboard.** Its welcome and its photos
+  step say plainly that Immich is an option: leave the address empty and
+  everything else works, with a server connectable later in Settings →
+  Photos. The classic installer (`--classic`) says the same.
+- **No photo widgets without photos.** With no Immich server, the starting
+  sets leave out the widgets that need one: the photo in *A good start*,
+  birthdays and *On this day* in *The family's board*, the library and the
+  photo in *Music, TV and video*. The widget list still has them to tick,
+  marked *needs Immich*; the review counts what will be laid out and says
+  how many will wait for Immich. Go back and give a server, and the set's
+  photo widgets come back.
+- **The editor's Photo background** says "Not connected to Immich" on a
+  panel without a server, and can't be switched on there. The photo
+  background asks Immich nothing until one is connected, and shows a server
+  connected in Settings without a restart.
+- **Settings no longer says "Not connected to Immich yet"** under its
+  title: a panel without Immich isn't unfinished.
+- **The About screen** describes HomeCanvas as it is now, a wall or desktop
+  display with a photo frame if you use Immich, and says it talks to your
+  Immich server only if you connect one.
+- **The Immich add-ons stop waiting.** On a panel with no Immich, Photo,
+  On this day, Immich library and Birthdays say "Not connected to Immich"
+  (with a button to connect, on a tile with room for it) instead of
+  "Waiting for Immich…" and retrying for ever, and ask Immich nothing.
+  Updates leaves Immich out. A server connected later shows at once. These
+  come as add-on updates from the catalogue: Photo, On this day, Immich
+  library, Birthdays, Updates and Photo albums 1.0.1.
+- **A wall or desktop display**: the README, both installers' welcome and
+  the About screen call HomeCanvas that, rather than a wall display.
+- **The README, INSTALL.md and TECHNICAL.md** put the dashboard first and
+  Immich as the option it has been since 2.0, and the README links to
+  [gethomecanvas.com](https://gethomecanvas.com).
+- **The new wording is in all twelve language packs**, translated by AI
+  like the rest and not yet read by a person.
+
 ## 2.1.0
 
 PC control and phone sharing become add-ons, a panel can take notes of a

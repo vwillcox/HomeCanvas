@@ -350,7 +350,7 @@ check_system() {
 
 echo
 echo "${B}Welcome to HomeCanvas${N}"
-echo "${DIM}A dashboard for your wall — with your Immich photos on it, if you have Immich.${N}"
+echo "${DIM}A dashboard for your wall or desk, and a photo frame if you use Immich.${N}"
 echo
 say "This machine:  ${B}$OS_NAME${N}, $(uname -m), desktop: $DESKTOP"
 say "HomeCanvas:    $APP_DIR"
@@ -488,7 +488,7 @@ run "Building" bash -c "cd '$APP_DIR' && python3 scripts/addons.py ensure && bas
 ok "Built"
 
 # 5 -------------------------------------------------------------------------
-step "Connecting to Immich"
+step "Your photos (optional)"
 current_url=""
 if [ -f "$CONFIG" ]; then
   current_url=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("immichUrl",""))' "$CONFIG" 2>/dev/null || true)
@@ -501,11 +501,10 @@ else
   change=y
 fi
 if [ "$change" = y ]; then
-  say "The Photo albums widget, and the other photo widgets, show the photos"
-  say "on your Immich server. You'll need its address, and an API key from"
-  say "Immich: ${B}Account Settings → API Keys${N}."
-  say "${DIM}(No Immich? Leave the address empty to skip — the dashboard works"
-  say "without it, and it can be connected later in Settings.)${N}"
+  say "Got an Immich server? HomeCanvas can show its photos. Type its address,"
+  say "or leave it empty to skip: everything else works without it, and you can"
+  say "connect from the panel's Settings later."
+  say "${DIM}It also needs an API key from Immich: Account Settings → API Keys.${N}"
   while true; do
     url=$(ask_text "Immich address, e.g. https://photos.example.com" "")
     url="${url%/}"

@@ -32,7 +32,8 @@ For how things work underneath, see [TECHNICAL.md](TECHNICAL.md).
   10" 1200×1920 panel used in landscape
 - **Raspberry Pi OS (Debian 13 "trixie")** or similar, running the **labwc**
   Wayland session
-- An **Immich server** (v3.x) reachable on your network
+- Optionally, an **Immich server** (v3.x) on your network, for your photos:
+  everything else works without it, and it can be connected at any time
 - A computer to build from, or build directly on the Pi
 
 ### The panel it is built on
@@ -82,16 +83,17 @@ curl -fsSL https://raw.githubusercontent.com/vwillcox/HomeCanvas/main/install.sh
 That opens the installer, full screen in the terminal. It asks everything
 first, shows you the list, and only then changes anything:
 
-- **Photos:** your Immich server's address and an API key
-  (**Account Settings → API Keys**), checked as you type them. Or skip it and
-  connect later.
+- **Photos, if you use Immich:** your server's address and an API key
+  (**Account Settings → API Keys**), checked as you type them. No Immich?
+  Leave the address empty: everything else works without it, and you can
+  connect later in **Settings → Photos**.
 - **A name** on your network, so the panel is `homecanvas.local`.
 - **The dashboard:** start from a set of widgets (*A good start*, *The
   family's board*, *Smart home*, *Music, TV and video*, *Home lab*) and tick
   or untick any of the 71 widgets. They're laid out a page per group, ready
-  to rearrange in the editor.
-- **A theme**, with a preview of its colours, and whether the panel starts on
-  the dashboard or the photo albums.
+  to rearrange in the editor. Without Immich, the sets leave out the photo
+  widgets; they're still in the list to tick, marked *needs Immich*.
+- **A theme**, with a preview of its colours.
 - **Voice control**, and the words that wake it: "hey canvas", one of the
   suggestions, or your own, checked as you type ([VOICE.md](VOICE.md)).
 - **Extras** for what you picked: your location for the weather, piper so the
@@ -173,9 +175,12 @@ cp scripts/local.env.example scripts/local.env
 Edit it with your Pi's SSH details. It's git-ignored, so your hostname stays out
 of the repo.
 
-**5. Add your Immich details** — create `~/.config/homecanvas/config.json`
-on the Pi (see [`config.example.json`](config.example.json)) with your server URL
-and an API key from **Account Settings → API Keys**, then `chmod 600` it.
+**5. Add your Immich details, if you use Immich** — create
+`~/.config/homecanvas/config.json` on the Pi (see
+[`config.example.json`](config.example.json)) with your server URL and an API
+key from **Account Settings → API Keys**, then `chmod 600` it. Without Immich,
+skip this: the panel works without it, and you can connect one later in
+**Settings → Photos**.
 
 There is no on-screen keyboard, so this file is the easiest place for anything
 long: addresses, keys and tokens.

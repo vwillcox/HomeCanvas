@@ -438,11 +438,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // A console lists the tabs down the side instead: see [_railed].
         trailing: context.look.isLcars ? null : _tabBar(),
         title: tr('settings.title', 'Settings'),
+        // Immich is optional: a panel without one is not unfinished, so
+        // there is nothing to say under the title until there is a server.
         subtitle: config.immichUrl.isEmpty
-            ? tr(
-                'settings.notConnectedToImmichYet',
-                'Not connected to Immich yet',
-              )
+            ? null
             : tr('settings.connectedTo3', 'Connected to {immichUrl}', {
                 'immichUrl':
                     Uri.tryParse(config.immichUrl)?.host ?? config.immichUrl,

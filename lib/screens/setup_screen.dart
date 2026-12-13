@@ -7,7 +7,9 @@ import '../services/immich_service.dart';
 import '../widgets/glass.dart';
 import '../l10n/l10n.dart';
 
-/// First-run / edit connection screen for Immich URL + API key.
+/// Connecting to an Immich server, which is optional: its address and an
+/// API key. Opened from Settings, or from a photo tile with no server
+/// connected.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
 

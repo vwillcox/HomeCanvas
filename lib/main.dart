@@ -547,6 +547,8 @@ void main() async {
   // For the editor's preview of the photo background: the photo showing
   // now, or any photo if the dashboard is not up.
   dashboard.backgroundImage = () async {
+    // No Immich, no photo to put behind the preview.
+    if (!config.isConfigured) return null;
     final id =
         PhotoBackdrop.current ??
         (await immich.getRandomAssets(count: 1)).firstOrNull?.id;
@@ -1057,6 +1059,9 @@ String? runVoiceCommand(
       );
       return 'cook ${saved.recipe.name}';
     case VoiceFindPhotos(:final asked, :final slideshow):
+      // No Immich, so no photos to find: handed on, so "turn on the picture
+      // light" still reaches Home Assistant. Not the connection screen
+      // instead: settings are never opened by voice.
       if (!context.read<ImmichService>().config.isConfigured) return null;
       // Over whatever is showing, so "back" returns to it: the photos
       // found, and a slideshow of them when one was asked for.

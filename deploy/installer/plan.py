@@ -26,6 +26,13 @@ VOICE_PYTHON = os.path.join(VOICE_DIR, "venv", "bin", "python")
 # The dashboard's grid, as lib/dashboard/dashboard_model.dart has it.
 COLUMNS, ROWS = 12, 8
 
+# The widgets that have nothing to show without an Immich server: a photo,
+# the albums, the library in numbers, "On this day" and the birthdays (from
+# the people Immich recognises). Updates and Services can watch Immich too,
+# but work without it. Immich is optional: without one these are left out of
+# the presets, and marked in the widget list.
+NEEDS_IMMICH = frozenset({"immich", "immich_albums", "immich_library", "memories", "birthdays"})
+
 
 def load_json(name):
     with open(os.path.join(HERE, name)) as f:
@@ -56,6 +63,21 @@ class Catalogue:
 
     def preset(self, preset_id):
         return next((p for p in self.presets if p["id"] == preset_id), None)
+
+    @staticmethod
+    def preset_widgets(preset, immich):
+        """[preset]'s widgets: without the ones that need Immich when there
+        is no Immich ([immich] false)."""
+        widgets = set(preset.get("widgets", []))
+        return widgets if immich else widgets - NEEDS_IMMICH
+
+    @staticmethod
+    def preset_about(preset, immich):
+        """What [preset] holds, in words: its own for no Immich when it has
+        one, as its photo widgets are left out then."""
+        if not immich and preset.get("about_without_immich"):
+            return preset["about_without_immich"]
+        return preset["about"]
 
     def theme(self, theme_id):
         return next((t for t in self.themes if t["id"] == theme_id), self.themes[0])
@@ -133,6 +155,21 @@ def layout(catalogue, chosen, first_page=0, first_id=1):
                 spot = place(taken, w["width"], w["height"]) or (0, 0)
             add(w, spot, page)
     return pages, widgets
+
+
+def follow_immich(widgets, preset, immich):
+    """[widgets], first chosen from [preset], after Immich has come or gone
+    (someone went back to the photos and changed their answer): the preset's
+    photo widgets back in when there is Immich now, out when there isn't.
+    Anything else ticked or unticked by hand stays as it was."""
+    photos = set(preset.get("widgets", [])) & NEEDS_IMMICH
+    return set(widgets) | photos if immich else set(widgets) - photos
+
+
+def summary(catalogue, chosen):
+    """(widgets, pages) that layout() makes of [chosen], for the review."""
+    pages, widgets = layout(catalogue, chosen)
+    return len(widgets), len(pages)
 
 
 def _fit_all(taken, ws):
@@ -245,6 +282,13 @@ def apply_immich(config, url, key):
     return config
 
 
+def immich_configured(config):
+    """Whether [config] already has an Immich server. config.example.json's
+    placeholder address doesn't count."""
+    url = config.get("immichUrl") or ""
+    return bool(url) and "example.com" not in url
+
+
 # ---- checking what is typed -----------------------------------------------------
 
 def _get(url, headers=None, timeout=8):
@@ -272,7 +316,9 @@ def check_immich(url, key=None):
         return True, "Immich accepted the key.", url
     except urllib.error.HTTPError as e:
         return False, f"Immich didn't accept that key (HTTP {e.code}).", url
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        # ValueError: a key pasted with a curly quote or a line break in it
+        # can't go in a header at all.
         return False, f"Couldn't ask Immich ({_why(e)}).", url
 
 

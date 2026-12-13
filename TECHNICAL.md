@@ -1295,7 +1295,8 @@ own buttons. After a command it brings the kiosk's window forward.
 
 ### Immich
 
-Immich v3 REST API, authenticated with the `x-api-key` header:
+Optional, for the photos, the albums and the widgets that show them. Immich
+v3 REST API, authenticated with the `x-api-key` header:
 
 | Purpose | Endpoint |
 |---|---|
@@ -1501,7 +1502,7 @@ designers on the About screen.
 
 | Service | Used for | Terms |
 |---|---|---|
-| [Immich](https://immich.app) · [src](https://github.com/immich-app/immich) | Your own photo server (the whole point) | AGPL-3.0 |
+| [Immich](https://immich.app) · [src](https://github.com/immich-app/immich) | Your own photo server, for the photos and albums, if you connect one | AGPL-3.0 |
 | [Open-Meteo](https://open-meteo.com) | Weather forecast — no API key required | Free for non-commercial use, [CC BY 4.0](https://open-meteo.com/en/license) |
 | [iTunes Search API](https://performance-partners.apple.com/search-api) | Album artwork lookup | Free, no key · Apple terms |
 | [LRCLIB](https://lrclib.net) · [src](https://github.com/tranxuanthang/lrclib) | Song lyrics, timed to the line | Free, no key |
