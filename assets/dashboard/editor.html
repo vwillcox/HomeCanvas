@@ -2589,6 +2589,15 @@ function renderPhoto() {
   const d = state.dashboard;
   on.checked = !!d.photoBackground;
   opts.hidden = !on.checked;
+  // No Immich on the panel: say so, and leave the switch only for turning
+  // off a photo background set before. An older panel says nothing.
+  const immich = state.schema.immich || { connected: true };
+  const help = on.closest("label").querySelector("small");
+  if (help) {
+    if (help.dataset.base == null) help.dataset.base = help.textContent;
+    help.textContent = immich.connected ? help.dataset.base : immich.notConnected;
+  }
+  on.disabled = !immich.connected && !on.checked;
   album.innerHTML = "";
   const albums = { "": t("web.editor.allPhotosAtRandom", "All photos, at random"), ...((state.schema.lists || {}).albums || {}) };
   for (const [id, name] of Object.entries(albums)) {

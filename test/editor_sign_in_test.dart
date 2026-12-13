@@ -270,6 +270,24 @@ void main() {
           .value;
     }
 
+    test('tells the editor whether Immich is connected', () async {
+      // Immich is optional: without it the editor's photo background says
+      // so, in the panel's language, instead of offering photos it can't have.
+      final cookie = await signedIn();
+      Map<String, dynamic> immich(String body) =>
+          (jsonDecode(body) as Map<String, dynamic>)['immich']
+              as Map<String, dynamic>;
+      var (status, body, _) = await ask('/api/schema', cookie: cookie);
+      expect(status, 200);
+      expect(immich(body)['connected'], isFalse);
+      expect(immich(body)['notConnected'], 'Not connected to Immich');
+
+      config.config.immichUrl = 'https://photos.example.com';
+      config.config.apiKey = 'key';
+      (status, body, _) = await ask('/api/schema', cookie: cookie);
+      expect(immich(body)['connected'], isTrue);
+    });
+
     test('without signing in, curl gets nothing but the way in', () async {
       for (final (method, path) in [
         ('GET', '/api/senders'),

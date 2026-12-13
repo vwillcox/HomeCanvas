@@ -107,6 +107,7 @@ import 'screens/gallery_screen.dart';
 import 'screens/locked_folder_screen.dart';
 import 'screens/photo_search_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/setup_screen.dart';
 import 'screens/slideshow_screen.dart';
 import 'screens/video_player_screen.dart';
 import 'widgets/camera_overlay.dart';
@@ -547,6 +548,8 @@ void main() async {
   // For the editor's preview of the photo background: the photo showing
   // now, or any photo if the dashboard is not up.
   dashboard.backgroundImage = () async {
+    // No Immich, no photo to put behind the preview.
+    if (!config.isConfigured) return null;
     final id =
         PhotoBackdrop.current ??
         (await immich.getRandomAssets(count: 1)).firstOrNull?.id;
@@ -1057,7 +1060,17 @@ String? runVoiceCommand(
       );
       return 'cook ${saved.recipe.name}';
     case VoiceFindPhotos(:final asked, :final slideshow):
-      if (!context.read<ImmichService>().config.isConfigured) return null;
+      // No Immich, so no photos to find: the way to connect one, rather
+      // than the words handed on to Home Assistant, which could only say
+      // it did not understand.
+      if (!context.read<ImmichService>().config.isConfigured) {
+        unawaited(
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const SetupScreen()),
+          ),
+        );
+        return 'connect immich';
+      }
       // Over whatever is showing, so "back" returns to it: the photos
       // found, and a slideshow of them when one was asked for.
       unawaited(

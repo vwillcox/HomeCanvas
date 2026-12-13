@@ -2,7 +2,7 @@
   "@@locale": "en-US",
   "@@x-ai-created": true,
   "@@x-translator": "Claude (AI), from the British source, with scripts/l10n_en_us.py — not yet checked by a person.",
-  "about.homecanvasIsReleasedUnderThe": "HomeCanvas is released under the MIT License. It talks only to your own Immich server and to Open-Meteo for the weather — there is no analytics and no third-party tracking.",
+  "about.homecanvasIsReleasedUnderThe": "HomeCanvas is released under the MIT License. It talks to your own Immich server if you connect one, and to a public service only when a widget needs it, such as Open-Meteo for the weather. There is no analytics and no third-party tracking.",
   "about.licence": "License",
   "about.versionLibrariesLicencesAndCredits": "Version, libraries, licenses and credits",
   "settings.pairNameHint": "Mom's phone",

@@ -77,8 +77,14 @@ class _PhotoBackdropState extends State<PhotoBackdrop> with PauseWhenHidden {
   Future<void> _load() async {
     final key = widget.albumId;
     _loadedFor = key;
+    final immich = context.read<ImmichService>();
+    // Not connected (yet): nothing to ask. Looked at again in a minute, so
+    // a server connected in Settings shows here without a restart.
+    if (!immich.config.isConfigured) {
+      _tryAgainSoon();
+      return;
+    }
     try {
-      final immich = context.read<ImmichService>();
       final assets = key.isEmpty
           ? await immich.getRandomAssets(count: 40)
           : await immich.getAlbumAssets(key);
@@ -91,11 +97,15 @@ class _PhotoBackdropState extends State<PhotoBackdrop> with PauseWhenHidden {
       PhotoBackdrop.current = images.isEmpty ? null : images.first.id;
     } catch (_) {
       // Try again shortly: the theme's own background shows meanwhile.
-      _retry?.cancel();
-      _retry = Timer(const Duration(minutes: 1), () {
-        if (mounted) unawaited(_load());
-      });
+      _tryAgainSoon();
     }
+  }
+
+  void _tryAgainSoon() {
+    _retry?.cancel();
+    _retry = Timer(const Duration(minutes: 1), () {
+      if (mounted) unawaited(_load());
+    });
   }
 
   void _advance() {

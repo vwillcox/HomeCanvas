@@ -419,6 +419,15 @@ class DashboardService extends ChangeNotifier {
               .toList(),
           'fonts': kDashboardFonts.map((f) => f.toJson()).toList(),
           'fontScales': kFontScales,
+          // Whether there are photos to be had, and what to say when not,
+          // in the panel's language: the editor's own words do not have it.
+          'immich': {
+            'connected': _config.isConfigured,
+            'notConnected': tr(
+              'widget.immich_albums.notConnected',
+              'Not connected to Immich',
+            ),
+          },
         });
       }
       // Choice lists the widgets cannot declare for themselves, keyed by the
