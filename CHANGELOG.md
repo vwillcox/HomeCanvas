@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.1.1 — 2026-12-13
 
-Immich is optional, and the installer and the docs now say so.
+Quick update to remove the Immich requirements.
 
 - **The installer leads with the dashboard.** Its welcome and its photos
   step say plainly that Immich is an option: leave the address empty and
@@ -15,9 +15,31 @@ Immich is optional, and the installer and the docs now say so.
   marked *needs Immich*; the review counts what will be laid out and says
   how many will wait for Immich. Go back and give a server, and the set's
   photo widgets come back.
+- **Photos asked for by voice** with no Immich connected open the screen to
+  connect one, instead of being handed on to Home Assistant.
+- **The editor's Photo background** says "Not connected to Immich" on a
+  panel without a server, and can't be switched on there. The photo
+  background asks Immich nothing until one is connected, and shows a server
+  connected in Settings without a restart.
+- **Settings no longer says "Not connected to Immich yet"** under its
+  title: a panel without Immich isn't unfinished.
+- **The About screen** describes HomeCanvas as it is now, a wall or desktop
+  display with a photo frame if you use Immich, and says it talks to your
+  Immich server only if you connect one.
+- **The Immich add-ons stop waiting.** On a panel with no Immich, Photo,
+  On this day, Immich library and Birthdays say "Not connected to Immich"
+  (with a button to connect, on a tile with room for it) instead of
+  "Waiting for Immich…" and retrying for ever, and ask Immich nothing.
+  Updates leaves Immich out. A server connected later shows at once. These
+  come as add-on updates from the catalogue: Photo, On this day, Immich
+  library, Birthdays, Updates and Photo albums 1.0.1.
+- **A wall or desktop display**: the README, both installers' welcome and
+  the About screen call HomeCanvas that, rather than a wall display.
 - **The README, INSTALL.md and TECHNICAL.md** put the dashboard first and
   Immich as the option it has been since 2.0, and the README links to
   [gethomecanvas.com](https://gethomecanvas.com).
+- **The new wording is in all twelve language packs**, translated by AI
+  like the rest and not yet read by a person.
 
 ## 2.1.0
 
