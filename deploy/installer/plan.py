@@ -316,7 +316,9 @@ def check_immich(url, key=None):
         return True, "Immich accepted the key.", url
     except urllib.error.HTTPError as e:
         return False, f"Immich didn't accept that key (HTTP {e.code}).", url
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        # ValueError: a key pasted with a curly quote or a line break in it
+        # can't go in a header at all.
         return False, f"Couldn't ask Immich ({_why(e)}).", url
 
 

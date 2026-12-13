@@ -15,8 +15,6 @@ Quick update to remove the Immich requirements.
   marked *needs Immich*; the review counts what will be laid out and says
   how many will wait for Immich. Go back and give a server, and the set's
   photo widgets come back.
-- **Photos asked for by voice** with no Immich connected open the screen to
-  connect one, instead of being handed on to Home Assistant.
 - **The editor's Photo background** says "Not connected to Immich" on a
   panel without a server, and can't be switched on there. The photo
   background asks Immich nothing until one is connected, and shows a server

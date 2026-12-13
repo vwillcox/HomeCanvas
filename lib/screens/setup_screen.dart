@@ -8,8 +8,8 @@ import '../widgets/glass.dart';
 import '../l10n/l10n.dart';
 
 /// Connecting to an Immich server, which is optional: its address and an
-/// API key. Opened from Settings, the albums tile, or photos asked for by
-/// voice with no server connected.
+/// API key. Opened from Settings, or from a photo tile with no server
+/// connected.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
 

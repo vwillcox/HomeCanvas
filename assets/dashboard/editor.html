@@ -2613,7 +2613,7 @@ function renderPhoto() {
   };
   dim.value = nearest(dim, d.photoDim != null ? d.photoDim : 0.5);
   secs.value = nearest(secs, d.photoSeconds || 90);
-  on.onchange = () => { d.photoBackground = on.checked; opts.hidden = !on.checked; markDirty(); render(true); };
+  on.onchange = () => { d.photoBackground = on.checked; opts.hidden = !on.checked; on.disabled = !immich.connected && !on.checked; markDirty(); render(true); };
   album.onchange = () => { d.photoAlbum = album.value; markDirty(); };
   dim.onchange = () => { d.photoDim = Number(dim.value); markDirty(); render(true); };
   secs.onchange = () => { d.photoSeconds = Number(secs.value); markDirty(); };

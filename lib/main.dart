@@ -107,7 +107,6 @@ import 'screens/gallery_screen.dart';
 import 'screens/locked_folder_screen.dart';
 import 'screens/photo_search_screen.dart';
 import 'screens/settings_screen.dart';
-import 'screens/setup_screen.dart';
 import 'screens/slideshow_screen.dart';
 import 'screens/video_player_screen.dart';
 import 'widgets/camera_overlay.dart';
@@ -1060,17 +1059,10 @@ String? runVoiceCommand(
       );
       return 'cook ${saved.recipe.name}';
     case VoiceFindPhotos(:final asked, :final slideshow):
-      // No Immich, so no photos to find: the way to connect one, rather
-      // than the words handed on to Home Assistant, which could only say
-      // it did not understand.
-      if (!context.read<ImmichService>().config.isConfigured) {
-        unawaited(
-          navigator.push(
-            MaterialPageRoute(builder: (_) => const SetupScreen()),
-          ),
-        );
-        return 'connect immich';
-      }
+      // No Immich, so no photos to find: handed on, so "turn on the picture
+      // light" still reaches Home Assistant. Not the connection screen
+      // instead: settings are never opened by voice.
+      if (!context.read<ImmichService>().config.isConfigured) return null;
       // Over whatever is showing, so "back" returns to it: the photos
       // found, and a slideshow of them when one was asked for.
       unawaited(

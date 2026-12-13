@@ -494,7 +494,7 @@ class Setup:
         if self.immich:
             lines.append((f"Connect to Immich at {self.immich[0]}", 0))
         elif self.mode == "full" and not self.has_immich():
-            lines.append(("No Immich: connect one from the panel's Settings any time", DIM))
+            lines.append(("No Immich: connect one later in Settings", DIM))
         if self.mode in ("full", "change"):
             if self.dashboard_how == "keep" or not self.widgets:
                 lines.append(("Keep the dashboard's widgets as they are", 0))

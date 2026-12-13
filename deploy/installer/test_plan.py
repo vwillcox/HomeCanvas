@@ -361,5 +361,19 @@ class Colours(unittest.TestCase):
         self.assertEqual(setup.blend("#80ffffff", "#000000"), "#808080")
 
 
+
+class ImmichKey(unittest.TestCase):
+    def test_a_key_that_cant_go_in_a_header_is_turned_down_not_a_crash(self):
+        # A key pasted with a curly quote, or with a line break, can't be sent
+        # as a header at all: the installer says so instead of stopping.
+        for bad in (
+            UnicodeEncodeError("latin-1", "\u201ckey", 0, 1, "ordinal not in range"),
+            ValueError("Invalid header value"),
+        ):
+            with mock.patch.object(plan, "_get", side_effect=[(200, b'{"res":"pong"}'), bad]):
+                ok, msg, _ = plan.check_immich("https://photos.example.com", "\u201ckey\u201d")
+            self.assertFalse(ok)
+            self.assertTrue(msg.startswith("Couldn't ask Immich"), msg)
+
 if __name__ == "__main__":
     unittest.main()
