@@ -275,6 +275,7 @@
   "modules.refresh": "Vernieuwen",
   "modules.settings": "Instellingen",
   "modules.tvRemote": "Tv-afstandsbediening",
+  "modules.lcarsDesktop": "LCARS-bureaublad",
   "pc.anotherComputer": "Nog een computer",
   "pc.askedToShutDown": "Gevraagd uit te gaan",
   "pc.askedToSleep": "Gevraagd te slapen",

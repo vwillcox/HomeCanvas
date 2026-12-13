@@ -275,6 +275,7 @@
   "modules.refresh": "Aktualisieren",
   "modules.settings": "Einstellungen",
   "modules.tvRemote": "TV-Fernbedienung",
+  "modules.lcarsDesktop": "LCARS-Desktop",
   "pc.anotherComputer": "Weiterer Computer",
   "pc.askedToShutDown": "Ausschalten angefordert",
   "pc.askedToSleep": "Ruhezustand angefordert",

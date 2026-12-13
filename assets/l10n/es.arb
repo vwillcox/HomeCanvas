@@ -275,6 +275,7 @@
   "modules.refresh": "Actualizar",
   "modules.settings": "Ajustes",
   "modules.tvRemote": "Mando de TV",
+  "modules.lcarsDesktop": "Escritorio LCARS",
   "pc.anotherComputer": "Otro ordenador",
   "pc.askedToShutDown": "Apagado solicitado",
   "pc.askedToSleep": "Suspensión solicitada",

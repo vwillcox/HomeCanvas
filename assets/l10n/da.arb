@@ -275,6 +275,7 @@
   "modules.refresh": "Opdater",
   "modules.settings": "Indstillinger",
   "modules.tvRemote": "Tv-fjernbetjening",
+  "modules.lcarsDesktop": "LCARS-skrivebord",
   "pc.anotherComputer": "Endnu en computer",
   "pc.askedToShutDown": "Bedt om at slukke",
   "pc.askedToSleep": "Bedt om at slumre",

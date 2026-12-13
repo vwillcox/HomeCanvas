@@ -59,11 +59,27 @@ Future<void> focusTvRemote() async {
   } catch (_) {}
 }
 
+/// lcarsOS's shell, when the panel runs lcarsOS.
+const String lcarsShell = '/usr/bin/lcars-shell';
+
+/// Leaves full screen for the LCARS desktop: lcarsOS's bar, window frames and
+/// other stations show, with the dashboard in its tile (MAX there brings it
+/// back). An lcarsOS too old for `desktop` opens its app tray instead.
+Future<void> showLcarsDesktop() async {
+  try {
+    final r = await Process.run(lcarsShell, ['desktop']);
+    if (r.exitCode != 0) await Process.run(lcarsShell, ['launcher', 'open']);
+  } catch (_) {}
+}
+
 class _ModuleBarState extends State<ModuleBar>
     with PauseWhenHidden, ShownTimers {
   /// Whether the TV remote app is running, so its button only appears when
   /// it can actually flip to it.
   bool _remoteRunning = false;
+
+  /// Whether this is lcarsOS, so there is an LCARS desktop to go to.
+  final bool _lcars = File(lcarsShell).existsSync();
   @override
   void initState() {
     super.initState();
@@ -139,6 +155,13 @@ class _ModuleBarState extends State<ModuleBar>
               tooltip: tr('modules.tvRemote', 'TV Remote'),
               colour: c,
               onPressed: focusTvRemote,
+            ),
+          if (_lcars)
+            PillIconButton(
+              icon: Icons.desktop_windows_outlined,
+              tooltip: tr('modules.lcarsDesktop', 'LCARS desktop'),
+              colour: c,
+              onPressed: showLcarsDesktop,
             ),
           // A hairline between "where to go" and "what to switch".
           Container(

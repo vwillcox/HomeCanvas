@@ -275,6 +275,7 @@
   "modules.refresh": "Actualiser",
   "modules.settings": "Réglages",
   "modules.tvRemote": "Télécommande TV",
+  "modules.lcarsDesktop": "Bureau LCARS",
   "pc.anotherComputer": "Un autre ordinateur",
   "pc.askedToShutDown": "Extinction demandée",
   "pc.askedToSleep": "Mise en veille demandée",
