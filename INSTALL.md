@@ -775,6 +775,17 @@ That is a British female voice; any piper voice works if you keep the names
 running on the Pi. `bash install.sh --voice` sets them up and teaches it the
 wake word of your choice. Everything you can say is in **[VOICE.md](VOICE.md)**.
 
+### Note taker
+
+The **Note taker** add-on records a meeting through the panel's microphone
+and writes down what is said, on the Pi; an AI server on your own network
+then writes the notes. It needs the voice control's speech engine (run
+`bash install.sh --voice` again if voice control is already set up: it adds
+two small models) and an OpenAI-style server such as LocalAI, Ollama or LM
+Studio. Download it from the Add-ons page, then fill in **Settings → System →
+Note taker**. Setting up the AI server is in
+[the add-on's README](https://github.com/vwillcox/HomeCanvas-Widgets/tree/main/widgets/note_taker).
+
 ### A phone as a wireless camera
 
 An old Android phone running

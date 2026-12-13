@@ -286,6 +286,14 @@ them, by touch or voice, and **Send to…** opens a page in the browser there
 ([companion_pc](companion_pc/README.md)). Everything between the panel and a
 paired device is sealed to that device's own key.
 
+**Note taker** (an add-on) — press the red button, or say "hey canvas, take
+notes", and the panel records a meeting through its microphone and writes
+down what is said as it goes, on the Pi. When it stops it tells the voices
+apart, and an AI server of your own on your network (LocalAI, Ollama, LM
+Studio) writes the notes: a summary, decisions, and who is to do what by
+when. The sound is never kept, and the words go nowhere else
+([how to set it up](https://github.com/vwillcox/HomeCanvas-Widgets/tree/main/widgets/note_taker)).
+
 **A phone as a camera** — an old Android phone running IP Webcam becomes a
 camera in a corner window; pinch to drive the phone's own zoom.
 
@@ -379,6 +387,9 @@ cover, its artist and title go to iTunes for one. No analytics, no
 accounts of ours. Your credentials live in `~/.config/homecanvas/config.json` on
 the device and are never committed. Shares from the companion app are
 end-to-end encrypted, so even a reverse proxy in the path cannot read them.
+The Note taker's transcripts go only to the AI server you name, on your own
+network, and the dashboard editor and its pages open only in a browser
+signed in with a code from the panel's own screen.
 
 ---
 
