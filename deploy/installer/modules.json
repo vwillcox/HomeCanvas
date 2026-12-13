@@ -1,5 +1,5 @@
 {
-  "about": "What the installer can set up beyond the app: software a widget needs, and the keys and addresses it asks for. Each is offered when any of its widgets is chosen. Hand-written; deploy/installer/plan.py reads it.",
+  "about": "What the installer can set up beyond the app: software a widget needs, and the keys and addresses it asks for. Each is offered when any of its widgets is chosen. Hand-written; deploy/installer/plan.py reads it. Without Immich, a preset leaves out the widgets that need it (plan.NEEDS_IMMICH) and shows its about_without_immich, if it has one.",
   "modules": [
     {
       "id": "weather",
@@ -131,6 +131,7 @@
       "id": "starter",
       "name": "A good start",
       "about": "The time, the weather, your calendar, the news, what's playing and a photo.",
+      "about_without_immich": "The time, the weather, your calendar, the news and what's playing.",
       "widgets": [
         "clock",
         "weather",
@@ -146,6 +147,7 @@
       "id": "family",
       "name": "The family's board",
       "about": "Calendar, bins, shopping, meals, chores, birthdays and countdowns, around the clock and weather.",
+      "about_without_immich": "Calendar, bins, shopping, meals, chores and countdowns, around the clock and weather.",
       "widgets": [
         "clock",
         "weather",
@@ -181,6 +183,7 @@
       "id": "media",
       "name": "Music, TV and video",
       "about": "Now playing, YouTube, Floatplane and Nebula, the TV remote and your photo library.",
+      "about_without_immich": "Now playing, YouTube, Floatplane and Nebula, and the TV remote.",
       "widgets": [
         "clock",
         "spotify",

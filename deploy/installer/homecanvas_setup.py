@@ -4,9 +4,10 @@
     bash install.sh            (which starts this on a terminal)
     bash install.sh --voice    straight to voice control and the wake word
 
-It asks everything first — your Immich, the widgets you want and how the
-dashboard should look, voice control and its wake word, the extras the
-widgets need — shows what it will do, and then does it all in one go:
+It asks everything first — your Immich server if you have one (it's
+optional), the widgets you want and how the dashboard should look, voice
+control and its wake word, the extras the widgets need — shows what it will
+do, and then does it all in one go:
 install.sh builds and installs the app, the extras' scripts set up what they
 need, and the wake word is learned from you saying it. Nothing is changed
 until you've seen the list and said go.
@@ -58,6 +59,7 @@ class Setup:
         self.installed = plan.installed()
         self.mode = "voice" if "--voice" in args else ("full" if not self.installed else None)
         self.immich = None            # (url, key) to save, or None to leave
+        self.preset_immich = None     # whether there was Immich when the preset was picked
         self.hostname = None
         self.dashboard_how = "replace"
         self.preset = "starter"
@@ -113,9 +115,9 @@ class Setup:
         missing = [ANSI.sub("", l).split("✗", 1)[1].strip()
                    for l in check.splitlines() if "✗" in l]
         lines = [
-            ("Photos from Immich and a dashboard for your wall — set up from here, "
-             "in one go. It asks everything first, shows you the list, and only "
-             "then changes anything.", 0),
+            ("A dashboard for your wall, and a photo frame if you use Immich — set up "
+             "from here, in one go. It asks everything first, shows you the list, and "
+             "only then changes anything.", 0),
             ("", 0),
             (f"This machine   {pretty}, {arch}, called {host}", BLUE),
             (f"HomeCanvas     {plan.APP_DIR}", BLUE),
@@ -172,8 +174,9 @@ class Setup:
         while True:
             url = self.ui.text(
                 "Your photos",
-                "HomeCanvas shows the photos on your Immich server. Type its address. "
-                "Leave it empty to skip: you can connect from the panel's own Settings later.",
+                "Got an Immich server? HomeCanvas can show its photos. Type its address, "
+                "or leave it empty to skip: everything else works without it, and you can "
+                "connect from the panel's Settings later.",
                 "Immich address", example="https://photos.example.com or 192.168.1.20:2283")
             if url is BACK:
                 return BACK
@@ -227,6 +230,11 @@ class Setup:
 
     # ---- Dashboard and widgets ----------------------------------------------------
 
+    def has_immich(self):
+        """Whether the panel will have an Immich server: one given here, or
+        one it has already. Without, the photo widgets have nothing to show."""
+        return self.immich is not None or plan.immich_configured(self.config)
+
     def stage_dashboard(self):
         old = plan.existing_widgets(self.config)
         if old:
@@ -248,18 +256,25 @@ class Setup:
                 self.widgets = set()
                 return NEXT
         presets = self.cat.presets
+        immich = self.has_immich()
         pick = self.ui.choose(
             "The dashboard",
             "Start from one of these, and change it on the next page. Every widget "
             "can be moved, resized and set up afterwards in the editor, from a phone or computer.",
-            [(p["name"], p["about"]) for p in presets],
+            [(p["name"], self.cat.preset_about(p, immich)) for p in presets],
             default=next((i for i, p in enumerate(presets) if p["id"] == self.preset), 0),
         )
         if pick is BACK:
             return BACK
-        if presets[pick]["id"] != self.preset or not self.widgets:
-            self.widgets = set(presets[pick]["widgets"])
-        self.preset = presets[pick]["id"]
+        preset = presets[pick]
+        if preset["id"] != self.preset or not self.widgets or self.preset_immich is None:
+            self.widgets = self.cat.preset_widgets(preset, immich)
+        elif immich != self.preset_immich:
+            # Back to the photos and an answer changed: the preset's photo
+            # widgets follow it, and the rest stays as ticked.
+            self.widgets = plan.follow_immich(self.widgets, preset, immich)
+        self.preset = preset["id"]
+        self.preset_immich = immich
         return NEXT
 
     def stage_widgets(self):
@@ -273,18 +288,24 @@ class Setup:
             (c, [(w["type"], w["name"], w["description"], w["type"] in self.widgets) for w in ws])
             for c, ws in self.cat.by_category()
         ]
+        # Still there to tick without Immich, but marked: they'd be empty
+        # until one is connected.
+        no_immich = set() if self.has_immich() else set(plan.NEEDS_IMMICH)
+        tags = {t: "needs Immich" for t in no_immich}
 
         def detail(t):
             w = self.cat.widgets[t]
             # First, so a long description can't push it out of sight.
             extra = f"Needs {', '.join(needs[t])}. " if t in needs else ""
+            if t in no_immich:
+                extra = "Needs an Immich server: empty until you connect one in Settings. " + extra
             return extra + w["description"]
 
         chosen = self.ui.checklist(
             "Widgets",
             "Tick what you'd like on the dashboard. They're laid out a page per group; "
             "rearrange them later in the editor.",
-            groups, detail=detail)
+            groups, detail=detail, tags=tags)
         if chosen is BACK:
             return BACK
         self.widgets = chosen
@@ -472,13 +493,19 @@ class Setup:
                           "and put the editor on a simple address", 0))
         if self.immich:
             lines.append((f"Connect to Immich at {self.immich[0]}", 0))
+        elif self.mode == "full" and not self.has_immich():
+            lines.append(("No Immich: connect one from the panel's Settings any time", DIM))
         if self.mode in ("full", "change"):
             if self.dashboard_how == "keep" or not self.widgets:
                 lines.append(("Keep the dashboard's widgets as they are", 0))
             else:
-                pages, _ = plan.layout(self.cat, self.widgets)
+                count, pages = plan.summary(self.cat, self.widgets)
                 verb = "Add" if self.dashboard_how == "add" else "Lay out"
-                lines.append((f"{verb} {len(self.widgets)} widgets on {len(pages)} pages", 0))
+                text = f"{verb} {plural(count, 'widget')} on {plural(pages, 'page')}"
+                waiting = 0 if self.has_immich() else len(self.widgets & plan.NEEDS_IMMICH)
+                if waiting:
+                    text += f" ({waiting} empty until Immich is connected)"
+                lines.append((text, 0))
             lines.append((f"Use the {self.cat.theme(self.theme)['name']} theme", 0))
         for m in self.cat.modules:
             if m["id"] in self.modules:
@@ -986,11 +1013,17 @@ class Setup:
             todo.append("Videos: sign in from Settings → Music → Videos, or skip it")
         if self.widgets & {"calendar", "news", "stocks", "trains", "fuel"}:
             todo.append("Calendars, feeds, stocks and stations are set in each widget, in the editor")
+        if self.widgets & plan.NEEDS_IMMICH and not self.has_immich():
+            todo.append("Photos: connect your Immich server in Settings → Photos")
         if todo:
             lines.append(("Still to do on the panel:", ACCENT))
             lines += [("• " + t, 0) for t in todo]
         self.ui.message("Done", lines, ("Finish",))
         return NEXT
+
+
+def plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
 
 
 def blend(colour, under):

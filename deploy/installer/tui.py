@@ -321,9 +321,11 @@ class UI:
             elif self.quit_check(k):
                 continue
 
-    def checklist(self, heading, intro, groups, detail=None):
+    def checklist(self, heading, intro, groups, detail=None, tags=None):
         """Ticks in [groups] — (heading, [(key, label, note, ticked)]) — and
-        gives back the set of keys ticked, or BACK."""
+        gives back the set of keys ticked, or BACK. [tags] may give a key a
+        word or two shown after its label, dimmed ("needs Immich")."""
+        tags = tags or {}
         rows_all = []
         for g, items in groups:
             rows_all.append(("group", g, None))
@@ -357,7 +359,12 @@ class UI:
                     continue
                 box = "[✓]" if key in ticked else "[ ]"
                 attr = self.colour(PICK) | curses.A_BOLD if n == pick else 0
-                self.put(y + i, left + 2, f"{box} {extra[0]}".ljust(width - 3), attr, width - 3)
+                line = f"{box} {extra[0]}"
+                self.put(y + i, left + 2, line.ljust(width - 3), attr, width - 3)
+                if key in tags:
+                    at = len(line) + 3
+                    self.put(y + i, left + 2 + at, tags[key],
+                             self.colour(PICK) if n == pick else self.colour(DIM), width - 3 - at)
             total = len(ticked)
             self.put(top + height - 3, left, f"{total} chosen", self.colour(ACCENT))
             note = rows_all[pick][2][1]
