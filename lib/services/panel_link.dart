@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:homecanvas_link/homecanvas_link.dart' as link;
 
-import '../config/app_config.dart' show ShareInboxSettings;
+import '../config/app_config.dart' show SenderToken, ShareInboxSettings;
 import 'config_service.dart';
 import 'link_outbox.dart';
 
@@ -143,7 +143,12 @@ class PanelLink {
   }
 
   /// The name behind the bearer token, or null when it matches nobody.
-  String? deviceFor(HttpRequest request) {
+  String? deviceFor(HttpRequest request) =>
+      senderFor(request, _settings.senderTokens);
+
+  /// Which of [senders] [request]'s bearer token is, by name, or null when
+  /// it is none of them. The editor's port asks too, for add-ons' pages.
+  static String? senderFor(HttpRequest request, Iterable<SenderToken> senders) {
     final auth = request.headers.value(HttpHeaders.authorizationHeader) ?? '';
     if (!auth.startsWith('Bearer ')) return null;
     final token = auth.substring(7);
@@ -151,14 +156,14 @@ class PanelLink {
     // Every token compared in full, whichever matches: how long a refusal
     // takes then says nothing about how close a guess came — this port is
     // meant to be reachable from outside the house.
-    for (final t in _settings.senderTokens) {
+    for (final t in senders) {
       if (sameSecret(t.token, token)) found ??= t.name;
     }
     return found;
   }
 
-  /// [a] == [b], in a time that depends on their lengths alone.
-  @visibleForTesting
+  /// [a] == [b], in a time that depends on their lengths alone. The
+  /// editor's sign-in compares its codes and sessions with it too.
   static bool sameSecret(String a, String b) {
     final x = utf8.encode(a), y = utf8.encode(b);
     var diff = x.length ^ y.length;

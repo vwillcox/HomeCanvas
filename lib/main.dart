@@ -288,6 +288,40 @@ void main() async {
   dashboard.addonPages = abilities.page;
   abilities.webAddress = () => dashboard.webAddress;
 
+  // A browser signing in to the editor's pages: the code it is to type goes
+  // up as one of the panel's own cards, in front of any waiting, and comes
+  // down once it is used, used up or has run out.
+  SharedItem? signInCard;
+  void takeDownSignInCode() {
+    final card = signInCard;
+    signInCard = null;
+    if (card != null) shareInbox.withdraw(card);
+  }
+
+  dashboard.signIn
+    ..showCode = (code) {
+      takeDownSignInCode();
+      final shown = '${code.substring(0, 3)} ${code.substring(3)}';
+      signInCard = shareInbox.notice(
+        from: tr('dashboard.signInCode', 'Sign-in code {code}', {
+          'code': shown,
+        }),
+        title: tr(
+          'dashboard.signInCodeFor',
+          'For the dashboard editor, for two minutes',
+        ),
+        text: tr(
+          'dashboard.signInCodeAsked',
+          'A browser asked to sign in to the dashboard editor. If it is '
+              'yours, type {code} into it within two minutes. If not, leave '
+              'it: nothing gets in without the code.',
+          {'code': shown},
+        ),
+        first: true,
+      );
+    }
+    ..hideCode = takeDownSignInCode;
+
   // Switches the panel off by itself when nothing's playing and no
   // slideshow is running — see ScreenIdleService for why the switching
   // itself is left to the host-side screen_control.py service.

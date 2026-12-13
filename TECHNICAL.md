@@ -126,15 +126,36 @@ spinner.
 ### The editor's HTTP API
 
 Served by `DashboardService` on port 8090, meant for the home network — don't
-forward this port. The senders page, which hands out share tokens, refuses
-anything from outside the private address ranges even so. Adding to the notes
-and the shopping list must come from the page itself: a request whose `Origin`
-does not match its `Host` is refused, so another site open in a phone's
-browser cannot post to them.
+forward this port. Anything from outside the private address ranges is
+refused even so, as is a `Host` that is not a home network's name (DNS
+rebinding). Changes must come from the pages themselves: a request whose
+`Origin` does not match its `Host` is refused, so another site open in a
+phone's browser cannot post to them.
+
+None of that stops something on the network that is not a browser, so
+nothing but the pages themselves, their script and fonts, and the words is
+answered without **signing in** (`EditorSignIn`). A browser asks the panel
+for a code; the panel shows six digits on its own screen, as one of its
+cards, for two minutes; typed in, they get the browser a random 256-bit
+token in a cookie — `HttpOnly`, `SameSite=Strict`, for a year, not `Secure`
+since this is plain http. config.json keeps only its SHA-256, the browser's
+user agent and when, so sessions outlast a restart and a copy of the file
+signs nobody in. Five wrong tries and a code stops working; a new one can be
+asked for ten seconds after the last, twice as long for each code's worth of
+wrong tries since anyone got in, and at most an hour apart. A 401 from any
+request makes the page ask for a code over itself (`assets/dashboard/session.js`)
+and send the request again once signed in. An add-on's page asked for by a
+browser that is not signed in is answered with `signed_out.html`, which signs
+in and comes back to it; a paired device's token, sent as a bearer token, may
+read add-ons' pages too, and nothing else.
 
 | Request | Does |
 |---|---|
 | `GET /` | the editor (`assets/dashboard/editor.html`) |
+| `GET /api/session` | whether this browser is signed in — no signing in needed |
+| `POST /api/session/code` | puts a code up on the panel (429 and `Retry-After` when too soon) |
+| `POST /api/session`, `DELETE /api/session` | `{"code": "123456"}` signs this browser in; DELETE signs it out |
+| `GET /api/sessions`, `DELETE /api/sessions` | how many browsers are signed in; DELETE signs them all out |
 | `GET /api/schema` | the widget types, groups, themes, fonts and sizes |
 | `GET /api/lists` | the pickers' dynamic lists (Home Assistant entities, Homey devices, albums), all asked for at once |
 | `GET /api/dashboard`, `PUT /api/dashboard` | the saved dashboard |
@@ -143,7 +164,7 @@ browser cannot post to them.
 | `GET /api/background.jpg` | the photo behind the dashboard now |
 | `GET /notes`, `/api/notes` | the phone page for posting a note, and its API |
 | `GET /list`, `/api/list` | the shopping list page, and its API |
-| `GET /senders`, `/api/senders` | share-inbox senders and their tokens |
+| `GET /senders`, `/api/senders` | share-inbox senders; a token is whole only in the answer that makes it |
 | `GET /fonts/…` | the dashboard's fonts, for the editor |
 
 Nothing is saved until **Save to panel** sends the whole dashboard back with

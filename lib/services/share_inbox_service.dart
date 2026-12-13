@@ -147,27 +147,42 @@ class ShareInboxService extends ChangeNotifier {
   /// opened — with the chime a share gets, and wakes the screen for it,
   /// unless Do Not Disturb is on.
   ///
-  /// A notice about [parcel] opens it, rather than [text].
-  void notice({
+  /// A notice about [parcel] opens it, rather than [text]. One that is
+  /// [first] goes in front of any cards already waiting: someone is waiting
+  /// on it. It is returned, for [withdraw].
+  SharedItem notice({
     required String from,
     required String title,
     required String text,
     ParcelRef? parcel,
-  }) => add(
-    SharedItem(
+    bool first = false,
+  }) {
+    final item = SharedItem(
       type: ShareType.notice,
       sender: from,
       title: title,
       content: text,
       parcel: parcel,
-    ),
-  );
+    );
+    add(item, first: first);
+    return item;
+  }
 
-  /// Queues [item]'s card, tells [onShared], and — unless Do Not Disturb is
-  /// on — chimes, reads a note out if that is switched on, and wakes the
-  /// screen.
-  void add(SharedItem item) {
-    _queue.add(item);
+  /// Takes [item]'s card down unopened, if it is still up or waiting: a
+  /// notice that has stopped being true.
+  void withdraw(SharedItem item) {
+    if (_queue.remove(item)) notifyListeners();
+  }
+
+  /// Queues [item]'s card — in front of the rest when it is [first] — tells
+  /// [onShared], and — unless Do Not Disturb is on — chimes, reads a note
+  /// out if that is switched on, and wakes the screen.
+  void add(SharedItem item, {bool first = false}) {
+    if (first) {
+      _queue.insert(0, item);
+    } else {
+      _queue.add(item);
+    }
     notifyListeners();
     onShared?.call(item);
     if (!_settings.dndMuted) {

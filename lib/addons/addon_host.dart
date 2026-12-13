@@ -55,7 +55,9 @@ abstract class AddonHost {
   /// with the rest of the path after that ("" for its front page). Only
   /// reading: GET and HEAD, never a change. They are there while the
   /// dashboard editor is switched on, on the editor's terms: the home
-  /// network only, nothing from elsewhere let read them.
+  /// network only, nothing from elsewhere let read them, and only by a
+  /// browser signed in to the editor — or a paired device sending its token
+  /// as a bearer token, for a script with no browser.
   void addPages(AddonPages pages);
 
   /// Where those pages are, for sending to a phone or computer:

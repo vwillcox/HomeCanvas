@@ -175,9 +175,9 @@ if ! is_hue_bridge "$probe"; then
 fi
 
 # Already shared? Then HomeCanvas is what answers, and relays the bridge.
-# /api/volume is quick, and only HomeCanvas answers it.
+# /api/session is quick, needs no signing in, and only HomeCanvas answers it.
 if grep -q '"hueRelay": "http' "$APP_CONFIG" 2>/dev/null &&
-  curl -s -m 4 "http://$probe/api/volume" | grep -q '"dnd"'; then
+  curl -s -m 4 "http://$probe/api/session" | grep -q '"signedIn"'; then
   say "Already set up: HomeCanvas has port 80 and relays Alexa's Hue bridge."
   exit 0
 fi

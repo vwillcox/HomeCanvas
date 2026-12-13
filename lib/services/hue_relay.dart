@@ -44,6 +44,8 @@ class HueRelay {
     'youtube',
     'floatplane',
     'nebula',
+    'session',
+    'sessions',
   };
 
   /// Whether [path] is for the Hue bridge rather than the editor.

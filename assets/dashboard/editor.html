@@ -681,10 +681,23 @@
         </div>
       </div>
     </section>
+
+    <section class="card" data-panel="access">
+      <h2 class="panelHead" data-t="web.editor.panel.access">Signed in<span class="chev">▾</span></h2>
+      <div class="panelBody">
+        <p class="help" id="sessionCount"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button data-t="web.editor.signOut" id="signOut">Sign out</button>
+          <button data-t="web.editor.signOutEverywhere" id="signOutEverywhere" class="danger">Sign out everywhere</button>
+        </div>
+        <p data-t="web.editor.signOutHelp" class="help">This browser stays signed in for a year. Signing out everywhere signs out every phone and computer using these pages, this one too; each then needs a new code from the panel.</p>
+      </div>
+    </section>
   </aside>
 </main>
 
 <script src="/i18n.js"></script>
+<script src="/session.js"></script>
 <script>
 "use strict";
 
@@ -1232,7 +1245,7 @@ function render(canvasOnly) {
     if (clash) { el.classList.add("clash"); anyClash = true; }
 
     el.innerHTML =
-      '<div class="badge">' + (t ? t.glyph : "❓") + " " +
+      '<div class="badge">' + escapeHtml(t ? t.glyph : "❓") + " " +
         escapeHtml(t ? t.name : w.type) + "</div>" +
       previewBody(w, t, el) +
       '<div class="handle"></div>';
@@ -1428,7 +1441,8 @@ function renderPalette() {
     for (const wt of types) {
       const b = document.createElement("button");
       b.title = wt.description;
-      b.innerHTML = '<span class="g">' + wt.glyph + '</span><span class="n">' + wt.name + "</span>";
+      // What an uploaded widget calls itself is text, never markup.
+      b.innerHTML = '<span class="g">' + escapeHtml(wt.glyph) + '</span><span class="n">' + escapeHtml(wt.name) + "</span>";
       b.onclick = () => addWidget(wt);
       grid.appendChild(b);
     }
@@ -1484,7 +1498,7 @@ function renderSettings() {
 
   const head = document.createElement("div");
   head.className = "widgetHead";
-  head.innerHTML = '<span class="g">' + (wt ? wt.glyph : "❓") + "</span>" +
+  head.innerHTML = '<span class="g">' + escapeHtml(wt ? wt.glyph : "❓") + "</span>" +
     "<div><strong>" + escapeHtml(wt ? wt.name : w.type) + "</strong><small>" +
     escapeHtml(t("web.editor.widgetWhere", "Page {page} · {width} × {height} cells", {
       page: (w.page || 0) + 1, width: w.width, height: w.height,
@@ -2702,6 +2716,7 @@ async function load(quiet) {
     renderBrightness();
     renderVolumes();
     renderHomey();
+    renderAccess();
     setStatus(t("web.editor.upToDate", "Up to date"), "ok");
   } catch (e) {
     setStatus(t("web.editor.couldNotReachTheKiosk", "Could not reach the kiosk"), true);
@@ -2850,6 +2865,37 @@ async function renderBrightness() {
     pending = Number(slider.value);
     send();
   };
+}
+
+/* Signing this browser out, or every one. Either way the page starts again,
+   and asks the panel for a code before it can show anything. */
+async function renderAccess() {
+  const count = document.getElementById("sessionCount");
+  try {
+    const r = await api.get("/api/sessions");
+    count.textContent = t("web.editor.sessionCount",
+      "{n, plural, one{One browser is} other{# browsers are}} signed in to the panel’s pages.", { n: r.sessions });
+  } catch {
+    count.textContent = "";
+  }
+  const leave = async (path, question) => {
+    if (!confirm(state.dirty
+        ? t("web.editor.signOutUnsaved", "Unsaved changes to the dashboard will be lost. Sign out anyway?")
+        : question)) return;
+    try {
+      const r = await fetch(path, { method: "DELETE" });
+      if (!r.ok) throw new Error(String(r.status));
+      state.dirty = false;
+      location.reload();
+    } catch {
+      setStatus(t("web.editor.signOutFailed", "Couldn’t sign out"), "error");
+    }
+  };
+  document.getElementById("signOut").onclick = () =>
+    leave("/api/session", t("web.editor.confirmSignOut", "Sign this browser out?"));
+  document.getElementById("signOutEverywhere").onclick = () =>
+    leave("/api/sessions", t("web.editor.confirmSignOutEverywhere",
+      "Sign out every browser signed in to the panel, this one too?"));
 }
 
 /* The panel's current content. Refreshed on a timer so a clock ticks and a
