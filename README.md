@@ -1,8 +1,9 @@
 # HomeCanvas
 
-**Turn a Raspberry Pi and a touchscreen into a wall display for your home:**
-a dashboard you arrange from your phone, a speaker for Spotify and, if you
-use [Immich](https://immich.app), a photo frame for your own library.
+**Turn a Raspberry Pi and a touchscreen into a wall or desktop display for
+your home:** a dashboard you arrange from your phone, a speaker for Spotify
+and, if you use [Immich](https://immich.app), a photo frame for your own
+library.
 
 Website: [gethomecanvas.com](https://gethomecanvas.com)
 
@@ -331,9 +332,9 @@ lacks shows in British English. Corrections from native speakers are welcome
 in [Discussions](https://github.com/vwillcox/HomeCanvas/discussions). Voice
 commands stay in British English for now.
 
-**Built for a wall** — panels drift slowly against burn-in; the screen turns
-itself off when idle and wakes on touch (or by voice, through Alexa); starts on
-boot and restarts if it crashes; caches aggressively on disk.
+**Built for a wall or desk** — panels drift slowly against burn-in; the
+screen turns itself off when idle and wakes on touch (or by voice, through
+Alexa); starts on boot and restarts if it crashes; caches aggressively on disk.
 
 ---
 

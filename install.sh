@@ -350,7 +350,7 @@ check_system() {
 
 echo
 echo "${B}Welcome to HomeCanvas${N}"
-echo "${DIM}A dashboard for your wall, and a photo frame if you use Immich.${N}"
+echo "${DIM}A dashboard for your wall or desk, and a photo frame if you use Immich.${N}"
 echo
 say "This machine:  ${B}$OS_NAME${N}, $(uname -m), desktop: $DESKTOP"
 say "HomeCanvas:    $APP_DIR"

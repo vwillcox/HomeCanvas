@@ -115,7 +115,7 @@ class Setup:
         missing = [ANSI.sub("", l).split("✗", 1)[1].strip()
                    for l in check.splitlines() if "✗" in l]
         lines = [
-            ("A dashboard for your wall, and a photo frame if you use Immich — set up "
+            ("A dashboard for your wall or desk, and a photo frame if you use Immich — set up "
              "from here, in one go. It asks everything first, shows you the list, and "
              "only then changes anything.", 0),
             ("", 0),
