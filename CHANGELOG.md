@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+Immich is optional, and the installer and the docs now say so.
+
+- **The installer leads with the dashboard.** Its welcome and its photos
+  step say plainly that Immich is an option: leave the address empty and
+  everything else works, with a server connectable later in Settings →
+  Photos. The classic installer (`--classic`) says the same.
+- **No photo widgets without photos.** With no Immich server, the starting
+  sets leave out the widgets that need one: the photo in *A good start*,
+  birthdays and *On this day* in *The family's board*, the library and the
+  photo in *Music, TV and video*. The widget list still has them to tick,
+  marked *needs Immich*; the review counts what will be laid out and says
+  how many will wait for Immich. Go back and give a server, and the set's
+  photo widgets come back.
+- **The README, INSTALL.md and TECHNICAL.md** put the dashboard first and
+  Immich as the option it has been since 2.0, and the README links to
+  [gethomecanvas.com](https://gethomecanvas.com).
+
 ## 2.1.0
 
 PC control and phone sharing become add-ons, a panel can take notes of a

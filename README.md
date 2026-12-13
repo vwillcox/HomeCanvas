@@ -1,12 +1,14 @@
 # HomeCanvas
 
 **Turn a Raspberry Pi and a touchscreen into a wall display for your home:**
-a photo frame for your own [Immich](https://immich.app) library, a dashboard
-you arrange from your phone, and a speaker for Spotify.
+a dashboard you arrange from your phone, a speaker for Spotify and, if you
+use [Immich](https://immich.app), a photo frame for your own library.
 
-| Photo frame | Dashboard |
+Website: [gethomecanvas.com](https://gethomecanvas.com)
+
+| Dashboard | Photo frame |
 |---|---|
-| ![The slideshow, with the weather and what's playing in the corners](docs/screenshots/slideshow.jpg) | ![The dashboard: clock, weather, TV remote, now playing and the news](docs/screenshots/dashboard.jpg) |
+| ![The dashboard: clock, weather, TV remote, now playing and the news](docs/screenshots/dashboard.jpg) | ![The slideshow, with the weather and what's playing in the corners](docs/screenshots/slideshow.jpg) |
 
 Install on the Pi with one command. It walks you through the rest:
 
@@ -14,19 +16,21 @@ Install on the Pi with one command. It walks you through the rest:
 curl -fsSL https://raw.githubusercontent.com/vwillcox/HomeCanvas/main/install.sh | bash
 ```
 
-Private by design: your photos stay on your own server, with no account and
-no cloud of ours. ([What it does talk to](#privacy).) An open-source,
-self-hosted alternative to DAKboard, Skylight and other smart photo frames.
+Private by design: no account and no cloud of ours, and your photos, if you
+show them, stay on your own Immich server. ([What it does talk to](#privacy).)
+An open-source, self-hosted alternative to DAKboard, Skylight and other smart
+photo frames.
 
 ---
 
-It boots straight into a fullscreen kiosk — no desktop, no mouse, no keyboard.
-Browse your albums, pinch to zoom photos, play videos, run a slideshow, and see
-the local weather. It doubles as a speaker (Bluetooth or Spotify Connect), takes
-photos and notes shared from a phone, and switches to a dashboard of nearly
-forty widgets — clock, weather, calendar, news, trains, bins, chores, your
-network and your servers — that you arrange from a browser. It comes in
-[fourteen languages](#features), from Welsh and Irish to Polish and Swedish.
+It boots straight into a fullscreen kiosk (no desktop, no mouse, no keyboard)
+and opens on a dashboard of nearly forty widgets that you arrange from a
+browser: clock, weather, calendar, news, trains, bins, chores, your network
+and your servers. It doubles as a speaker (Bluetooth or Spotify Connect) and
+takes photos and notes shared from a phone. Connect an Immich server and it
+browses your albums too: pinch to zoom photos, play videos, run a slideshow.
+It comes in [fourteen languages](#features), from Welsh and Irish to Polish
+and Swedish.
 
 Built with Flutter as a native Linux app, so it stays smooth on a Pi.
 
@@ -42,7 +46,56 @@ Built with Flutter as a native Linux app, so it stays smooth on a Pi.
 
 ## Screenshots
 
+### The dashboard
+
+![The dashboard: clock, weather, TV remote, now playing and the news](docs/screenshots/dashboard.jpg)
+
+A 12×8 grid of widgets in pages that turn themselves — or hold, with the pause
+beside the page dots. Play and pause are in the top bar on every page whenever
+something is playing. Pages can have hours of their own: a morning page from
+six till nine, a night page after ten.
+
+![The weather tile brought close: it fills the screen over the blurred dashboard](docs/screenshots/dashboard-closer.jpg)
+
+Hold any tile to bring it close. It lifts out of the grid and fills the
+screen, larger and with room for more — a dozen headlines rather than five —
+so it reads from across the room. Without getting up: *"hey canvas, bring
+the news closer"*. Back, or a tap on the dashboard around it, puts it back in
+its place; left alone, it goes back by itself.
+
+| All pages | All pages, LCARS |
+|---|---|
+| ![Every page of the dashboard at once, each a picture of how it last looked, with its name underneath](docs/screenshots/dashboard-all-pages.jpg) | ![The same on the LCARS console: each page in a panel of its own colour, its name and number on the bar](docs/screenshots/dashboard-all-pages-lcars.jpg) |
+
+Pinch the dashboard, or touch Dashboard in the top bar — already lit, since
+you're on it — and it steps back to show every page at once: the page you were
+on shrinks into its place among the others, each a picture of how it looked
+when it last came round, named — or, for a page you never named, called after
+what's on it. Touch one and it grows back out to fill the screen. From the
+sofa: *"hey canvas, show me all the pages"*.
+
+| Home lab | Network |
+|---|---|
+| ![Servers, services, notes, sun and moon, certificates, updates and a memory](docs/screenshots/dashboard-homelab.jpg) | ![UniFi network health, clients, devices, throughput and speed tests](docs/screenshots/dashboard-network.jpg) |
+| This Pi and the NAS with disk health from SMART, services, certificates, updates, notes and a memory from this day. | UniFi health, who's on the network, the router and switches, and two speed tests: to the internet, and across your own wiring. |
+
+| Around the house | Calendar and photos |
+|---|---|
+| ![Grid carbon, on this day in history, train departures and chores](docs/screenshots/dashboard-around-the-house.jpg) | ![A month calendar beside a photo](docs/screenshots/dashboard-calendar.jpg) |
+| How clean the electricity is, the next trains, a chores chart with stars, and something from history. | Your calendars and a photo from Immich. |
+
+| The full forecast | Switching TV inputs |
+|---|---|
+| ![The full forecast](docs/screenshots/forecast.jpg) | ![The TV inputs](docs/screenshots/tv-inputs.jpg) |
+| Tap the weather: now, the next 24 hours as a curve, and the week on one scale. | The TV remote's Input button: every input, and what is plugged into each. |
+
+![The Omarchy hotkeys cheat sheet](docs/screenshots/dashboard-omarchy.jpg)
+
+A page of its own for the Omarchy keyboard shortcuts.
+
 ### Photos
+
+With an Immich server connected:
 
 | The albums | An album |
 |---|---|
@@ -106,53 +159,6 @@ is kept, so *"let's cook the traybake"* finds it again next week — or touch
 tonight's dinner on the Meal plan tile. It reads the recipe the page
 publishes for search engines, which nearly every recipe site and blog does;
 a page without one opens as a link.
-
-### The dashboard
-
-![The dashboard: clock, weather, TV remote, now playing and the news](docs/screenshots/dashboard.jpg)
-
-A 12×8 grid of widgets in pages that turn themselves — or hold, with the pause
-beside the page dots. Play and pause are in the top bar on every page whenever
-something is playing. Pages can have hours of their own: a morning page from
-six till nine, a night page after ten.
-
-![The weather tile brought close: it fills the screen over the blurred dashboard](docs/screenshots/dashboard-closer.jpg)
-
-Hold any tile to bring it close. It lifts out of the grid and fills the
-screen, larger and with room for more — a dozen headlines rather than five —
-so it reads from across the room. Without getting up: *"hey canvas, bring
-the news closer"*. Back, or a tap on the dashboard around it, puts it back in
-its place; left alone, it goes back by itself.
-
-| All pages | All pages, LCARS |
-|---|---|
-| ![Every page of the dashboard at once, each a picture of how it last looked, with its name underneath](docs/screenshots/dashboard-all-pages.jpg) | ![The same on the LCARS console: each page in a panel of its own colour, its name and number on the bar](docs/screenshots/dashboard-all-pages-lcars.jpg) |
-
-Pinch the dashboard, or touch Dashboard in the top bar — already lit, since
-you're on it — and it steps back to show every page at once: the page you were
-on shrinks into its place among the others, each a picture of how it looked
-when it last came round, named — or, for a page you never named, called after
-what's on it. Touch one and it grows back out to fill the screen. From the
-sofa: *"hey canvas, show me all the pages"*.
-
-| Home lab | Network |
-|---|---|
-| ![Servers, services, notes, sun and moon, certificates, updates and a memory](docs/screenshots/dashboard-homelab.jpg) | ![UniFi network health, clients, devices, throughput and speed tests](docs/screenshots/dashboard-network.jpg) |
-| This Pi and the NAS with disk health from SMART, services, certificates, updates, notes and a memory from this day. | UniFi health, who's on the network, the router and switches, and two speed tests: to the internet, and across your own wiring. |
-
-| Around the house | Calendar and photos |
-|---|---|
-| ![Grid carbon, on this day in history, train departures and chores](docs/screenshots/dashboard-around-the-house.jpg) | ![A month calendar beside a photo](docs/screenshots/dashboard-calendar.jpg) |
-| How clean the electricity is, the next trains, a chores chart with stars, and something from history. | Your calendars and a photo from Immich. |
-
-| The full forecast | Switching TV inputs |
-|---|---|
-| ![The full forecast](docs/screenshots/forecast.jpg) | ![The TV inputs](docs/screenshots/tv-inputs.jpg) |
-| Tap the weather: now, the next 24 hours as a curve, and the week on one scale. | The TV remote's Input button: every input, and what is plugged into each. |
-
-![The Omarchy hotkeys cheat sheet](docs/screenshots/dashboard-omarchy.jpg)
-
-A page of its own for the Omarchy keyboard shortcuts.
 
 ### Themes
 
@@ -224,8 +230,30 @@ and a close button the kiosk draws itself.
 
 ## Features
 
-**Photos & video** — every Immich album, sortable and with empty ones hidden;
-a full-screen viewer with pinch-zoom, double-tap zoom and swipe; video via
+**The dashboard** — widgets in groups, arranged from a browser. They are
+**add-ons**: the editor's Add-ons page lists the
+[catalogue](https://github.com/vwillcox/HomeCanvas-Widgets) with a picture
+of each, and Download adds one to the panel. Anyone can
+[send one in](https://github.com/vwillcox/HomeCanvas-Widgets/blob/main/CONTRIBUTING.md).
+What the catalogue starts with:
+
+| Group | Widgets |
+|---|---|
+| Time & day | Clock, Calendar, Timers, Sun & moon, Countdowns (with bank holidays) |
+| Weather & air | Weather with a full forecast, Air & pollen, Rain soon |
+| Photos, music & TV | Now playing, TV remote, Photo, On this day, Immich library, Birthdays |
+| Around the house | Bin day, Notes, Shopping list, Parcels (Royal Mail, DPD, Evri and more, shared from your phone; the delivery slot read from the email it came in, a heads-up as the slot opens, and the week ahead at a glance; on a page of its own, each carrier's tracking page right there in the tile), Grid carbon, Lights (Govee), Home Assistant, Meal plan, Chores & rewards |
+| Getting out | Train departures |
+| News & reference | News feeds (a tab per topic, a town's own news, a story told once, adverts filtered out), Mastodon, Bluesky, On this day in history, Omarchy hotkeys |
+| Network | UniFi health, Who's home, UniFi devices, Network clients, WAN throughput, ISP speed test, Speed test, LAN speed test |
+| Home lab | Servers (with SMART disk health), Services, Certificates, Updates |
+
+Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and LCARS, dressing the whole kiosk — plus a JSON template for your own, twenty-one fonts, per-widget sizing,
+pages and widgets that show only at certain hours, and an optional background
+of your own photos behind the tiles.
+
+**Photos & video**, if you use Immich — every album, sortable and with empty
+ones hidden; a full-screen viewer with pinch-zoom, double-tap zoom and swipe; video via
 libmpv with speed, scrub, zoom and volume; portrait and landscape uncropped.
 
 **Find photos** — ask for any photo in words, by touch or out loud: *"hey
@@ -250,28 +278,6 @@ blurred backdrop behind letterboxed shots, and several albums played as one.
 Spotify on it directly as a Connect device named "Kiosk". With Premium the panel
 controls the account: seek, like, add to a playlist, pick the device, see the
 queue.
-
-**The dashboard** — widgets in groups, arranged from a browser. They are
-**add-ons**: the editor's Add-ons page lists the
-[catalogue](https://github.com/vwillcox/HomeCanvas-Widgets) with a picture
-of each, and Download adds one to the panel. Anyone can
-[send one in](https://github.com/vwillcox/HomeCanvas-Widgets/blob/main/CONTRIBUTING.md).
-What the catalogue starts with:
-
-| Group | Widgets |
-|---|---|
-| Time & day | Clock, Calendar, Timers, Sun & moon, Countdowns (with bank holidays) |
-| Weather & air | Weather with a full forecast, Air & pollen, Rain soon |
-| Photos, music & TV | Now playing, TV remote, Photo, On this day, Immich library, Birthdays |
-| Around the house | Bin day, Notes, Shopping list, Parcels (Royal Mail, DPD, Evri and more, shared from your phone; the delivery slot read from the email it came in, a heads-up as the slot opens, and the week ahead at a glance; on a page of its own, each carrier's tracking page right there in the tile), Grid carbon, Lights (Govee), Home Assistant, Meal plan, Chores & rewards |
-| Getting out | Train departures |
-| News & reference | News feeds (a tab per topic, a town's own news, a story told once, adverts filtered out), Mastodon, Bluesky, On this day in history, Omarchy hotkeys |
-| Network | UniFi health, Who's home, UniFi devices, Network clients, WAN throughput, ISP speed test, Speed test, LAN speed test |
-| Home lab | Servers (with SMART disk health), Services, Certificates, Updates |
-
-Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and LCARS, dressing the whole kiosk — plus a JSON template for your own, twenty-one fonts, per-widget sizing,
-pages and widgets that show only at certain hours, and an optional background
-of your own photos behind the tiles.
 
 **Phone sharing** (an add-on) — a companion Android app (in this repo) shares
 photos, GIFs, videos, links and notes to the kiosk from any app's share sheet,
@@ -345,10 +351,10 @@ set-ups:
 - **DAKboard** and **Skylight** are polished commercial wall displays, with a
   subscription and your data in their cloud.
 
-HomeCanvas is for a touchscreen you walk up to and use. It's a native app,
-so you browse albums, zoom photos and play video by hand. It adds a
-dashboard of nearly forty widgets you arrange from your phone, and plays
-music. It needs a Pi 4 or 5 (or another 64-bit Linux machine), and it's
+HomeCanvas is for a touchscreen you walk up to and use: a dashboard of
+nearly forty widgets you arrange from your phone, music, and — with Immich —
+albums you browse, photos you zoom and video you play by hand. It's a native
+app. It needs a Pi 4 or 5 (or another 64-bit Linux machine), and it's
 all self-hosted.
 
 ---
@@ -356,16 +362,17 @@ all self-hosted.
 ## Getting started
 
 You need a **Raspberry Pi 5** (or 4) with a touch display, running **Raspberry
-Pi OS** (trixie), and an **Immich server**. On the Pi, open a terminal and run:
+Pi OS** (trixie). An **Immich server** is optional: connect one for your
+photos, now or later. On the Pi, open a terminal and run:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vwillcox/HomeCanvas/main/install.sh | bash
 ```
 
 The [installer](#installed-from-the-terminal) opens full screen in the
-terminal and asks everything first: your Immich, the widgets you want, a
-theme, voice control and its wake word, and the extras they need. Then it
-shows you the list and does it all: it installs what's needed, builds
+terminal and asks everything first: your Immich server if you have one, the
+widgets you want, a theme, voice control and its wake word, and the extras
+they need. Then it shows you the list and does it all: it installs what's needed, builds
 HomeCanvas, names it on your network, starts it on boot, and teaches it your
 wake word. Run the same command again later to update or change things. It also works on Debian, Ubuntu, Fedora, Arch and openSUSE, on 64-bit
 ARM or Intel/AMD.
@@ -377,9 +384,9 @@ extras: Spotify, the weather, Home Assistant, sharing from your phone.
 
 ## Privacy
 
-HomeCanvas talks to your own Immich server, and to a public service only when
-you add a widget that needs one — Open-Meteo for the weather, National Grid ESO
-for grid carbon, Realtime Trains for departures — sending no more than that
+HomeCanvas talks to your own Immich server if you connect one, and to a
+public service only when you add a widget that needs one — Open-Meteo for the
+weather, National Grid ESO for grid carbon, Realtime Trains for departures — sending no more than that
 widget needs: a place, a postcode district, a station. While music plays, the
 song's artist, title, album and length go to LRCLIB for its words (turn
 Lyrics off and they don't), and for music over Bluetooth, which carries no
