@@ -133,14 +133,15 @@ Map<String, String> sourceStrings() {
     }
   }
 
-  // The web pages: data-t="key">British< and t("key", "British").
+  // The web pages, and the script they share for signing in:
+  // data-t="key">British< and t("key", "British").
   final marked = RegExp(r'<\w[^<>]*\sdata-t="([\w.\-]+)"[^<>]*>([^<]*)<');
   // In either quote: t("key", "British") or t('key', 'British').
   final scripted = RegExp(
     r'''\bt\(\s*(["'])([\w.\-]+)\1\s*,\s*(["'])((?:(?!\3)[^\\]|\\.)*)\3''',
   );
   for (final f in Directory('assets/dashboard').listSync().whereType<File>()) {
-    if (!f.path.endsWith('.html')) continue;
+    if (!f.path.endsWith('.html') && !f.path.endsWith('.js')) continue;
     final html = f.readAsStringSync();
     for (final m in marked.allMatches(html)) {
       add(m[1]!, m[2]!.replaceAll(RegExp(r'\s+'), ' ').trim(), f.path);

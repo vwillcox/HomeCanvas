@@ -18,7 +18,7 @@ void main() {
           ))
         m[1]!,
     };
-    expect(served, contains('/api/strings'));
+    expect(served, containsAll(['/api/strings', '/api/session']));
     for (final path in served) {
       expect(HueRelay.handles(path), isFalse, reason: path);
     }
@@ -50,6 +50,9 @@ void main() {
       '/api/floatplane',
       '/nebula',
       '/api/nebula',
+      '/api/session',
+      '/api/session/code',
+      '/api/sessions',
       '/fonts/Inter.ttf',
     ]) {
       expect(HueRelay.handles(own), isFalse, reason: own);

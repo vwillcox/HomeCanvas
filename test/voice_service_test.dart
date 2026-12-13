@@ -11,6 +11,7 @@ void main() {
   late int opened;
   late int stopped;
   late bool on;
+  late bool meeting;
   late int wakes;
   late List<String> acted;
   late VoiceService voice;
@@ -33,6 +34,7 @@ void main() {
     opened = 0;
     stopped = 0;
     on = false;
+    meeting = false;
     wakes = 0;
     acted = [];
     words = WakeWord();
@@ -40,6 +42,7 @@ void main() {
     sent = [];
     voice = VoiceService(
       enabled: () => on,
+      paused: () => meeting,
       wake: () => words,
       act: (heard) {
         acted.add(heard);
@@ -68,6 +71,51 @@ void main() {
       expect(voice.status, VoiceStatus.listening);
     },
   );
+
+  testWidgets('it rests while a meeting is noted, and listens again after', (
+    tester,
+  ) async {
+    on = true;
+    voice.sync();
+    await tester.pump();
+    lines.add('{"event": "ready"}');
+    await tester.pump();
+    expect(voice.status, VoiceStatus.listening);
+
+    meeting = true;
+    voice.sync();
+    await tester.pump();
+    expect(stopped, 1, reason: 'the microphone is the meeting\'s');
+    expect(voice.status, VoiceStatus.paused);
+
+    // Switched off and on during the meeting, it still rests.
+    on = false;
+    voice.sync();
+    await tester.pump();
+    expect(voice.status, VoiceStatus.off);
+    on = true;
+    voice.sync();
+    await tester.pump();
+    expect(voice.status, VoiceStatus.paused);
+    expect(opened, 1);
+
+    meeting = false;
+    voice.sync();
+    await tester.pump();
+    expect(opened, 2);
+    expect(voice.status, VoiceStatus.starting);
+  });
+
+  testWidgets('a meeting with voice control off leaves it off', (tester) async {
+    meeting = true;
+    voice.sync();
+    await tester.pump();
+    expect(voice.status, VoiceStatus.off);
+    meeting = false;
+    voice.sync();
+    await tester.pump();
+    expect(opened, 0);
+  });
 
   testWidgets('switching it off stops the listener', (tester) async {
     on = true;

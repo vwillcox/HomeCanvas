@@ -207,8 +207,8 @@ class DashboardSettings {
 
   /// Whether widgets may be uploaded as Dart and built into the app. Off
   /// unless switched on in Settings on the panel: what is uploaded is run,
-  /// as the panel's own user, and the editor has no password. The panel's
-  /// own, never the editor's to change.
+  /// as the panel's own user, by anyone with a browser signed in to the
+  /// editor. The panel's own, never the editor's to change.
   bool codeWidgets;
 
   /// Where the Add-ons page's catalogue is read from, as `owner/name` on

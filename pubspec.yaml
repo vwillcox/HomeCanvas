@@ -2,7 +2,7 @@ name: home_canvas
 description: "Touchscreen Immich photo/video browser for a Raspberry Pi DSI display."
 # Licensed under the MIT License — see LICENSE.
 publish_to: 'none'
-version: 2.0.0+11
+version: 2.1.0+13
 
 environment:
   sdk: ^3.12.2
@@ -51,6 +51,11 @@ dependencies:
   # X25519, HKDF and ChaCha20-Poly1305 for end-to-end encrypted shares
   cryptography: ^2.7.0
 
+  # The sealed channel to paired computers and phones: shared with the
+  # computer's helper, so it is pure Dart and lives in its own package.
+  homecanvas_link:
+    path: packages/homecanvas_link
+
   # Languages: Flutter's own translations for its built-in widgets, and
   # intl's plural rules for ours (Polish, Welsh and Irish have more than
   # "one" and "other").
@@ -62,6 +67,10 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+  # The computer's helper, tested here against the panel's own channel.
+  homecanvas_links:
+    path: companion_pc
 
 flutter:
   uses-material-design: true
@@ -76,10 +85,12 @@ flutter:
     - assets/dashboard/widgets.html
     - assets/dashboard/addons.html
     - assets/dashboard/sign_in.html
+    - assets/dashboard/signed_out.html
     # The custom widget the editor hands out to be changed and uploaded.
     - assets/dashboard/example-widget.json
     - assets/dashboard/example_widget.dart
     - assets/dashboard/i18n.js
+    - assets/dashboard/session.js
     # Language packs: one ARB file each, keyed by string id.
     - assets/l10n/
     # Also listed as assets so the browser editor can be served the same

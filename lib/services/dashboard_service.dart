@@ -26,8 +26,10 @@ import 'video_site.dart';
 import 'addons.dart';
 import 'code_widgets.dart';
 import 'custom_widgets.dart';
+import 'editor_sign_in.dart';
 import 'homey_service.dart';
 import 'local_network.dart';
+import 'panel_link.dart';
 
 /// Hosts the dashboard's web editor and the small API behind it.
 ///
@@ -103,6 +105,14 @@ class DashboardService extends ChangeNotifier {
   /// preview the photo background with. Null in tests.
   Future<List<int>?> Function()? backgroundImage;
 
+  /// Add-ons' own pages, under `/addon/<id>/`: answers one and says true,
+  /// or false when no add-on has that page. Null in tests.
+  Future<bool> Function(HttpRequest request)? addonPages;
+
+  /// Who may use the editor: browsers signed in with a code from the
+  /// panel's screen.
+  late final EditorSignIn signIn = EditorSignIn(_config);
+
   DashboardSettings get settings => _config.config.dashboard;
 
   /// Where to point a browser. The host's own address is resolved once so the
@@ -124,6 +134,13 @@ class DashboardService extends ChangeNotifier {
   /// names (some Android versions). Null when [editorAddress] already is it.
   String? get editorIpAddress =>
       _ip == null || _ip == _host ? null : 'http://$_ip$_portSuffix';
+
+  /// The editor by IP address, for a link sent to a phone or computer —
+  /// which may not resolve .local names. Null while the editor is switched
+  /// off, or the address is not known yet.
+  String? get webAddress => !settings.enabled || _ip == null
+      ? null
+      : 'http://$_ip$_portSuffix';
 
   /// Reads the themes folder again, once a theme add-on has come or gone.
   /// A panel whose theme has just been taken off goes back to Glass, rather
@@ -345,6 +362,11 @@ class DashboardService extends ChangeNotifier {
     return tr('settings.thisDevice', 'this device');
   }
 
+  /// One request, as the editor's ports handle it; public for tests with a
+  /// server of their own.
+  @visibleForTesting
+  Future<void> handle(HttpRequest request) => _handle(request);
+
   Future<void> _handle(HttpRequest request) async {
     final path = request.uri.path;
     try {
@@ -358,14 +380,27 @@ class DashboardService extends ChangeNotifier {
         await request.response.close();
         return;
       }
-      // Everything here sets up the panel, with nothing to sign in with, so
-      // only the home network is answered — whatever a router has been told
-      // to pass on. Alexa's Hue requests are dealt with before they get here.
+      // Everything here sets up the panel, so only the home network is
+      // answered — whatever a router has been told to pass on. Alexa's Hue
+      // requests are dealt with before they get here.
       if (!_requireLocal(request)) return;
       // Nothing here says a page from elsewhere may read the answer, so a
       // browser will not let one: the editor's pages are served from here,
       // and ask as themselves. Widgets' settings have passwords in them.
       request.response.headers.set('Cache-Control', 'no-store');
+
+      // And nothing at all — no answer, no change — without signing in:
+      // the checks above stop a web page, but not curl. The pages
+      // themselves are open, as are their words and fonts; what they ask
+      // the panel for is not.
+      if (path == '/api/session' || path == '/api/session/code') {
+        return await _sessionApi(request, path);
+      }
+      if (!_open(path) &&
+          !signIn.signedIn(request) &&
+          !_pairedDeviceReading(request, path)) {
+        return await _signInFirst(request, path);
+      }
 
       if (path == '/' || path == '/index.html') {
         return await _serveEditor(request);
@@ -452,6 +487,19 @@ class DashboardService extends ChangeNotifier {
         }
         await _config.setLanguage(code);
         return await _json(request, {'language': code});
+      }
+      // How many browsers are signed in; DELETE signs every one out.
+      if (path == '/api/sessions') {
+        if (request.method == 'DELETE') {
+          if (!_fromThisSite(request)) {
+            return await _status(request, HttpStatus.forbidden);
+          }
+          await signIn.signOutEverywhere();
+          request.response.cookies.add(EditorSignIn.cookie(''));
+        } else if (request.method != 'GET') {
+          return await _status(request, HttpStatus.methodNotAllowed);
+        }
+        return await _json(request, {'sessions': signIn.count});
       }
       // Which panels are folded: saved as they are clicked, like the
       // backlight, and never part of the layout's Save.
@@ -575,11 +623,18 @@ class DashboardService extends ChangeNotifier {
       // The notes board: a page for posting from any phone in the house,
       // and its API. Local network only, like the senders page — a note
       // goes straight onto the wall.
-      // The web pages' shared translation code.
+      // The web pages' shared translation code, and their signing in.
       if (path == '/i18n.js' && request.method == 'GET') {
         return await _serveAsset(
           request,
           'assets/dashboard/i18n.js',
+          ContentType('text', 'javascript', charset: 'utf-8'),
+        );
+      }
+      if (path == '/session.js' && request.method == 'GET') {
+        return await _serveAsset(
+          request,
+          'assets/dashboard/session.js',
           ContentType('text', 'javascript', charset: 'utf-8'),
         );
       }
@@ -670,18 +725,22 @@ class DashboardService extends ChangeNotifier {
       }
       if (path == '/api/senders') {
         if (!_requireLocal(request)) return;
-        // Every method, reads included: the answer is the senders' tokens,
-        // and the server answers every origin for the editor's sake — any
-        // web page open on a phone in the house could otherwise read them.
+        // Every method, reads included: the answer names the senders, and
+        // the server answers every origin for the editor's sake — any web
+        // page open on a phone in the house could otherwise read them.
         if (!_fromThisSite(request)) {
           return await _status(request, HttpStatus.forbidden);
         }
         switch (request.method) {
           case 'GET':
+            // A token is sent whole once, as it is made — see _addSender —
+            // and is on the panel's own Settings screen after that. Being
+            // signed in here is not to hand over a paired computer's,
+            // which drives the deck, and through it the lights.
             return await _json(request, {
               'senders': [
                 for (final t in _config.config.shareInbox.senderTokens)
-                  {'name': t.name, 'token': t.token},
+                  {'name': t.name, 'token': maskToken(t.token)},
               ],
               'port': _config.config.shareInbox.listenPort,
             });
@@ -694,6 +753,13 @@ class DashboardService extends ChangeNotifier {
 
       if (path.startsWith('/fonts/') && request.method == 'GET') {
         return await _serveFont(request, path.substring('/fonts/'.length));
+      }
+
+      // An add-on's own pages: reading only, on the same terms as the rest,
+      // or a paired device's token — see [_pairedDeviceReading].
+      if (path.startsWith('/addon/') &&
+          (await addonPages?.call(request) ?? false)) {
+        return;
       }
 
       await _status(request, HttpStatus.notFound);
@@ -751,6 +817,132 @@ class DashboardService extends ChangeNotifier {
       ..write(_assets[asset]);
     await request.response.close();
   }
+
+  /// What anyone on the home network may have without signing in: the
+  /// editor's pages, which are the same for everyone and show nothing of
+  /// the panel until they have asked it, and what they are drawn with.
+  bool _open(String path) =>
+      _openPaths.contains(path) ||
+      path.startsWith('/fonts/') ||
+      _videoSiteAt(path, api: false) != null;
+
+  static const _openPaths = {
+    '/',
+    '/index.html',
+    '/i18n.js',
+    '/session.js',
+    // The words, so that the way in is in the panel's language too.
+    '/api/strings',
+    '/notes',
+    '/notes/',
+    '/list',
+    '/list/',
+    '/addons',
+    '/addons/',
+    '/widgets',
+    '/widgets/',
+    '/senders',
+    '/senders/',
+  };
+
+  /// An add-on's page read with a paired device's token, sent as a bearer
+  /// token: for a computer's script that has no browser to sign in with.
+  /// Reading only, and only add-ons' pages — never the editor's API.
+  bool _pairedDeviceReading(HttpRequest request, String path) =>
+      path.startsWith('/addon/') &&
+      (request.method == 'GET' || request.method == 'HEAD') &&
+      PanelLink.senderFor(request, _config.config.shareInbox.senderTokens) !=
+          null;
+
+  /// Turns away [request] for want of signing in. An add-on's page asked
+  /// for by a browser gets a page that signs it in and comes back; the
+  /// editor's own pages ask for themselves when the answer is 401.
+  Future<void> _signInFirst(HttpRequest request, String path) async {
+    request.response.statusCode = HttpStatus.unauthorized;
+    final browsing =
+        request.method == 'GET' &&
+        path.startsWith('/addon/') &&
+        (request.headers.value(HttpHeaders.acceptHeader) ?? '').contains(
+          'text/html',
+        );
+    if (browsing) {
+      return _serveAsset(
+        request,
+        'assets/dashboard/signed_out.html',
+        ContentType.html,
+      );
+    }
+    request.response
+      ..headers.contentType = ContentType.text
+      ..write('Sign in first: open the editor and ask the panel for a code.');
+    await request.response.close();
+  }
+
+  /// Signing in. GET says whether this browser is signed in; POST to
+  /// /api/session/code puts a code up on the panel, and POST {"code":
+  /// "123456"} here signs the browser in with it; DELETE signs it out.
+  Future<void> _sessionApi(HttpRequest request, String path) async {
+    if (request.method != 'GET' && !_fromThisSite(request)) {
+      return _status(request, HttpStatus.forbidden);
+    }
+    if (path == '/api/session/code') {
+      if (request.method != 'POST') {
+        return _status(request, HttpStatus.methodNotAllowed);
+      }
+      final wait = signIn.askForCode();
+      if (wait != null) {
+        final seconds = wait.inSeconds + 1;
+        request.response
+          ..statusCode = HttpStatus.tooManyRequests
+          ..headers.set(HttpHeaders.retryAfterHeader, '$seconds');
+        return _json(request, {'wait': seconds});
+      }
+      return _json(request, {'seconds': EditorSignIn.codeLife.inSeconds});
+    }
+    final token = EditorSignIn.tokenIn(request);
+    switch (request.method) {
+      case 'GET':
+        return _json(request, {'signedIn': signIn.sessionFor(token) != null});
+      case 'POST':
+        final Object? body;
+        try {
+          body = jsonDecode(await _body(request));
+        } on FormatException {
+          return _status(request, HttpStatus.badRequest);
+        }
+        final code = body is Map ? body['code'] : null;
+        if (code is! String || code.length > 20) {
+          return _status(request, HttpStatus.badRequest);
+        }
+        final tried = await signIn.tryCode(
+          code,
+          name: request.headers.value(HttpHeaders.userAgentHeader) ?? '',
+        );
+        final made = tried.token;
+        if (made == null) {
+          // Wrong; or gone — run out, used up or never asked for — and
+          // another is to be asked for.
+          request.response.statusCode = tried.triesLeft > 0
+              ? HttpStatus.unauthorized
+              : HttpStatus.gone;
+          return _json(request, {'triesLeft': tried.triesLeft});
+        }
+        request.response.cookies.add(EditorSignIn.cookie(made));
+        return _json(request, {'signedIn': true});
+      case 'DELETE':
+        await signIn.signOut(token);
+        request.response.cookies.add(EditorSignIn.cookie(''));
+        return _json(request, {'signedIn': false});
+    }
+    return _status(request, HttpStatus.methodNotAllowed);
+  }
+
+  /// A sender's [token] as the senders page lists it: its last four
+  /// characters, enough to tell which device has which.
+  @visibleForTesting
+  static String maskToken(String token) => token.length < 12
+      ? '•' * 8
+      : '${'•' * 8}${token.substring(token.length - 4)}';
 
   /// Whether the request came from this machine or the local network.
   ///
@@ -957,7 +1149,7 @@ class DashboardService extends ChangeNotifier {
 
   /// Whether a request's Origin, if it sent one, is this server. No Origin
   /// means it did not come from a web page at all — curl, or a same-origin
-  /// GET — and is let through.
+  /// GET — and is let through: what stops curl is signing in.
   @visibleForTesting
   static bool sameOrigin(String? origin, String? host) {
     if (origin == null || origin.isEmpty) return true;
@@ -1613,6 +1805,7 @@ class DashboardService extends ChangeNotifier {
   @override
   void dispose() {
     unawaited(_stop());
+    signIn.dispose();
     super.dispose();
   }
 }

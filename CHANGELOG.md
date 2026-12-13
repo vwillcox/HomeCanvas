@@ -1,10 +1,63 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
 
+PC control and phone sharing become add-ons, a panel can take notes of a
+meeting, and the dashboard editor asks a browser to sign in.
+
+- **PC control, an add-on**: a tile showing each computer as on or off, to
+  switch off, put to sleep or wake it, with its own section in Settings for
+  the name, how "off" goes and the wake address. It needs nothing from the
+  phone app. "Turn the PC off" and "Send to…" a computer are part of it now;
+  a panel with a computer already paired gets it with the update.
+- **Phone sharing, an add-on**: taking in what the phone app shares, reading
+  notes aloud, and "Send to…" a phone. Pop-ups, the chime and Do Not Disturb
+  stay with the panel, so Mastodon and Bluesky notifications need nothing.
+  A panel with anything paired gets it with the update.
+- **Meetings recorded and written down on the panel**, for the new Note
+  taker add-on: the voice control's speech engine hears the meeting through
+  the panel's microphone, writes down each thing said as it is said, and
+  tells the voices apart when it stops. The sound is never kept, and an AI
+  server of your own (LocalAI, Ollama, LM Studio) writes the notes. Voice
+  control rests while it records; StreamerDeck 1.1.0 has a key to start and
+  stop it. Run `install.sh --voice` again for the two small models it adds.
+- **The editor's pages need signing in.** Being on the home network was
+  enough to read the paired devices' tokens, change the dashboard or read a
+  meeting's notes — from curl, if not from a web page. Now a browser signs in
+  once with a code the panel shows on its own screen, and stays signed in
+  for a year; the editor's sidebar signs it out, or every browser. The
+  senders page shows a token whole only as it is made (Settings on the panel
+  has them all). Each phone using the notes or the shopping list page signs
+  in once too. A widget uploaded as JSON can no longer put markup into the
+  editor through its name or glyph.
+- **Add-ons can do more than bring widgets.** One can add things to switch by
+  voice, run in the background, bring a section of Settings and talk to the
+  paired devices: PC control, Phone sharing and the Note taker are built
+  that way.
+- **Add-ons can have web pages** on the panel's address, for reading from a
+  phone or computer at home while the dashboard editor is on.
+- **Paired devices** have a place of their own in Settings → Sharing: the
+  port, the phones and computers paired by name with a token each, and those
+  collecting links. Share Inbox keeps what it does with what arrives. The
+  tokens and the port are the ones you had; nothing needs pairing again.
+- **The computer helper is new**, written in Dart: one file to download, for
+  Linux, Windows and macOS (only Linux tried on a real computer so far). It
+  can put a computer to sleep instead of shutting it down. On Linux, run its
+  `install` over the Python receiver: the pairing is kept.
+- **Each computer says how "off" goes**: shut down or sleep, chosen on the
+  panel. Computers already paired go on shutting down; a newly paired one
+  asks for the choice first. Sleep needs the new helper — the panel never
+  asks the old receiver for it, as that would shut the computer down.
 - **GIFs play** in the photo viewer and the slideshow. Immich keeps only a
   still of a GIF's first frame as its preview, and that was all the panel
   showed; a GIF is now shown from its original file, which moves.
+- **An LCARS desktop button** on a panel running lcarsOS: it leaves full
+  screen for the LCARS desktop, with the dashboard in its own window. It
+  doesn't show anywhere else.
+- **A fresh build no longer stops** before the app is copied in, when no
+  package brings native assets.
+- **The new wording is in all twelve language packs**, translated by AI
+  like the rest and not yet read by a person.
 
 ## 2.0.0
 

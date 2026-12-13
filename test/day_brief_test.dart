@@ -28,7 +28,9 @@ import 'theme_fixtures.dart';
 final _now = DateTime(2026, 11, 3, 10, 46);
 DateTime _at(int day, int h, [int m = 0]) => DateTime(2026, 11, day, h, m);
 
-Weather _weather(DateTime now, {bool rain = true}) {
+/// [wetNow]: wet this hour and the next too, for a test on the real clock,
+/// which would otherwise find no rain left today after six in the evening.
+Weather _weather(DateTime now, {bool rain = true, bool wetNow = false}) {
   final start = DateTime(now.year, now.month, now.day);
   return Weather(
     temperature: 12.4,
@@ -63,7 +65,11 @@ Weather _weather(DateTime now, {bool rain = true}) {
           temperature: 10,
           weatherCode: 3,
           // Wet from three till six this afternoon, and early tomorrow.
-          precipitationChance: rain && ((h >= 15 && h < 18) || h == 27)
+          precipitationChance:
+              rain &&
+                  ((h >= 15 && h < 18) ||
+                      h == 27 ||
+                      (wetNow && (h == now.hour || h == now.hour + 1)))
               ? (h == 16 ? 80 : 60)
               : 10,
           isDay: true,
@@ -316,7 +322,8 @@ void main() {
           providers: [
             ChangeNotifierProvider(create: (_) => ConfigService()),
             ChangeNotifierProvider<WeatherService>(
-              create: (_) => _FakeWeather(full ? _weather(now) : null),
+              create: (_) =>
+                  _FakeWeather(full ? _weather(now, wetNow: true) : null),
             ),
             ChangeNotifierProvider.value(value: parcels),
             ChangeNotifierProvider<RemindersService?>.value(value: reminders),

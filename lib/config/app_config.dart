@@ -763,6 +763,36 @@ class SenderToken {
   Map<String, dynamic> toJson() => {'name': name, 'token': token};
 }
 
+/// A browser signed in to the editor's pages with a code from the panel's
+/// screen — see `EditorSignIn`. Only the SHA-256 of its cookie is kept, so
+/// a copy of config.json signs nobody in; [name] is its user agent, to tell
+/// one from another.
+class EditorSession {
+  final String hash;
+  final String name;
+  final DateTime created;
+
+  EditorSession({
+    required this.hash,
+    required this.name,
+    required this.created,
+  });
+
+  factory EditorSession.fromJson(Map<String, dynamic> j) => EditorSession(
+    hash: j['hash'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    created:
+        DateTime.tryParse(j['created'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'hash': hash,
+    'name': name,
+    'created': created.toUtc().toIso8601String(),
+  };
+}
+
 /// Lets people with the companion app share a photo, GIF, video, web link or
 /// text to the kiosk from anywhere (Android's share sheet). The kiosk itself
 /// listens for these — no separate relay — see [ShareInboxService].
@@ -949,6 +979,9 @@ class AppConfig {
   /// The language the panel and its editor are shown in: "en-GB", "fr"…
   String language;
 
+  /// The browsers signed in to the editor's pages, oldest first.
+  List<EditorSession> editorSessions;
+
   AppConfig({
     this.immichUrl = '',
     this.apiKey = '',
@@ -975,7 +1008,9 @@ class AppConfig {
     this.videoVolume = 100,
     this.videoMuted = false,
     this.language = 'en-GB',
-  }) : slideshow = slideshow ?? SlideshowSettings(),
+    List<EditorSession>? editorSessions,
+  }) : editorSessions = editorSessions ?? [],
+       slideshow = slideshow ?? SlideshowSettings(),
        weather = weather ?? WeatherSettings(),
        nowPlaying = nowPlaying ?? NowPlayingSettings(),
        homeAssistant = homeAssistant ?? HomeAssistantSettings(),
@@ -1125,6 +1160,10 @@ class AppConfig {
       videoVolume: (j['videoVolume'] as num?)?.toDouble() ?? 100,
       videoMuted: j['videoMuted'] as bool? ?? false,
       language: j['language'] as String? ?? 'en-GB',
+      editorSessions: [
+        for (final s in j['editorSessions'] as List? ?? const [])
+          if (s is Map<String, dynamic>) EditorSession.fromJson(s),
+      ],
     );
   }
 
@@ -1154,5 +1193,6 @@ class AppConfig {
     'videoVolume': videoVolume,
     'videoMuted': videoMuted,
     'language': language,
+    'editorSessions': [for (final s in editorSessions) s.toJson()],
   };
 }

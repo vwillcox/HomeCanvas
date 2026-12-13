@@ -34,8 +34,11 @@ import 'services/code_widgets.dart';
 import 'services/custom_widgets.dart';
 import 'services/glowmarkt_service.dart';
 import 'services/home_assistant_service.dart';
-import 'services/computer_power.dart';
 import 'services/art_matrix_service.dart';
+import 'addons/addon_abilities.dart';
+import 'addons/addon_starter.dart';
+import 'addons/built_in.dart';
+import 'services/device_channel.dart';
 import 'services/home_control.dart';
 import 'services/spoken_names.dart';
 import 'services/homey_service.dart';
@@ -71,7 +74,9 @@ import 'services/indoor_sensor_service.dart';
 import 'services/link_outbox.dart';
 import 'services/locked_folder_service.dart';
 import 'services/media_cache.dart';
+import 'services/meeting_recorder.dart';
 import 'services/now_playing_service.dart';
+import 'services/panel_link.dart';
 import 'services/screen_idle_service.dart';
 import 'services/routines.dart';
 import 'services/voice_commands.dart';
@@ -180,17 +185,23 @@ void main() async {
   // the inbox, so speech being unavailable is not the inbox's problem.
   final speech = TtsService();
 
-  // Links sent from the panel to a phone or computer, which collect them
-  // from the inbox's port.
+  // Links and commands for a phone or computer, which collect them from
+  // the panel's port.
   final outbox = LinkOutbox(
     senders: () => config.config.shareInbox.senderTokens.map((t) => t.name),
   );
   unawaited(outbox.load());
 
-  final shareInbox = ShareInboxService(config)
-    ..speech = speech
-    ..outbox = outbox;
-  unawaited(shareInbox.start());
+  // What add-ons bring beyond their widgets. They start once the app's
+  // services are there to be found, under the providers below.
+  final abilities = AddonAbilities()..provide<DeviceChannel>(outbox);
+
+  // The port paired devices talk to, open while something uses it.
+  final panelLink = PanelLink(config, outbox: outbox);
+
+  final shareInbox = ShareInboxService(config, link: panelLink)
+    ..speech = speech;
+  unawaited(shareInbox.start().whenComplete(panelLink.start));
 
   // Reads a news article aloud, pausing whatever is playing while it does
   // and carrying it on afterwards — only if it was playing to begin with.
@@ -273,6 +284,43 @@ void main() async {
     },
   );
   unawaited(dashboard.start());
+  // Add-ons' pages, on the editor's web address.
+  dashboard.addonPages = abilities.page;
+  abilities.webAddress = () => dashboard.webAddress;
+
+  // A browser signing in to the editor's pages: the code it is to type goes
+  // up as one of the panel's own cards, in front of any waiting, and comes
+  // down once it is used, used up or has run out.
+  SharedItem? signInCard;
+  void takeDownSignInCode() {
+    final card = signInCard;
+    signInCard = null;
+    if (card != null) shareInbox.withdraw(card);
+  }
+
+  dashboard.signIn
+    ..showCode = (code) {
+      takeDownSignInCode();
+      final shown = '${code.substring(0, 3)} ${code.substring(3)}';
+      signInCard = shareInbox.notice(
+        from: tr('dashboard.signInCode', 'Sign-in code {code}', {
+          'code': shown,
+        }),
+        title: tr(
+          'dashboard.signInCodeFor',
+          'For the dashboard editor, for two minutes',
+        ),
+        text: tr(
+          'dashboard.signInCodeAsked',
+          'A browser asked to sign in to the dashboard editor. If it is '
+              'yours, type {code} into it within two minutes. If not, leave '
+              'it: nothing gets in without the code.',
+          {'code': shown},
+        ),
+        first: true,
+      );
+    }
+    ..hideCode = takeDownSignInCode;
 
   // Switches the panel off by itself when nothing's playing and no
   // slideshow is running — see ScreenIdleService for why the switching
@@ -524,6 +572,7 @@ void main() async {
     repo: dashboard.settings.addonsRepo,
     libraries: () => dashboard.settings.addonLibraries,
     allowsCode: () => dashboard.settings.codeWidgets,
+    compiled: () => compiledAddons,
   );
 
   final homey = HomeyService(config);
@@ -591,9 +640,8 @@ void main() async {
   // "Turn the TV off", "lights on", "I'm going to bed". The lights go
   // through Home Assistant's Assist, which knows which lights there are;
   // what went wrong is said, what went right is only shown.
-  // A computer collecting links from the panel can be switched by voice
-  // too: off through its own receiver, on by Wake-on-LAN.
-  final computers = ComputerPower(outbox);
+  // What add-ons bring can be switched by voice too, such as the PC with the
+  // PC control add-on.
   // Made below: a routine's question is answered through it.
   late final VoiceService voice;
   final house = HomeControl(
@@ -618,9 +666,7 @@ void main() async {
       }
       return null;
     },
-    computerReady: () => computers.any,
-    computerNames: () => computers.names,
-    computer: (on, named) => computers.setPower(on, named: named),
+    switchables: () => abilities.switchables,
     tvReady: () => config.config.tv.isConfigured,
     tv: tv.setPower,
     artMatrixReady: () => config.config.artMatrix.isConfigured,
@@ -647,13 +693,28 @@ void main() async {
     },
   );
 
+  // What was said, done by the panel, or else by an add-on that hears it;
+  // null, and it goes to Home Assistant. A page or tile guessed at by its
+  // name comes after the add-ons: "take notes" is the Note taker's, though
+  // there is a Notes page.
+  String? doHere(String heard) =>
+      runVoiceCommand(heard, config, screenIdle, house, guessPages: false) ??
+      abilities.hearing(
+        VoiceCommands.afterWake(heard, wake: config.config.screen.wakeWord),
+      ) ??
+      runVoiceCommand(heard, config, screenIdle, house);
+
   // The wake words, and what is said after them: heard by a listener this
   // starts while voice control is switched on, and done here. The screen
   // is lit on the wake words, before anything is asked for.
+  // A meeting being noted has the microphone to itself: voice control
+  // rests until it stops, so nothing said in the meeting is taken as asked.
+  final meetings = MeetingRecorder();
   voice = VoiceService(
     enabled: () => config.config.screen.voiceControl,
+    paused: () => meetings.busy,
     wake: () => config.config.screen.wakeWord,
-    act: (heard) => runVoiceCommand(heard, config, screenIdle, house),
+    act: doHere,
     ask: askHomeAssistant,
     onWake: () {
       unawaited(screenIdle.wake());
@@ -661,6 +722,12 @@ void main() async {
     },
   );
   config.addListener(voice.sync);
+  var meetingBusy = false;
+  meetings.addListener(() {
+    if (meetings.busy == meetingBusy) return;
+    meetingBusy = meetings.busy;
+    voice.sync();
+  });
   voice.sync();
 
   runApp(
@@ -678,6 +745,9 @@ void main() async {
         ChangeNotifierProvider.value(value: indoor),
         ChangeNotifierProvider.value(value: shareInbox),
         ChangeNotifierProvider.value(value: outbox),
+        Provider<PanelLink>.value(value: panelLink),
+        // What add-ons brought: Settings shows their sections.
+        Provider<AddonAbilities>.value(value: abilities),
         ChangeNotifierProvider.value(value: ytDlp),
         ChangeNotifierProvider.value(value: player),
         ChangeNotifierProvider.value(value: youtube),
@@ -699,6 +769,9 @@ void main() async {
         // Idle until the visualiser asks it for something: creating it costs
         // nothing, and it starts no capture until a widget attaches.
         ChangeNotifierProvider(create: (_) => AudioLevelsService()),
+        // A meeting recorded and written down, for the note taker add-on.
+        // Nothing runs until one starts recording.
+        ChangeNotifierProvider.value(value: meetings),
         ChangeNotifierProvider.value(value: voice),
         ChangeNotifierProvider.value(value: notes),
         ChangeNotifierProvider<RemindersService?>.value(value: reminders),
@@ -735,7 +808,12 @@ void main() async {
         // devices on the home network.
         ChangeNotifierProvider(create: (_) => GoveeService()),
       ],
-      child: const HomeCanvasApp(),
+      child: AddonStarter(
+        abilities: abilities,
+        builtIn: builtInAddons,
+        installed: installedAddonStarts,
+        child: const HomeCanvasApp(),
+      ),
     ),
   );
 
@@ -775,8 +853,7 @@ void main() async {
       },
       screenLit: screen.set,
       voice: (heard) async =>
-          runVoiceCommand(heard, config, screenIdle, house) ??
-          (await askHomeAssistant([heard]))?.answer,
+          doHere(heard) ?? (await askHomeAssistant([heard]))?.answer,
     ).start(),
   );
 }
@@ -833,8 +910,9 @@ String? runVoiceCommand(
   String heard,
   ConfigService config,
   ScreenIdleService screen,
-  HomeControl home,
-) {
+  HomeControl home, {
+  bool guessPages = true,
+}) {
   final navigator = rootNavigatorKey.currentState;
   final context = rootNavigatorKey.currentContext;
   if (navigator == null || context == null) return null;
@@ -851,9 +929,9 @@ String? runVoiceCommand(
     settings,
     wake: config.config.screen.wakeWord,
     routines: config.config.routines,
-    computers: home.computerNames(),
+    switchables: home.switchables(),
   );
-  final action = commands.resolve(heard);
+  final action = commands.resolve(heard, guessPages: guessPages);
   if (action == null) return null;
 
   // The house rather than the panel — "turn the TV off", "I'm going to
@@ -880,8 +958,8 @@ String? runVoiceCommand(
   }
 
   switch (action) {
-    case VoiceSwitch(:final things, :final on, :final computer):
-      return home.switchThings(things, on: on, computer: computer);
+    case VoiceSwitch(:final things, :final on, :final others):
+      return home.switchThings(things, on: on, others: others);
     case VoiceArtMatrixBrightness(:final level):
       return home.setArtMatrixBrightness(level);
     case VoiceRoutine(:final routine):

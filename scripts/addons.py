@@ -8,7 +8,7 @@
     addons.py removed add|drop ID…     note an add-on taken off by hand, or
                                        downloaded again
     addons.py dart                     the add-ons in Dart to build in, a line
-                                       each: id<TAB>entry
+                                       each: id<TAB>entry<TAB>starts (or none)
 
 The catalogue is a repository of its own — vwillcox/HomeCanvas-Widgets —
 whose `catalogue` branch carries an index.json written by its own checks:
@@ -26,7 +26,8 @@ library is asked only for what the catalogue does not have at all — not for
 a widget type or theme it has, even one taken off this panel by hand. An
 add-on in Dart from a library is code nobody has checked, so it is fetched,
 and built in, only while the panel's own "Widgets written in Dart" switch is
-on: "codeWidgets" under "dashboard".
+on: "codeWidgets" under "dashboard". Nor is it built in where it brings a
+widget type the panel already has.
 
 `ensure` is run before a build by install.sh and sync.sh. A panel whose
 dashboard was laid out when its widgets were built in keeps them: whatever
@@ -76,6 +77,10 @@ MAX_FILE = 512 * 1024
 MAX_INDEX = 4 * 1024 * 1024
 # Add-ons taken off by hand, which `ensure` leaves off.
 REMOVED = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "addons-removed.json")
+# Written once a panel has what it had before 2.1 (see `kept`), or turns out
+# to need none of it. After that what is installed is the owner's choice, and a
+# token made for something else brings nothing with it.
+CARRIED = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "addons-carried-2.1")
 
 
 class Refused(Exception):
@@ -348,6 +353,49 @@ def note_removed(add=(), drop=()):
 # The Photo albums: the kiosk's first screen until 2.0, an add-on since.
 ALBUMS = "immich_albums"
 
+# PC control and Phone sharing: part of the app until 2.1, add-ons since.
+PC_CONTROL = "pc_control"
+PHONE_SHARE = "phone_share"
+
+
+def kept(c):
+    """The add-ons this panel needs to go on doing what it did before 2.1:
+    PC control where a computer collects from it, Phone sharing where anything
+    is paired with it."""
+    path = os.path.join(os.path.dirname(os.path.abspath(ADDONS)), "outbox.json")
+    try:
+        with open(path) as f:
+            devices = [d for d in json.load(f)["devices"] if isinstance(d, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        devices = []
+    kinds = {d.get("kind") for d in devices}
+    # A phone that only shares to the panel is never heard from otherwise, and
+    # may use the computer's token: 2.0 took shares from any of them, so any
+    # token is taken to be a phone's too.
+    try:
+        tokens = {str(t["name"]) for t in c["shareInbox"]["senderTokens"]}
+    except (KeyError, TypeError):
+        tokens = set()
+    out = set()
+    if "computer" in kinds:
+        out.add(PC_CONTROL)
+    if "phone" in kinds or tokens:
+        out.add(PHONE_SHARE)
+    return out
+
+
+def carried_over(src, keep):
+    """Notes that this panel has what [keep] names, or says what [src] could
+    not give it, which the next update tries again."""
+    missing = sorted(keep - set(installed()) - removed())
+    if missing:
+        print(f"This panel used {', '.join(missing)} before 2.1, and {src} did not "
+              "give it: it does without until an update that can.", file=sys.stderr)
+        return
+    os.makedirs(os.path.dirname(CARRIED), exist_ok=True)
+    with open(CARRIED, "w") as f:
+        f.write("2.1\n")
+
 
 def theme_files():
     """The ids of the themes in the themes folder: downloaded, or made by hand."""
@@ -357,7 +405,7 @@ def theme_files():
 
 
 def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=frozenset(),
-           starters=True):
+           starters=True, keep=frozenset()):
     """The add-ons to fetch: what [dashboard] uses and [have] does not bring,
     and nothing that was taken off by hand ([gone]).
 
@@ -366,7 +414,8 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
 
     A panel [connected] to Immich that has not yet been given its albums tile
     — the app adds it on its first start with them built in — is given the
-    albums too: before 2.0 it opened on them.
+    albums too: before 2.0 it opened on them. Those named in [keep] are
+    wanted by name, tile or no tile (see [kept]).
 
     A panel with nothing yet is given the [cat]'s starter set, if it has
     [starters]: the catalogue does, a library never.
@@ -383,7 +432,9 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
     if not used and not have:
         if not starters:
             return []
-        return [a["id"] for a in cat["addons"] if a.get("starter") is True]
+        return [a["id"] for a in cat["addons"]
+                if a.get("starter") is True
+                or (a["id"] in keep and a["id"] not in gone)]
     missing = used - brought
     offered = isinstance(dashboard, dict) and dashboard.get("albumsOffered") is True
     if connected and not offered:
@@ -398,7 +449,8 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
         for a in cat["addons"]
         if a["id"] not in have
         and a["id"] not in gone
-        and (missing.intersection(a["types"])
+        and (a["id"] in keep
+             or missing.intersection(a["types"])
              or dressed.intersection(a.get("themes") or []))
     ]
 
@@ -428,27 +480,48 @@ def from_catalogue(m, main):
 
 
 def dart_addons():
-    """The add-ons in Dart to build into the app: [(id, entry)].
+    """The add-ons in Dart to build into the app: [(id, entry, starts)],
+    [starts] for one whose addon.json says it does more than bring widgets:
+    its entry has a `start` for the app to call.
 
     One from a library is code that nobody has checked, so it is built in
     only while the panel's own "Widgets written in Dart" switch is on —
     whatever put it in the add-ons folder. Off, it is left out until the
     switch is on again, and said so.
+
+    Nor may it fill a widget type the panel has: one bringing a type of the
+    catalogue's, or of a library add-on already taken, is left out whole, and
+    said so. Its code would run even though the app kept the other's widget —
+    or its widget would be kept, being registered first. The types are the
+    ones its addon.json lists.
     """
     main, allowed = catalogue(), code_allowed(config())
+    have = installed()
+    # Widget type -> the add-on the panel has it from.
+    taken = {t: id for id, m in have.items() if from_catalogue(m, main)
+             for t in names(m, "types", TYPE)}
     out = []
-    for id, m in installed().items():
+    for id, m in have.items():
         entry = m.get("entry")
         if not (m.get("kind") == "dart" and ID.match(id)
                 and isinstance(entry, str) and DART_FILE.match(entry)
                 and os.path.isfile(os.path.join(ADDONS, id, entry))):
             continue
-        if not allowed and not from_catalogue(m, main):
-            print(f"Add-on {id} is from {m['repo']}, which nobody has checked: it is "
-                  "built in only while \"Widgets written in Dart\" is on.",
-                  file=sys.stderr)
-            continue
-        out.append((id, entry))
+        if not from_catalogue(m, main):
+            if not allowed:
+                print(f"Add-on {id} is from {m['repo']}, which nobody has checked: it is "
+                      "built in only while \"Widgets written in Dart\" is on.",
+                      file=sys.stderr)
+                continue
+            types = names(m, "types", TYPE)
+            claimed = next((t for t in types if t in taken), None)
+            if claimed:
+                print(f"Add-on {id} is from {m['repo']} and brings \"{claimed}\", which "
+                      f"{taken[claimed]} already does: it is left out of the build.",
+                      file=sys.stderr)
+                continue
+            taken.update((t, id) for t in types)
+        out.append((id, entry, m.get("starts") is True))
     return out
 
 
@@ -496,8 +569,10 @@ def ensure(arg=None):
                     and (a["kind"] != "dart" or code_allowed(c))
                 ]
             connected = bool(c.get("immichUrl")) and bool(c.get("apiKey"))
+            carrying = official and not os.path.exists(CARRIED)
+            keep = kept(c) if carrying else frozenset()
             ids = wanted(cat, c.get("dashboard"), have, connected, removed(),
-                         theme_files(), starters=official)
+                         theme_files(), starters=official, keep=keep)
             if ids:
                 try:
                     fetch(src, cat, ids, ADDONS)
@@ -507,6 +582,8 @@ def ensure(arg=None):
                     place_described(ids)
                 where = "" if official else f" (from {src}, unchecked)"
                 print("Add-ons installed: " + ", ".join(ids) + where)
+            if carrying:
+                carried_over(src, keep)
         except Refused as e:
             print(f"Add-ons were not fetched from {src}: {e}", file=sys.stderr)
         except Exception as e:  # whatever it was, the build goes ahead
@@ -544,8 +621,8 @@ def main():
     if args.action == "ensure":
         return ensure(args.repo)
     if args.action == "dart":
-        for id, entry in dart_addons():
-            print(f"{id}\t{entry}")
+        for id, entry, starts in dart_addons():
+            print(f"{id}\t{entry}\t{'starts' if starts else ''}")
         return 0
 
     try:

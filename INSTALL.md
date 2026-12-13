@@ -465,6 +465,13 @@ upload as YouTube and Floatplane; only nebula.tv's cookies are kept, in
 Reach it from the dashboard button in the toolbar at the top right. Arrange it
 from a browser on the same network at **`http://homecanvas.local:8090`**.
 
+The first time, the browser signs in: choose **Show a code on the panel**, and
+type in the six digits that come up on the panel's own screen. It stays signed
+in for a year. Every phone and computer that uses the editor's pages — the
+notes and the shopping list too — signs in once like that, so being on the
+home network is not enough to change the panel. **Signed in** in the editor's
+sidebar signs this browser out, or every one.
+
 - **Add a widget** from the groups on the right, then drag it into place and
   pull its corner to resize. Tap one to change its settings.
 - **Pages** — **+** adds one; drag a page's tab, or use **Move ‹ ›**, to reorder
@@ -521,7 +528,7 @@ reminds you from the evening before, and can say so out loud at a time you set
 
 Nothing to set up. Anyone on the home network can add to them from a phone at
 **`http://homecanvas.local:8090/notes`** and **`http://homecanvas.local:8090/list`** — add those to a
-phone's home screen. Text shared from the companion app lands on the Notes
+phone's home screen. Each phone signs in once, with a code from the panel. Text shared from the companion app lands on the Notes
 widget too. Port 8090 is meant for the home network: don't forward it.
 
 #### Train departures
@@ -715,18 +722,23 @@ See [TV Remote](#tv-remote).
 Anyone with the companion Android app (`companion_app/`) can share a photo, GIF,
 video, web link or note to the kiosk from any app's share sheet.
 
+Install **Phone sharing** from the Add-ons page first. A panel updated from
+before 2.1 with anything already paired is given it.
+
 There's no relay: the kiosk runs its own small listener. Making that reachable
 from wherever the phones are — same Wi-Fi, or the whole internet — is up to
 you: a port forward, a reverse proxy, whatever you already run.
 
-In **Settings → Sharing**:
+In **Settings → Sharing → Paired devices**:
 
 1. Set the listen port (8081 by default) and point your router or proxy at it.
-2. Add a name for each person — this makes a token for their copy of the app.
-   There's also a page for this, on the local network only, at
-   `http://homecanvas.local:8090/senders`.
-3. Shares arrive with a chime and the sender's name. Photos open in the viewer,
-   videos in the player, notes in large type, links in a browser window.
+2. Pair each person's phone by name — this makes a token for their copy of
+   the app. There's also a page for this, on the local network only, at
+   `http://homecanvas.local:8090/senders`; it shows a token whole only as it
+   is made, and Settings has them all.
+
+Shares then arrive with a chime and the sender's name. Photos open in the
+viewer, videos in the player, notes in large type, links in a browser window.
 
 A **Do Not Disturb** switch in the top bar mutes the chime. Shares are
 end-to-end encrypted by the app; set `requireEncryption` in `config.json` to
@@ -734,7 +746,7 @@ refuse anything that isn't, once every phone is up to date.
 
 #### Reading notes aloud
 
-**Settings → Sharing → Read notes aloud** speaks incoming notes, and the same
+**Settings → Sharing → Share Inbox → Read notes aloud** speaks incoming notes, and the same
 voice announces finished timers and bin reminders. It uses
 [piper](https://github.com/rhasspy/piper), which runs on the Pi — nothing is
 sent anywhere. Install it and a voice; neither needs root:
@@ -762,6 +774,17 @@ That is a British female voice; any piper voice works if you keep the names
 "Hey canvas" needs a microphone, a speech engine and two small models, all
 running on the Pi. `bash install.sh --voice` sets them up and teaches it the
 wake word of your choice. Everything you can say is in **[VOICE.md](VOICE.md)**.
+
+### Note taker
+
+The **Note taker** add-on records a meeting through the panel's microphone
+and writes down what is said, on the Pi; an AI server on your own network
+then writes the notes. It needs the voice control's speech engine (run
+`bash install.sh --voice` again if voice control is already set up: it adds
+two small models) and an OpenAI-style server such as LocalAI, Ollama or LM
+Studio. Download it from the Add-ons page, then fill in **Settings → System →
+Note taker**. Setting up the AI server is in
+[the add-on's README](https://github.com/vwillcox/HomeCanvas-Widgets/tree/main/widgets/note_taker).
 
 ### A phone as a wireless camera
 
@@ -951,7 +974,7 @@ The gear at the top right. Seven tabs:
 | **Home** | weather, Home Assistant, the television, the camera |
 | **Display** | the screen turning off, brightness, the dashboard |
 | **Volumes** | Do Not Disturb, and separate volumes for notifications, speech, the news reader and timers |
-| **Sharing** | the share inbox, senders, reading notes aloud |
+| **Sharing** | paired devices; and with their add-ons, the share inbox (reading notes aloud) and PC control |
 | **System** | restart, power off, and About — every library and its licence |
 
 ---

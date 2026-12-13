@@ -59,6 +59,10 @@ enum VoiceStatus {
 
   /// It cannot listen on this machine: nothing is installed to do it with.
   unavailable,
+
+  /// Switched on, but resting while a meeting is noted: the microphone is
+  /// the meeting's, and nothing said in it is taken as asked.
+  paused,
 }
 
 /// What was asked elsewhere — as [heard], or as put right — and the
@@ -78,16 +82,24 @@ class VoiceService extends ChangeNotifier {
   VoiceService({
     required this.enabled,
     required this.act,
+    bool Function()? paused,
     WakeWord Function()? wake,
     this.onWake,
     this.ask,
     VoiceListenerOpener? open,
     this.linger = const Duration(seconds: 4),
   }) : wake = wake ?? WakeWord.new,
+       paused = paused ?? _never,
        _open = open ?? _startListener;
 
   /// Whether voice control is switched on, asked whenever it may have changed.
   final bool Function() enabled;
+
+  /// Whether it is to rest for now though switched on — while a meeting is
+  /// being noted — asked at the same times.
+  final bool Function() paused;
+
+  static bool _never() => false;
 
   /// The words that wake it, asked at the same times: the listener is
   /// started again when they change.
@@ -146,7 +158,9 @@ class VoiceService extends ChangeNotifier {
   /// Starts or stops listening to match the setting. Safe to call whenever
   /// the settings change.
   void sync() {
-    final want = enabled();
+    final on = enabled();
+    final resting = on && paused();
+    final want = on && !resting;
     final words = jsonEncode(wake().toJson());
     if (want && _wanted && words != _listeningFor) {
       // Other wake words, chosen while it was listening: the listener is
@@ -157,13 +171,20 @@ class VoiceService extends ChangeNotifier {
       unawaited(_start());
       return;
     }
-    if (want == _wanted) return;
+    if (want == _wanted) {
+      // Off, and paused or not: only what it says of itself changes.
+      if (!want) {
+        final now = resting ? VoiceStatus.paused : VoiceStatus.off;
+        if (_status != now && _status != VoiceStatus.unavailable) _set(now);
+      }
+      return;
+    }
     _wanted = want;
     if (want) {
       _schedule.reset();
       unawaited(_start());
     } else {
-      unawaited(_stop(VoiceStatus.off));
+      unawaited(_stop(resting ? VoiceStatus.paused : VoiceStatus.off));
     }
   }
 
@@ -401,11 +422,15 @@ class VoiceService extends ChangeNotifier {
 
   /// The listener's own file: beside the build it came with, or where the
   /// installer puts the source.
-  static String get script {
+  static String get script => deployFile('voice_listener.py');
+
+  /// One of the programs in `deploy/` — the listener, the meeting recorder —
+  /// beside the build it came with, or where the installer puts the source.
+  static String deployFile(String name) {
     // …/homecanvas/build/linux/<arch>/release/bundle/homecanvas
     var folder = File(Platform.resolvedExecutable).parent;
     for (var up = 0; up < 6; up++) {
-      final here = p.join(folder.path, 'deploy', 'voice_listener.py');
+      final here = p.join(folder.path, 'deploy', name);
       if (File(here).existsSync()) return here;
       folder = folder.parent;
     }
@@ -413,7 +438,7 @@ class VoiceService extends ChangeNotifier {
       Platform.environment['HOME'] ?? '.',
       'homecanvas',
       'deploy',
-      'voice_listener.py', //
+      name, //
     );
   }
 

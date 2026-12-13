@@ -502,4 +502,19 @@ void main() {
     expect(VoiceCommands.forAssist('turned on the lamp'), 'turn on the lamp');
     expect(VoiceCommands.forAssist('tomorrow’s weather'), 'tomorrow’s weather');
   });
+
+  test('a page guessed at by name can wait until the add-ons have heard', () {
+    final panel = _panel();
+    // "Take" is asking, so "take the stocks" is the Stocks page — but an
+    // add-on may have words of its own that end in a page's name.
+    expect(panel.resolve('take stocks'), isA<VoiceShowPage>());
+    expect(panel.resolve('take stocks', guessPages: false), isNull);
+    expect(panel.resolve('stop watching stocks', guessPages: false), isNull);
+    expect(panel.resolve('bring the stocks closer', guessPages: false),
+        isNull);
+    // What is not a guess is the panel's at once.
+    expect(panel.resolve('page three', guessPages: false),
+        isA<VoiceShowPage>());
+    expect(panel.resolve('next page', guessPages: false), isNotNull);
+  });
 }

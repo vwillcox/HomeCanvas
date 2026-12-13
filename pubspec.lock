@@ -229,6 +229,20 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  homecanvas_link:
+    dependency: "direct main"
+    description:
+      path: "packages/homecanvas_link"
+      relative: true
+    source: path
+    version: "1.0.0"
+  homecanvas_links:
+    dependency: "direct dev"
+    description:
+      path: companion_pc
+      relative: true
+    source: path
+    version: "2.1.0-alpha.1"
   hooks:
     dependency: transitive
     description:

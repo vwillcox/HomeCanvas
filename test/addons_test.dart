@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:home_canvas/app_version.dart';
@@ -61,11 +62,13 @@ void main() {
 
   var libraries = <String>[];
   var allowsCode = false;
+  Set<String>? compiled;
 
   Addons addons({String? root = '/home/pi/homecanvas', String? version}) =>
       Addons(
         libraries: () => libraries,
         allowsCode: () => allowsCode,
+        compiled: compiled == null ? null : () => compiled!,
         repo: 'someone/widgets',
         dir: '${dir.path}/addons',
         appVersion: version ?? '1.1.0',
@@ -101,6 +104,7 @@ void main() {
     served = {};
     libraries = [];
     allowsCode = false;
+    compiled = null;
     custom = CustomWidgets(dir: '${dir.path}/widgets');
   });
   tearDown(() {
@@ -377,6 +381,67 @@ void main() {
       allowsCode = true;
       expect(await a.install(['clock', 'tide']), isNull);
       expect(ran.single.sublist(2), ['addons', 'clock,tide@friend/tiles']);
+    });
+
+    test('says which of its code is not in the app, and why', () async {
+      serve([entry('clock'), entry('weather')]);
+      serveOther([entry('tide'), entry('surf'), entry('swell')]);
+      libraries = ['friend/tiles'];
+      void put(String id, {String? from, List<String>? types}) {
+        Directory('${dir.path}/addons/$id').createSync(recursive: true);
+        File('${dir.path}/addons/$id/addon.json').writeAsStringSync(
+          jsonEncode({...entry(id, types: types), 'repo': ?from}),
+        );
+      }
+
+      put('clock', from: 'Someone/Widgets'); // the catalogue, however spelt
+      put('weather'); // from a checkout of the catalogue
+      put('tide', from: 'friend/tiles');
+      put('surf', from: 'friend/tiles', types: ['surf', 'made_up_clock']);
+      put('swell', from: 'friend/tiles');
+      WidgetRegistry.register(
+        DashboardWidgetType(
+          type: 'made_up_clock',
+          name: 'Clock',
+          description: 'The time.',
+          glyph: '🕑',
+          build: (context, w) => const SizedBox(),
+        ),
+      );
+      addTearDown(() => WidgetRegistry.unregister('made_up_clock'));
+
+      Future<Map<Object?, Object?>> leftOut() async => {
+        for (final a in (await addons().listing(const {}))['addons'] as List)
+          (a as Map)['id']: a['leftOut'],
+      };
+
+      // The switch off: none of a library's code was built in.
+      compiled = {'clock', 'weather'};
+      expect(await leftOut(), {
+        'clock': null,
+        'weather': null,
+        'tide': 'code',
+        'surf': 'code',
+        'swell': 'code',
+      });
+      // On, and built: one for a type the app has is left out still, and
+      // one that came in since waits for the next build.
+      allowsCode = true;
+      compiled = {'clock', 'weather', 'tide'};
+      expect(await leftOut(), {
+        'clock': null,
+        'weather': null,
+        'tide': null,
+        'surf': 'taken',
+        'swell': 'waiting',
+      });
+      // Switched off again, what is still in the app is not said to be out.
+      allowsCode = false;
+      expect((await leftOut())['tide'], isNull);
+      // Still this panel's to remove.
+      final l = await addons().listing(const {});
+      final surf = (l['addons'] as List).firstWhere((a) => a['id'] == 'surf');
+      expect(surf['installed'], '1.0.0');
     });
 
     test('has its JSON taken from it, and remembered as its own', () async {

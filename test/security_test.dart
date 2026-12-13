@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:home_canvas/services/dashboard_service.dart';
 import 'package:home_canvas/services/kiosk_browser.dart';
-import 'package:home_canvas/services/share_inbox_service.dart';
+import 'package:home_canvas/services/panel_link.dart';
 
 void main() {
   test('the editor answers only to names on the home network', () {
@@ -37,11 +37,11 @@ void main() {
   });
 
   test('tokens compare equal only when they are', () {
-    expect(ShareInboxService.sameSecret('abc123', 'abc123'), isTrue);
-    expect(ShareInboxService.sameSecret('abc123', 'abc124'), isFalse);
-    expect(ShareInboxService.sameSecret('abc123', 'abc12'), isFalse);
-    expect(ShareInboxService.sameSecret('abc', 'abc123'), isFalse);
-    expect(ShareInboxService.sameSecret('', ''), isTrue);
-    expect(ShareInboxService.sameSecret('', 'a'), isFalse);
+    expect(PanelLink.sameSecret('abc123', 'abc123'), isTrue);
+    expect(PanelLink.sameSecret('abc123', 'abc124'), isFalse);
+    expect(PanelLink.sameSecret('abc123', 'abc12'), isFalse);
+    expect(PanelLink.sameSecret('abc', 'abc123'), isFalse);
+    expect(PanelLink.sameSecret('', ''), isTrue);
+    expect(PanelLink.sameSecret('', 'a'), isFalse);
   });
 }

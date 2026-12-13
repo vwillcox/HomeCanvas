@@ -367,6 +367,14 @@
       "height": 3
     },
     {
+      "type": "note_taker",
+      "name": "Note taker",
+      "description": "Records a meeting with the panel’s microphone and has your own AI write the notes: a summary, decisions and who is to do what.",
+      "category": "Around the house",
+      "width": 3,
+      "height": 2
+    },
+    {
       "type": "notes",
       "name": "Notes",
       "description": "Sticky notes for the household. Share text from the phone app, or post one from any phone on the home network at the editor’s address followed by /notes. Tap a note, then Done, to take it down.",
@@ -389,6 +397,14 @@
       "category": "Around the house",
       "width": 4,
       "height": 4
+    },
+    {
+      "type": "pc_control",
+      "name": "PC control",
+      "description": "Your computers: see which are on, switch them off or to sleep, and wake them.",
+      "category": "Home lab",
+      "width": 3,
+      "height": 2
     },
     {
       "type": "planes",

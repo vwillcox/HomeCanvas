@@ -252,7 +252,7 @@ def microphone(target=None):
     """The microphone, as 16 kHz 16-bit mono from pw-record. With no
     [target] it follows the default microphone, whichever that is at the
     time."""
-    command = ["pw-record", "--channels=1", f"--rate={RATE}", "--format=s16",
+    command = ["pw-record", "--raw", "--channels=1", f"--rate={RATE}", "--format=s16",
                "--latency=100ms"]
     if target:
         command.append(f"--target={target}")

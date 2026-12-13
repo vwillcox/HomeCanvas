@@ -40,6 +40,10 @@ import 'http_client.dart';
 /// written in Dart is installed only while the panel's own "Widgets
 /// written in Dart" switch is on ([allowsCode]). The catalogue comes
 /// first: a library cannot replace an add-on or a widget type it has.
+///
+/// Being installed is not always being in the app: the builder leaves a
+/// library's code out with that switch off, or where it brings a widget
+/// type the panel has. The page is told which, and why.
 class Addons {
   Addons({
     required this.custom,
@@ -50,6 +54,7 @@ class Addons {
     String? themesDir,
     List<String> Function()? libraries,
     bool Function()? allowsCode,
+    Set<String> Function()? compiled,
     this.onThemes,
     Future<List<int>> Function(String url, int most)? fetch,
   }) : repo = _repo.hasMatch(repo ?? '') ? repo! : defaultRepo,
@@ -57,6 +62,7 @@ class Addons {
        themesDir = themesDir ?? p.join(AppPaths.config, 'themes'),
        _libraries = libraries ?? (() => const []),
        _allowsCode = allowsCode ?? (() => false),
+       _compiled = compiled ?? (() => null),
        _fetch = fetch ?? _get;
 
   static const defaultRepo = 'vwillcox/HomeCanvas-Widgets';
@@ -80,6 +86,10 @@ class Addons {
   final Future<List<int>> Function(String url, int most) _fetch;
   final List<String> Function() _libraries;
   final bool Function() _allowsCode;
+
+  /// The add-ons in Dart this copy of the app was built with, by name; null
+  /// where there is no telling.
+  final Set<String>? Function() _compiled;
 
   /// How many libraries a panel reads beside the catalogue.
   static const maxLibraries = 8;
@@ -369,6 +379,7 @@ class Addons {
                   '$_raw/${a['source']}/${a['commit']}/widgets/${a['id']}/'
                   'screenshot.png',
             'installed': have[a['id']]?['version'],
+            'leftOut': ?_leftOut(a['id'] as String, have[a['id']]),
             'update':
                 have[a['id']] != null &&
                 ids.contains(a['id']) &&
@@ -383,6 +394,28 @@ class Addons {
           },
       ],
     };
+  }
+
+  /// Why the add-on installed as [id], with addon.json [m], is not in this
+  /// copy of the app, when it is code from a library: `code`, the panel's
+  /// switch is off; `taken`, the app has a widget type it brings; `waiting`,
+  /// neither, so it goes in at the next build. Null when it is in the app,
+  /// or is not such code. What was built is what counts: code built in
+  /// before the switch went off is in the app until the next build.
+  String? _leftOut(String id, Map<String, dynamic>? m) {
+    final compiled = _compiled();
+    if (compiled == null || compiled.contains(id) || m?['kind'] != 'dart') {
+      return null;
+    }
+    final from = m!['repo'];
+    if (from is! String || from.toLowerCase() == repo.toLowerCase()) {
+      return null;
+    }
+    if (!_allowsCode()) return 'code';
+    final types = m['types'];
+    return types is List && types.any((t) => WidgetRegistry.find('$t') != null)
+        ? 'taken'
+        : 'waiting';
   }
 
   /// Installs [ids] from the catalogue or a library. Null when it is done

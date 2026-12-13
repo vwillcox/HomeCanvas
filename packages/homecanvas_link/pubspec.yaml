@@ -1,0 +1,14 @@
+name: homecanvas_link
+description: >-
+  The sealed channel between a HomeCanvas panel and what is paired with it:
+  what both ends must agree on, in one place. Pure Dart, so the panel and the
+  computer's helper use the same code.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  crypto: ^3.0.5
+  cryptography: ^2.7.0

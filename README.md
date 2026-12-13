@@ -171,7 +171,8 @@ the dashboard. **[THEMES.md](THEMES.md)** shows each one full size.
 
 ![The dashboard editor in a browser](docs/screenshots/editor.jpg)
 
-The editor runs on the panel and opens in any browser on your network. The
+The editor runs on the panel and opens in any browser on your network, signed
+in once with a code the panel shows on its own screen. The
 previews are the panel's own drawing of each widget, so what you lay out is
 what you get. Widgets come in folding groups; drag to place and resize,
 reorder pages by dragging their tabs.
@@ -272,14 +273,26 @@ Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and L
 pages and widgets that show only at certain hours, and an optional background
 of your own photos behind the tiles.
 
-**Share Inbox** — a companion Android app (in this repo) shares photos, GIFs,
-videos, links and notes to the kiosk from any app's share sheet, from anywhere,
-**end-to-end encrypted** with a fresh key per message. Notes can be read aloud
-by a voice that runs on the Pi. New Mastodon and Bluesky notifications can pop
-up on the panel the same way, from the accounts their tiles sign in to. And the
-other way: **Send to…** on a post, a news story or an open page puts it on your
-phone as a notification, or opens it in your computer's browser
-([companion_pc](companion_pc/README.md)) — sealed to that device's own key.
+**Phone sharing** (an add-on) — a companion Android app (in this repo) shares
+photos, GIFs, videos, links and notes to the kiosk from any app's share sheet,
+from anywhere, **end-to-end encrypted** with a fresh key per message. Notes can
+be read aloud by a voice that runs on the Pi, and **Send to…** on a post, a
+news story or an open page puts it on your phone as a notification. New
+Mastodon and Bluesky notifications pop up on the panel the same way, from the
+accounts their tiles sign in to, with or without the add-on.
+
+**PC control** (an add-on) — your computers on a tile: shut down, sleep or wake
+them, by touch or voice, and **Send to…** opens a page in the browser there
+([companion_pc](companion_pc/README.md)). Everything between the panel and a
+paired device is sealed to that device's own key.
+
+**Note taker** (an add-on) — press the red button, or say "hey canvas, take
+notes", and the panel records a meeting through its microphone and writes
+down what is said as it goes, on the Pi. When it stops it tells the voices
+apart, and an AI server of your own on your network (LocalAI, Ollama, LM
+Studio) writes the notes: a summary, decisions, and who is to do what by
+when. The sound is never kept, and the words go nowhere else
+([how to set it up](https://github.com/vwillcox/HomeCanvas-Widgets/tree/main/widgets/note_taker)).
 
 **A phone as a camera** — an old Android phone running IP Webcam becomes a
 camera in a corner window; pinch to drive the phone's own zoom.
@@ -374,6 +387,9 @@ cover, its artist and title go to iTunes for one. No analytics, no
 accounts of ours. Your credentials live in `~/.config/homecanvas/config.json` on
 the device and are never committed. Shares from the companion app are
 end-to-end encrypted, so even a reverse proxy in the path cannot read them.
+The Note taker's transcripts go only to the AI server you name, on your own
+network, and the dashboard editor and its pages open only in a browser
+signed in with a code from the panel's own screen.
 
 ---
 

@@ -1,0 +1,70 @@
+# Builds the computer's helper (companion_pc/) for Linux, Windows and macOS,
+# and adds the builds to a release when its tag is pushed.
+name: PC helper
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'companion_pc/**'
+      - 'packages/homecanvas_link/**'
+      - '.github/workflows/pc-helper.yml'
+  pull_request:
+    paths:
+      - 'companion_pc/**'
+      - 'packages/homecanvas_link/**'
+      - '.github/workflows/pc-helper.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: ubuntu-22.04-arm, name: linux-arm64 }
+          - { os: windows-latest, name: windows-x64.exe }
+          - { os: macos-latest, name: macos-arm64 }
+          - { os: macos-15-intel, name: macos-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: companion_pc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart analyze
+      - run: dart test
+      - run: dart compile exe bin/homecanvas_links.dart -o "homecanvas-links-${{ matrix.name }}"
+      # It starts, and says which it is.
+      - run: '"./homecanvas-links-${{ matrix.name }}" --version'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: homecanvas-links-${{ matrix.name }}
+          path: companion_pc/homecanvas-links-${{ matrix.name }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: built
+          merge-multiple: true
+      # A draft when the tag has no release yet, to be published by hand.
+      - run: gh release view "$GITHUB_REF_NAME" >/dev/null || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+      - run: gh release upload "$GITHUB_REF_NAME" built/* --clobber

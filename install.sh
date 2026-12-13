@@ -392,6 +392,10 @@ if [ -x "$BINARY" ] && [ -f "$UNIT" ]; then
     fi
     FL=$(flutter_cmd)
     run "Building (this takes a few minutes)" bash -c "cd '$APP_DIR' && python3 scripts/addons.py ensure && bash scripts/widget-build.sh generate && '$FL' pub get && '$FL' build linux --release" || die "The build failed."
+    # Something the panel did before that it now does without: not to be left
+    # in the log.
+    left=$(grep -m1 'before 2.1' "$LOG" || true)
+    [ -z "$left" ] || warn "$left"
     systemctl --user restart homecanvas.service 2>/dev/null || true
     # The screen controller runs from the same copy, so it is restarted to
     # pick up its new version too — only if it was set up.
