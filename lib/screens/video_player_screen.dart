@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../widgets/multi_finger_gestures.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -296,15 +298,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
             // once zoomed in — otherwise InteractiveViewer would win the
             // gesture arena and swallow the scrub/volume/dismiss drags.
             Positioned.fill(
-              child: InteractiveViewer(
-                transformationController: _transform,
-                minScale: 1.0,
-                maxScale: 5.0,
-                panEnabled: _zoomed,
-                child: Video(
-                  controller: _controller,
-                  controls: NoVideoControls,
-                  fit: BoxFit.contain,
+              child: NoMultiFingerGestures(
+                child: InteractiveViewer(
+                  transformationController: _transform,
+                  minScale: 1.0,
+                  maxScale: 5.0,
+                  panEnabled: _zoomed,
+                  child: Video(
+                    controller: _controller,
+                    controls: NoVideoControls,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),

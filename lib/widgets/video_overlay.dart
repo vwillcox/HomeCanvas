@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import 'multi_finger_gestures.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:provider/provider.dart';
@@ -555,93 +557,103 @@ class _BodyState extends State<_Body> {
 
     return Positioned.fromRect(
       rect: rect,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _toggleControls,
-        onDoubleTap: video.showFull,
-        // One finger moves it; two pinch it bigger or smaller about the
-        // point between them.
-        onScaleStart: (_) => _pinchStartWidth = rect.width,
-        onScaleUpdate: (d) {
-          final current = video.pipRect ?? rect;
-          if (d.pointerCount < 2) {
-            _setPip(video, current.shift(d.focalPointDelta), screen);
-            return;
-          }
-          final w = _pinchStartWidth * d.scale;
-          final h = w / _aspect;
-          final c = current.center + d.focalPointDelta;
-          _setPip(
-            video,
-            Rect.fromCenter(center: c, width: w, height: h),
-            screen,
-          );
-        },
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(color: Colors.black54, blurRadius: 24, spreadRadius: 2),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (video.controller != null)
-                  Video(
-                    controller: video.controller!,
-                    controls: NoVideoControls,
-                    fit: BoxFit.contain,
-                  ),
-                _fade(
-                  visible: _controls,
-                  child: ColoredBox(
-                    color: Colors.black38,
-                    child: Center(
-                      child: FittedBox(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _pipButton(Icons.close, video.close),
-                            _pipButton(
-                              _playing ? Icons.pause_circle : Icons.play_circle,
-                              () {
-                                player?.playOrPause();
-                                _scheduleHide();
-                              },
-                              big: true,
-                            ),
-                            _pipButton(Icons.fullscreen, video.showFull),
-                          ],
+      child: NoMultiFingerGestures(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _toggleControls,
+          onDoubleTap: video.showFull,
+          // One finger moves it; two pinch it bigger or smaller about the
+          // point between them.
+          onScaleStart: (_) => _pinchStartWidth = rect.width,
+          onScaleUpdate: (d) {
+            final current = video.pipRect ?? rect;
+            if (d.pointerCount < 2) {
+              _setPip(video, current.shift(d.focalPointDelta), screen);
+              return;
+            }
+            final w = _pinchStartWidth * d.scale;
+            final h = w / _aspect;
+            final c = current.center + d.focalPointDelta;
+            _setPip(
+              video,
+              Rect.fromCenter(center: c, width: w, height: h),
+              screen,
+            );
+          },
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 24,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (video.controller != null)
+                    Video(
+                      controller: video.controller!,
+                      controls: NoVideoControls,
+                      fit: BoxFit.contain,
+                    ),
+                  _fade(
+                    visible: _controls,
+                    child: ColoredBox(
+                      color: Colors.black38,
+                      child: Center(
+                        child: FittedBox(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _pipButton(Icons.close, video.close),
+                              _pipButton(
+                                _playing
+                                    ? Icons.pause_circle
+                                    : Icons.play_circle,
+                                () {
+                                  player?.playOrPause();
+                                  _scheduleHide();
+                                },
+                                big: true,
+                              ),
+                              _pipButton(Icons.fullscreen, video.showFull),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: growLeft ? 0 : null,
-                  right: growLeft ? null : 0,
-                  top: growUp ? 0 : null,
-                  bottom: growUp ? null : 0,
-                  child: _ResizeHandle(
-                    growLeft: growLeft,
-                    growUp: growUp,
-                    onDrag: (delta) {
-                      final current = video.pipRect ?? rect;
-                      // Wider by however far the corner was pulled outwards.
-                      final dw = growLeft ? -delta.dx : delta.dx;
-                      final w = current.width + dw;
-                      final h = w / _aspect;
-                      final left = growLeft ? current.right - w : current.left;
-                      final top = growUp ? current.bottom - h : current.top;
-                      _setPip(video, Rect.fromLTWH(left, top, w, h), screen);
-                    },
+                  Positioned(
+                    left: growLeft ? 0 : null,
+                    right: growLeft ? null : 0,
+                    top: growUp ? 0 : null,
+                    bottom: growUp ? null : 0,
+                    child: _ResizeHandle(
+                      growLeft: growLeft,
+                      growUp: growUp,
+                      onDrag: (delta) {
+                        final current = video.pipRect ?? rect;
+                        // Wider by however far the corner was pulled outwards.
+                        final dw = growLeft ? -delta.dx : delta.dx;
+                        final w = current.width + dw;
+                        final h = w / _aspect;
+                        final left = growLeft
+                            ? current.right - w
+                            : current.left;
+                        final top = growUp ? current.bottom - h : current.top;
+                        _setPip(video, Rect.fromLTWH(left, top, w, h), screen);
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

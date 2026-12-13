@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'multi_finger_gestures.dart';
+
 import '../l10n/l10n.dart';
 import '../look.dart';
 
@@ -185,36 +187,38 @@ class _OnScreenKeyboardState extends State<OnScreenKeyboard> {
             // Counted as part of the field, so typing does not read as a tap
             // outside it and take the focus away.
             child: TextFieldTapRegion(
-              child: _Board(
-                number: number,
-                decimal: number && (type.decimal ?? false),
-                layer: _layer,
-                shift: _shift,
-                extra: type.index == TextInputType.emailAddress.index
-                    ? '@'
-                    : type.index == TextInputType.url.index
-                    ? '/'
-                    : ',',
-                onType: _type,
-                onBackspace: _backspace,
-                onBackspaceHold: (down) {
-                  _repeat?.cancel();
-                  _repeat = down
-                      ? Timer.periodic(
-                          const Duration(milliseconds: 70),
-                          (_) => _backspace(),
-                        )
-                      : null;
-                },
-                onEnter: _enter,
-                onShift: () => setState(() => _shift = !_shift),
-                onLayer: () => setState(() {
-                  _layer = _layer == _Layer.letters
-                      ? _Layer.symbols
-                      : _Layer.letters;
-                  _shift = false;
-                }),
-                onHide: _hide,
+              child: NoMultiFingerGestures(
+                child: _Board(
+                  number: number,
+                  decimal: number && (type.decimal ?? false),
+                  layer: _layer,
+                  shift: _shift,
+                  extra: type.index == TextInputType.emailAddress.index
+                      ? '@'
+                      : type.index == TextInputType.url.index
+                      ? '/'
+                      : ',',
+                  onType: _type,
+                  onBackspace: _backspace,
+                  onBackspaceHold: (down) {
+                    _repeat?.cancel();
+                    _repeat = down
+                        ? Timer.periodic(
+                            const Duration(milliseconds: 70),
+                            (_) => _backspace(),
+                          )
+                        : null;
+                  },
+                  onEnter: _enter,
+                  onShift: () => setState(() => _shift = !_shift),
+                  onLayer: () => setState(() {
+                    _layer = _layer == _Layer.letters
+                        ? _Layer.symbols
+                        : _Layer.letters;
+                    _shift = false;
+                  }),
+                  onHide: _hide,
+                ),
               ),
             ),
           ),

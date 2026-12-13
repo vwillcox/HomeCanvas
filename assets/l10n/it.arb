@@ -2844,5 +2844,17 @@
   "widget.youtube.option.url.help": "Per \"Un video\": incolla il link dal pulsante Condividi di YouTube. Un t= al suo interno avvia il video da quel punto.",
   "widget.youtube.option.url.label": "Link del video",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Incolla un link YouTube, Floatplane o Nebula nelle impostazioni di questo widget nell'editor.",
-  "nowPlaying.playingFrom": "In riproduzione da {device}"
+  "nowPlaying.playingFrom": "In riproduzione da {device}",
+  "gestures.brightness": "Luminosità",
+  "gestures.volume": "Volume",
+  "gestures.playing": "In riproduzione",
+  "gestures.paused": "In pausa",
+  "gestures.radioOff": "Radio spenta",
+  "gestures.nextTrack": "Brano successivo",
+  "gestures.previousTrack": "Brano precedente",
+  "gestures.nothingPlaying": "Niente in riproduzione",
+  "gestures.nothingToPlay": "Niente da riprodurre",
+  "gestures.voiceOff": "Il controllo vocale è disattivato",
+  "settings.multiFingerGestures": "Gesti a più dita",
+  "settings.multiFingerGesturesHelp": "Due dita in orizzontale per la luminosità, in su e in giù per il volume generale, un tocco per riprodurre o mettere in pausa. Tre dita verso il basso per spegnere lo schermo, verso l'alto per ascoltare, in orizzontale per cambiare brano."
 }

@@ -2844,5 +2844,17 @@
   "widget.youtube.option.url.help": "För \"En video\": klistra in länken från YouTubes Dela-knapp. Ett t= i den startar videon därifrån.",
   "widget.youtube.option.url.label": "Videolänk",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Klistra in en YouTube-, Floatplane- eller Nebula-länk i den här widgetens inställningar i redigeraren.",
-  "nowPlaying.playingFrom": "Spelas från {device}"
+  "nowPlaying.playingFrom": "Spelas från {device}",
+  "gestures.brightness": "Ljusstyrka",
+  "gestures.volume": "Volym",
+  "gestures.playing": "Spelar",
+  "gestures.paused": "Pausad",
+  "gestures.radioOff": "Radio av",
+  "gestures.nextTrack": "Nästa spår",
+  "gestures.previousTrack": "Föregående spår",
+  "gestures.nothingPlaying": "Inget spelas",
+  "gestures.nothingToPlay": "Inget att spela",
+  "gestures.voiceOff": "Röststyrning är av",
+  "settings.multiFingerGestures": "Flerfingergester",
+  "settings.multiFingerGesturesHelp": "Två fingrar i sidled för ljusstyrka, upp och ner för huvudvolymen, ett tryck för att spela eller pausa. Tre fingrar nedåt för att släcka skärmen, uppåt för att lyssna, i sidled för att byta spår."
 }

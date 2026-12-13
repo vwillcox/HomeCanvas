@@ -2289,6 +2289,24 @@ class _ScreenSettingsTile extends StatelessWidget {
           trailing: Text('${light.level}%'),
         ),
         SwitchListTile(
+          secondary: const Icon(Icons.swipe),
+          title: Text(
+            tr('settings.multiFingerGestures', 'Multi-finger gestures'),
+          ),
+          subtitle: Text(
+            tr(
+              'settings.multiFingerGesturesHelp',
+              'Two fingers across for brightness, up and down for the main volume, a tap to play or pause. Three fingers down to switch the screen off, up to listen, across to change track.',
+            ),
+          ),
+          isThreeLine: true,
+          value: s.gestures,
+          onChanged: (v) {
+            s.gestures = v;
+            service.save();
+          },
+        ),
+        SwitchListTile(
           secondary: const Icon(Icons.brightness_4),
           title: Text(
             tr(

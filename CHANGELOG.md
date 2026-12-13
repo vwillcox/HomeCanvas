@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Multi-finger gestures, anywhere on the panel.** Two fingers across set
+  the brightness, and up and down the main volume: the panel's own output,
+  under everything it plays. The level shows in the middle of the screen as
+  the fingers move. A two-finger tap plays or pauses. Three fingers down
+  switch the screen off; up listen for a command without the wake words;
+  to the left and right go to the next and previous track, or radio
+  station. Two fingers on a button press nothing, and on the dashboard turn
+  no page; the photo viewer, the video player, the camera, a floating video
+  and the keyboard keep their own two fingers, and pinching the dashboard
+  still opens every page. On by default; Settings → Screen switches them
+  off.
+
 ## 2.1.1 — 2026-12-13
 
 Quick update to remove the Immich requirements.

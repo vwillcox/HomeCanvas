@@ -253,6 +253,15 @@ Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and L
 pages and widgets that show only at certain hours, and an optional background
 of your own photos behind the tiles.
 
+**Gestures** — two and three fingers anywhere on the panel. Two fingers
+across set the brightness and up and down the main volume, with the level
+shown as they move; a two-finger tap plays or pauses. Three fingers down
+switch the screen off, up listen as if "hey canvas" had been said, and
+across change the track (or the radio station). They keep out of the way of
+anything that uses two fingers itself, such as a photo pinched to zoom or
+the dashboard's pinch for every page, and Settings → Screen switches them
+off.
+
 **Photos & video**, if you use Immich — every album, sortable and with empty
 ones hidden; a full-screen viewer with pinch-zoom, double-tap zoom and swipe; video via
 libmpv with speed, scrub, zoom and volume; portrait and landscape uncropped.

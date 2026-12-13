@@ -28,6 +28,7 @@ import '../theme.dart' show fontFallback;
 import '../widgets/glass.dart';
 import '../widgets/lcars.dart';
 import '../widgets/module_bar.dart';
+import '../widgets/multi_finger_gestures.dart';
 import '../widgets/now_playing_overlay.dart';
 import 'settings_screen.dart';
 import '../widgets/pause_when_hidden.dart';
@@ -70,7 +71,8 @@ class DashboardScreen extends StatefulWidget {
     if (tile == null) return false;
     requestedPage.value = tile.page;
     final fills =
-        tile.width >= DashboardGrid.columns && tile.height >= DashboardGrid.rows;
+        tile.width >= DashboardGrid.columns &&
+        tile.height >= DashboardGrid.rows;
     if (!fills) requestedLift.value = tile.id;
     return true;
   }
@@ -397,6 +399,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (!_fingers.containsKey(e.pointer)) return;
     _fingers[e.pointer] = e.position;
     final from = _pinchFrom;
+    // Two fingers already setting the brightness or the volume are not
+    // pinching, however their spread wanders.
+    if (MultiFingerGestures.busy.value) return;
     if (from != null && _fingers.length == 2 && _spread() < from * 0.65) {
       _pinchFrom = null;
       unawaited(_openOverview());

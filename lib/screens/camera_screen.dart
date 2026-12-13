@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../widgets/multi_finger_gestures.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:provider/provider.dart';
@@ -79,21 +81,23 @@ class _CameraScreenState extends State<CameraScreen> {
           // Gestures above the picture: the video widget joins the gesture
           // arena too, and when it wins the tap goes nowhere.
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.of(context).maybePop(),
-              onDoubleTap: () {
-                service.setZoom(service.minZoom);
-                _showHud('${service.minZoom.toStringAsFixed(1)}×');
-              },
-              onScaleStart: (_) => _zoomAtGestureStart = service.zoom,
-              onScaleUpdate: (d) {
-                // A single finger reports a scale of 1.0 while dragging,
-                // which would otherwise fight the tap handler.
-                if (d.pointerCount < 2) return;
-                service.setZoom(_zoomAtGestureStart * d.scale);
-                _showHud('${service.zoom.toStringAsFixed(1)}×');
-              },
+            child: NoMultiFingerGestures(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(context).maybePop(),
+                onDoubleTap: () {
+                  service.setZoom(service.minZoom);
+                  _showHud('${service.minZoom.toStringAsFixed(1)}×');
+                },
+                onScaleStart: (_) => _zoomAtGestureStart = service.zoom,
+                onScaleUpdate: (d) {
+                  // A single finger reports a scale of 1.0 while dragging,
+                  // which would otherwise fight the tap handler.
+                  if (d.pointerCount < 2) return;
+                  service.setZoom(_zoomAtGestureStart * d.scale);
+                  _showHud('${service.zoom.toStringAsFixed(1)}×');
+                },
+              ),
             ),
           ),
           if (_hud != null)

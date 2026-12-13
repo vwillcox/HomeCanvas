@@ -2844,5 +2844,17 @@
   "widget.youtube.option.url.help": "Voor \"Eén video\": plak de link van de knop Delen van YouTube. Een t= erin start de video vanaf dat punt.",
   "widget.youtube.option.url.label": "Videolink",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Plak een YouTube-, Floatplane- of Nebula-link bij de instellingen van deze widget in de editor.",
-  "nowPlaying.playingFrom": "Speelt af vanaf {device}"
+  "nowPlaying.playingFrom": "Speelt af vanaf {device}",
+  "gestures.brightness": "Helderheid",
+  "gestures.volume": "Volume",
+  "gestures.playing": "Speelt af",
+  "gestures.paused": "Gepauzeerd",
+  "gestures.radioOff": "Radio uit",
+  "gestures.nextTrack": "Volgend nummer",
+  "gestures.previousTrack": "Vorig nummer",
+  "gestures.nothingPlaying": "Er speelt niets",
+  "gestures.nothingToPlay": "Niets om af te spelen",
+  "gestures.voiceOff": "Spraakbediening staat uit",
+  "settings.multiFingerGestures": "Gebaren met meerdere vingers",
+  "settings.multiFingerGesturesHelp": "Twee vingers dwars voor de helderheid, omhoog en omlaag voor het hoofdvolume, een tik om af te spelen of te pauzeren. Drie vingers omlaag om het scherm uit te zetten, omhoog om te luisteren, dwars om van nummer te wisselen."
 }
