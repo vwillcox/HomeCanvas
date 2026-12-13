@@ -341,9 +341,7 @@ class _MultiFingerGesturesState extends State<MultiFingerGestures> {
   bool get _claims => widget.enabled && !_handsOff && _chords.claims;
 
   bool _wants(PointerDownEvent e) =>
-      widget.enabled &&
-      e.kind == PointerDeviceKind.touch &&
-      !MultiFingerGestures._handsOff.contains(e.pointer);
+      widget.enabled && !MultiFingerGestures._handsOff.contains(e.pointer);
 
   @override
   void dispose() {
@@ -355,7 +353,6 @@ class _MultiFingerGesturesState extends State<MultiFingerGestures> {
   }
 
   void _down(PointerDownEvent e) {
-    if (e.kind != PointerDeviceKind.touch) return;
     // A new gesture: whatever took the last one's fingers has let go. (A
     // single tap ends with this turned away in the arena, after the finger
     // is up.)
@@ -541,7 +538,9 @@ class _MultiFingerGesturesState extends State<MultiFingerGestures> {
 /// what the fingers do is followed by the Listener round it, which sees
 /// every finger, claimed or not.
 class _ChordClaim extends OneSequenceGestureRecognizer {
-  _ChordClaim(this._owner) : super(supportedDevices: {PointerDeviceKind.touch});
+  // Any kind of pointer: Linux has reported touches as a mouse before (see
+  // _AppScrollBehavior), and only fingers come two or three at once.
+  _ChordClaim(this._owner);
 
   final _MultiFingerGesturesState _owner;
 
