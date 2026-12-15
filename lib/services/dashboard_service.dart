@@ -138,9 +138,8 @@ class DashboardService extends ChangeNotifier {
   /// The editor by IP address, for a link sent to a phone or computer —
   /// which may not resolve .local names. Null while the editor is switched
   /// off, or the address is not known yet.
-  String? get webAddress => !settings.enabled || _ip == null
-      ? null
-      : 'http://$_ip$_portSuffix';
+  String? get webAddress =>
+      !settings.enabled || _ip == null ? null : 'http://$_ip$_portSuffix';
 
   /// Reads the themes folder again, once a theme add-on has come or gone.
   /// A panel whose theme has just been taken off goes back to Glass, rather
@@ -473,10 +472,16 @@ class DashboardService extends ChangeNotifier {
       // translated in the schema.
       if (path == '/api/strings' && request.method == 'GET') {
         final l10n = L10n.instance;
+        final statuses = await l10n.statuses();
         return await _json(request, {
           'language': l10n.code,
-          'aiCreated': l10n.language.aiCreated,
-          'languages': [for (final l in kLanguages) l.toJson()],
+          'aiCreated': l10n.status.byAi > 0,
+          // Said under the list: how much is AI's, and how much checked.
+          'note': l10n.status.note,
+          'languages': [
+            for (final l in kLanguages)
+              {...l.toJson(), 'badge': statuses[l.code]?.badge},
+          ],
           'strings': {
             for (final e in l10n.strings.entries)
               if (e.key.startsWith('web.') || e.key.startsWith('category.'))

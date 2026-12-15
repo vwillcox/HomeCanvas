@@ -1,0 +1,71 @@
+# Checks the language packs whenever they, or the strings they translate,
+# change: every translation keeps its placeholders, plural forms and markup,
+# translates a string the app has, and sits in the right pack. On a pull
+# request it also writes a table of what changed, language by language, to
+# the run's summary for whoever reviews it.
+#
+# A pull request is checked with main's copy of the checker, not its own, so
+# a change can't loosen the rules it is being held to. Nothing here runs
+# what a pull request contains: the packs are only read.
+name: Translations
+
+on:
+  pull_request:
+    paths:
+      - 'l10n/**'
+      - 'assets/l10n/**'
+      - 'lib/l10n/**'
+      - 'scripts/l10n_*.py'
+      - 'scripts/test_l10n.py'
+      - '.github/workflows/translations.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'l10n/**'
+      - 'assets/l10n/**'
+      - 'lib/l10n/**'
+      - 'scripts/l10n_*.py'
+      - 'scripts/test_l10n.py'
+      - '.github/workflows/translations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translations-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check the packs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Python 3 comes with the runner; the checks need nothing else.
+      - name: The checks check themselves
+        run: python3 -m unittest scripts/test_l10n.py
+      # Once main has this checker (it can say what a pull request changes),
+      # a pull request is held to main's copy of it.
+      - name: Take the checks from the branch being changed
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git show "origin/$BASE_REF:scripts/l10n_check.py" > "$RUNNER_TEMP/l10n_check.py" 2>/dev/null \
+            && grep -q -- '--base' "$RUNNER_TEMP/l10n_check.py"; then
+            cp "$RUNNER_TEMP/l10n_check.py" scripts/l10n_check.py
+          fi
+      - name: Check every pack
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          OWNER: ${{ github.event.pull_request.author_association == 'OWNER' && '--owner' || '' }}
+        run: |
+          if [ -n "$BASE" ]; then
+            python3 scripts/l10n_check.py --base "$BASE" $OWNER
+          else
+            python3 scripts/l10n_check.py
+          fi

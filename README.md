@@ -326,11 +326,11 @@ full. Kept, to cook again.
 Spanish, Italian, Dutch, European Portuguese, Polish, Swedish, Norwegian,
 Danish, Welsh and Irish, all bundled in: pick one under Settings → System →
 Language on the panel, or under Screen in the editor, and both change together.
-Every language but British English was translated by AI and hasn't been
-checked by a person yet, which the picker says beside its name; anything a pack
-lacks shows in British English. Corrections from native speakers are welcome
-in [Discussions](https://github.com/vwillcox/HomeCanvas/discussions). Voice
-commands stay in British English for now.
+Every language but British English began as an AI's translation, and the
+picker says beside its name how much of it people have checked; anything a
+pack lacks shows in British English. Native speakers can correct and check
+them, or add a language, string by string: see [TRANSLATING.md](TRANSLATING.md).
+Voice commands stay in British English for now.
 
 **Built for a wall or desk** — panels drift slowly against burn-in; the
 screen turns itself off when idle and wakes on touch (or by voice, through
@@ -398,6 +398,18 @@ end-to-end encrypted, so even a reverse proxy in the path cannot read them.
 The Note taker's transcripts go only to the AI server you name, on your own
 network, and the dashboard editor and its pages open only in a browser
 signed in with a code from the panel's own screen.
+
+---
+
+## Contributing
+
+Bugs go in [issues](https://github.com/vwillcox/HomeCanvas/issues), questions
+and ideas in [Discussions](https://github.com/vwillcox/HomeCanvas/discussions).
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change,
+[TRANSLATING.md](TRANSLATING.md) how to help with a language, and the
+[widget catalogue](https://github.com/vwillcox/HomeCanvas-Widgets) takes new
+widgets and themes. Everyone taking part keeps to the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ---
 

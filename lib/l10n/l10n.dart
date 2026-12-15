@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:flutter/widgets.dart';
@@ -8,9 +9,10 @@ import 'package:intl/intl.dart';
 /// A language the panel can be shown in.
 @immutable
 class Language {
-  const Language(this.code, this.name, this.english, {this.aiCreated = false});
+  const Language(this.code, this.name, this.english, {this.variant = false});
 
-  /// "en-GB", "fr" — also the name of its pack, `assets/l10n/<code>.arb`.
+  /// "en-GB", "fr" — also the name of its packs, `assets/l10n/<code>.arb`
+  /// and `assets/l10n/people/<code>.arb`.
   final String code;
 
   /// What it calls itself: "Français".
@@ -19,9 +21,9 @@ class Language {
   /// What it is called in English: "French".
   final String english;
 
-  /// Translated by an AI and not yet checked by a person. Shown beside its
-  /// name wherever a language is chosen, and recorded in its pack.
-  final bool aiCreated;
+  /// A form of British English, like American English: its pack holds only
+  /// what differs, and a string it lacks is already right.
+  final bool variant;
 
   /// For Flutter's own widgets and for plural rules: "en_GB", "nb".
   String get intlCode => code.replaceAll('-', '_');
@@ -35,37 +37,241 @@ class Language {
     'code': code,
     'name': name,
     'english': english,
-    'aiCreated': aiCreated,
   };
 }
 
 /// Every language on offer. British English is the one the app is written
-/// in; every other is a pack of translations over it.
+/// in; every other is translated over it. Whether that was done by AI or by
+/// people is in its packs, not here: see [PackStatus].
+///
+/// A new language is a line here and a pack: see TRANSLATING.md.
 const kLanguages = [
   Language('en-GB', 'English (UK)', 'English (UK)'),
-  Language('en-US', 'English (US)', 'English (US)', aiCreated: true),
-  Language('fr', 'Français', 'French', aiCreated: true),
-  Language('de', 'Deutsch', 'German', aiCreated: true),
-  Language('es', 'Español', 'Spanish', aiCreated: true),
-  Language('it', 'Italiano', 'Italian', aiCreated: true),
-  Language('nl', 'Nederlands', 'Dutch', aiCreated: true),
-  Language('pt', 'Português', 'Portuguese', aiCreated: true),
-  Language('pl', 'Polski', 'Polish', aiCreated: true),
-  Language('sv', 'Svenska', 'Swedish', aiCreated: true),
-  Language('nb', 'Norsk bokmål', 'Norwegian', aiCreated: true),
-  Language('da', 'Dansk', 'Danish', aiCreated: true),
-  Language('cy', 'Cymraeg', 'Welsh', aiCreated: true),
-  Language('ga', 'Gaeilge', 'Irish', aiCreated: true),
+  Language('en-US', 'English (US)', 'English (US)', variant: true),
+  Language('fr', 'Français', 'French'),
+  Language('de', 'Deutsch', 'German'),
+  Language('es', 'Español', 'Spanish'),
+  Language('it', 'Italiano', 'Italian'),
+  Language('nl', 'Nederlands', 'Dutch'),
+  Language('pt', 'Português', 'Portuguese'),
+  Language('pl', 'Polski', 'Polish'),
+  Language('sv', 'Svenska', 'Swedish'),
+  Language('nb', 'Norsk bokmål', 'Norwegian'),
+  Language('da', 'Dansk', 'Danish'),
+  Language('cy', 'Cymraeg', 'Welsh'),
+  Language('ga', 'Gaeilge', 'Irish'),
 ];
 
 const kSourceLanguage = 'en-GB';
 
+/// Where a language's words come from, read from its packs.
+@immutable
+class PackStatus {
+  const PackStatus({
+    this.total = 0,
+    this.byPeople = 0,
+    this.byAi = 0,
+    this.outdated = 0,
+    this.translators = const [],
+    this.variant = false,
+  });
+
+  /// British English, and the status of a language whose packs can't be
+  /// read: nothing to say about it.
+  static const source = PackStatus(variant: true);
+
+  /// Works it out from the British [source] keys, the AI's pack and
+  /// people's (only their translations still up to date).
+  factory PackStatus.measure({
+    required Set<String> source,
+    required Map<String, String> ai,
+    required PeoplePack people,
+    bool variant = false,
+  }) {
+    final known = source.isNotEmpty
+        ? source
+        : {...ai.keys, ...people.strings.keys};
+    final byPeople = people.strings.keys.where(known.contains).length;
+    final byAi = ai.keys
+        .where((k) => known.contains(k) && !people.strings.containsKey(k))
+        .length;
+    return PackStatus(
+      total: known.length,
+      byPeople: byPeople,
+      byAi: byAi,
+      outdated: people.outdated.where(known.contains).length,
+      translators: people.translators,
+      variant: variant,
+    );
+  }
+
+  /// Strings in the app.
+  final int total;
+
+  /// Shown in a person's words: translated or checked by someone, against
+  /// the British English as it is now.
+  final int byPeople;
+
+  /// Shown in the AI's words: nobody has checked them yet.
+  final int byAi;
+
+  /// People's translations of British English that has changed since. The
+  /// AI's (or the British) is shown instead until someone looks again.
+  final int outdated;
+
+  /// Who translated or checked it, as they asked to be credited.
+  final List<String> translators;
+
+  /// Nothing can be missing: British English itself, or a form of it.
+  final bool variant;
+
+  /// Strings shown in British English because nobody has translated them.
+  int get missing => variant ? 0 : math.max(0, total - byPeople - byAi);
+
+  /// Of what is translated, how much a person has checked: 1–99 for some
+  /// but not all, so neither 0 nor 100 is ever rounded to.
+  int get checkedPercent => _percent(byPeople, byPeople + byAi);
+
+  /// Of every string, how much is translated at all.
+  int get translatedPercent =>
+      _percent(byPeople + byAi, byPeople + byAi + missing);
+
+  static int _percent(int part, int whole) {
+    if (whole <= 0 || part >= whole) return 100;
+    if (part <= 0) return 0;
+    return (part * 100 ~/ whole).clamp(1, 99);
+  }
+
+  /// Beside the language's name wherever one is chosen: "AI-created",
+  /// "AI · 40% checked", "60% translated", or nothing once people have
+  /// written all of it.
+  String? get badge {
+    if (byAi > 0) {
+      return byPeople == 0
+          ? tr('settings.language.aiCreated', 'AI-created')
+          : tr('settings.language.aiPartChecked', 'AI · {percent}% checked', {
+              'percent': checkedPercent,
+            });
+    }
+    if (missing > 0) {
+      return tr('settings.language.partTranslated', '{percent}% translated', {
+        'percent': translatedPercent,
+      });
+    }
+    return null;
+  }
+
+  /// Under Language in Settings: [name], and who wrote it if not people.
+  String describe(String name) {
+    if (byAi > 0) {
+      return byPeople == 0
+          ? tr(
+              'settings.language.aiSubtitle',
+              '{name} — translated by AI and not yet checked by a person',
+              {'name': name},
+            )
+          : tr(
+              'settings.language.partCheckedSubtitle',
+              '{name} — translated by AI, {percent}% checked by people so far',
+              {'name': name, 'percent': checkedPercent},
+            );
+    }
+    if (missing > 0) {
+      return tr(
+        'settings.language.partTranslatedSubtitle',
+        '{name} — {percent}% translated so far; the rest is in British English',
+        {'name': name, 'percent': translatedPercent},
+      );
+    }
+    return name;
+  }
+
+  /// Under the editor's language list, or null for nothing to say.
+  String? get note {
+    if (byAi > 0) {
+      return byPeople == 0
+          ? tr(
+              'web.editor.aiNote',
+              'Translated by AI and not yet checked by a person, so some '
+                  'wording may be off.',
+            )
+          : tr(
+              'settings.language.partCheckedNote',
+              'Translated by AI, and {percent}% checked by people so far, so '
+                  'some wording may be off.',
+              {'percent': checkedPercent},
+            );
+    }
+    if (missing > 0) {
+      return tr(
+        'settings.language.partTranslatedNote',
+        '{percent}% translated so far: the rest is in British English.',
+        {'percent': translatedPercent},
+      );
+    }
+    return null;
+  }
+}
+
+/// A language's pack of people's translations, `assets/l10n/people/<code>.arb`:
+/// the strings someone has translated or checked, which win over the AI's.
+@immutable
+class PeoplePack {
+  const PeoplePack({
+    this.strings = const {},
+    this.outdated = const {},
+    this.translators = const [],
+  });
+
+  static const empty = PeoplePack();
+
+  /// Up to date: written against the British English as it is now.
+  final Map<String, String> strings;
+
+  /// Keys whose British English changed after they were translated, marked
+  /// `"@key": {"x-outdated": "…"}`. Left out of [strings] until someone
+  /// brings them up to date.
+  final Set<String> outdated;
+
+  /// `@@x-translators`: who to thank.
+  final List<String> translators;
+
+  static PeoplePack parse(String raw) {
+    final json = jsonDecode(raw);
+    if (json is! Map) return empty;
+    final outdated = <String>{
+      for (final e in json.entries)
+        if (e.key is String &&
+            (e.key as String).startsWith('@') &&
+            !(e.key as String).startsWith('@@') &&
+            e.value is Map &&
+            (e.value as Map).containsKey('x-outdated'))
+          (e.key as String).substring(1),
+    };
+    final names = json['@@x-translators'];
+    return PeoplePack(
+      strings: {
+        for (final e in L10n.parsePack(raw).entries)
+          if (!outdated.contains(e.key)) e.key: e.value,
+      },
+      outdated: outdated,
+      translators: [
+        if (names is List)
+          for (final n in names)
+            if (n is String && n.trim().isNotEmpty) n.trim(),
+      ],
+    );
+  }
+}
+
 /// The words the panel shows, in the language chosen for it.
 ///
 /// Every string is written in the code in British English, with a key:
-/// `tr('settings.title', 'Settings')`. A pack supplies the same keys in
-/// another language; anything it lacks falls back to the British text, so a
-/// half-finished translation shows English rather than blanks.
+/// `tr('settings.title', 'Settings')`. Each language has up to two packs of
+/// the same keys: the AI's, `assets/l10n/<code>.arb`, and people's,
+/// `assets/l10n/people/<code>.arb`, which wins string by string. Anything
+/// neither has falls back to the British text, so a half-finished
+/// translation shows English rather than blanks.
 ///
 /// Strings may carry ICU-style placeholders — `{name}` — and plurals:
 /// `{count, plural, one{# share} other{# shares}}`, with each language's own
@@ -78,9 +284,13 @@ class L10n extends ChangeNotifier {
 
   Language _language = kLanguages.first;
   Map<String, String> _strings = const {};
+  PackStatus _status = PackStatus.source;
 
   Language get language => _language;
   String get code => _language.code;
+
+  /// Who wrote the words of the current language.
+  PackStatus get status => _status;
 
   /// Every translated string in the current language, by key — for the
   /// browser editor, which translates itself from the same packs.
@@ -92,30 +302,93 @@ class L10n extends ChangeNotifier {
       (l) => l.code == code,
       orElse: () => kLanguages.first,
     );
-    var strings = const <String, String>{};
-    if (language.code != kSourceLanguage) {
+    final packs = await _read(language, bundle ?? rootBundle);
+    _language = language;
+    _strings = {...packs.ai, ...packs.people.strings};
+    _status = packs.status;
+    notifyListeners();
+  }
+
+  Map<String, PackStatus>? _statuses;
+
+  /// The status of every language, for a list to choose from. Read once:
+  /// the packs are part of the app and don't change while it runs.
+  Future<Map<String, PackStatus>> statuses({AssetBundle? bundle}) async {
+    if (bundle == null && _statuses != null) return _statuses!;
+    final out = <String, PackStatus>{
+      for (final l in kLanguages)
+        l.code: (await _read(l, bundle ?? rootBundle)).status,
+    };
+    if (bundle == null) _statuses = out;
+    return out;
+  }
+
+  Set<String>? _sourceKeys;
+
+  /// [language]'s two packs, and what they add up to. A pack that isn't
+  /// there is simply empty.
+  Future<({Map<String, String> ai, PeoplePack people, PackStatus status})>
+  _read(Language language, AssetBundle bundle) async {
+    if (language.code == kSourceLanguage) {
+      return (
+        ai: const <String, String>{},
+        people: PeoplePack.empty,
+        status: PackStatus.source,
+      );
+    }
+    Future<String?> load(String path) async {
       try {
-        final raw = await (bundle ?? rootBundle).loadString(
-          'assets/l10n/${language.code}.arb',
-        );
-        strings = parsePack(raw);
-      } catch (e) {
-        debugPrint('L10n: no pack for ${language.code}: $e');
+        return await bundle.loadString(path, cache: false);
+      } catch (_) {
+        return null;
       }
     }
-    _language = language;
-    _strings = strings;
-    notifyListeners();
+
+    final aiRaw = await load('assets/l10n/${language.code}.arb');
+    final peopleRaw = await load('assets/l10n/people/${language.code}.arb');
+    if (aiRaw == null && peopleRaw == null) {
+      debugPrint('L10n: no pack for ${language.code}');
+    }
+    final ai = aiRaw == null ? const <String, String>{} : parsePack(aiRaw);
+    var people = PeoplePack.empty;
+    try {
+      if (peopleRaw != null) people = PeoplePack.parse(peopleRaw);
+    } catch (e) {
+      debugPrint('L10n: people\'s pack for ${language.code} unreadable: $e');
+    }
+    // The British source, for how many strings there are in all. A bundle
+    // made for a test may not have it: the packs' own keys stand in.
+    var source = bundle == rootBundle ? _sourceKeys : null;
+    if (source == null) {
+      final raw = await load('l10n/en-GB.arb');
+      source = raw == null ? const <String>{} : parsePack(raw).keys.toSet();
+      if (bundle == rootBundle) _sourceKeys = source;
+    }
+    return (
+      ai: ai,
+      people: people,
+      status: PackStatus.measure(
+        source: source,
+        ai: ai,
+        people: people,
+        variant: language.variant,
+      ),
+    );
   }
 
   /// Uses [strings] as the pack for [code] — for tests.
   @visibleForTesting
-  void debugUse(String code, Map<String, String> strings) {
+  void debugUse(
+    String code,
+    Map<String, String> strings, {
+    PackStatus status = PackStatus.source,
+  }) {
     _language = kLanguages.firstWhere(
       (l) => l.code == code,
       orElse: () => Language(code, code, code),
     );
     _strings = strings;
+    _status = status;
     notifyListeners();
   }
 

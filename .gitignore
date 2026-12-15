@@ -75,3 +75,6 @@ __pycache__/
 # scripts/widget-build.sh for the build, and their tests when asked for.
 lib/dashboard/widgets/custom/addons/
 test/addons/
+
+# Translators' spreadsheets (scripts/l10n_people.py sheet)
+/*-translations.csv

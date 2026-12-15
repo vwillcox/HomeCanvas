@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/vwillcox/HomeCanvas/discussions
+    about: Ask how to do something, show your panel, or suggest something new.
+  - name: A widget or a theme
+    url: https://github.com/vwillcox/HomeCanvas-Widgets
+    about: Widgets and themes live in the catalogue's own repository; send new ones, and report problems with them, there.

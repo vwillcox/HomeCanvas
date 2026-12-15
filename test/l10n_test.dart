@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -76,23 +79,103 @@ void main() {
       });
       await L10n.instance.use('de', bundle: bundle);
       expect(L10n.instance.code, 'de');
-      expect(L10n.instance.language.aiCreated, isTrue);
+      expect(L10n.instance.status.byAi, 1);
+      expect(L10n.instance.status.badge, 'AI-created');
       expect(tr('a.b', 'Hello'), 'Hallo');
 
       await L10n.instance.use('xx', bundle: bundle);
       expect(L10n.instance.code, 'en-GB');
+      expect(L10n.instance.status.badge, isNull);
       expect(tr('a.b', 'Hello'), 'Hello');
     },
   );
 
-  test('every language is offered by its own name, and AI ones say so', () {
-    expect(kLanguages.first.code, kSourceLanguage);
-    expect(kLanguages.first.aiCreated, isFalse);
-    for (final l in kLanguages.skip(1)) {
-      expect(l.aiCreated, isTrue, reason: l.code);
-    }
-    expect({for (final l in kLanguages) l.code}, hasLength(kLanguages.length));
+  test('people\'s translations win over the AI\'s, string by string', () async {
+    final bundle = _Bundle({
+      'l10n/en-GB.arb':
+          '{"@@locale": "en-GB", "a.one": "One", "a.two": "Two", '
+          '"a.three": "Three", "a.four": "Four"}',
+      'assets/l10n/fr.arb':
+          '{"@@locale": "fr", "@@x-ai-created": true, "a.one": "Un (IA)", '
+          '"a.two": "Deux (IA)", "a.three": "Trois (IA)", '
+          '"a.four": "Quatre (IA)"}',
+      'assets/l10n/people/fr.arb':
+          '{"@@locale": "fr", "@@x-translators": ["Camille (@camille)"], '
+          '"a.one": "Un", "a.three": "Trois", '
+          '"@a.three": {"x-outdated": "Three things"}, "a.gone": "Parti"}',
+    });
+    await L10n.instance.use('fr', bundle: bundle);
+    expect(tr('a.one', 'One'), 'Un');
+    expect(tr('a.two', 'Two'), 'Deux (IA)');
+    // Out of date: the AI's, translated from the British as it is now.
+    expect(tr('a.three', 'Three'), 'Trois (IA)');
+
+    final status = L10n.instance.status;
+    expect(status.total, 4);
+    expect(status.byPeople, 1, reason: 'a.gone is not in the app');
+    expect(status.byAi, 3);
+    expect(status.outdated, 1);
+    expect(status.translators, ['Camille (@camille)']);
+    expect(status.checkedPercent, 25);
+    expect(status.badge, 'AI · 25% checked');
+    expect(
+      status.describe('Français'),
+      'Français — translated by AI, 25% checked by people so far',
+    );
   });
+
+  test('what the language list says, by who wrote the words', () {
+    // All the AI's.
+    var s = const PackStatus(total: 100, byAi: 100);
+    expect(s.badge, 'AI-created');
+    expect(s.note, startsWith('Translated by AI and not yet checked'));
+    // Some checked; never rounded to 0% or 100% while it isn't.
+    s = const PackStatus(total: 1000, byPeople: 1, byAi: 999);
+    expect(s.badge, 'AI · 1% checked');
+    s = const PackStatus(total: 1000, byPeople: 999, byAi: 1);
+    expect(s.badge, 'AI · 99% checked');
+    // All people's: nothing to say.
+    s = const PackStatus(total: 100, byPeople: 100);
+    expect(s.badge, isNull);
+    expect(s.note, isNull);
+    expect(s.describe('Cymraeg'), 'Cymraeg');
+    // People's, unfinished, with no AI's under it: the rest is British.
+    s = const PackStatus(total: 100, byPeople: 60);
+    expect(s.badge, '60% translated');
+    expect(
+      s.describe('Íslenska'),
+      'Íslenska — 60% translated so far; the rest is in British English',
+    );
+    // US English only holds what differs: nothing is ever missing.
+    s = const PackStatus(total: 2000, byPeople: 44, variant: true);
+    expect(s.badge, isNull);
+    s = const PackStatus(total: 2000, byAi: 44, variant: true);
+    expect(s.badge, 'AI-created');
+  });
+
+  test('every language is offered by its own name, once', () {
+    expect(kLanguages.first.code, kSourceLanguage);
+    expect({for (final l in kLanguages) l.code}, hasLength(kLanguages.length));
+    expect(kLanguages.where((l) => l.variant).map((l) => l.code), ['en-US']);
+  });
+
+  test('every language bundled has a pack, and the AI\'s say so', () async {
+    final statuses = await L10n.instance.statuses(bundle: _DiskBundle());
+    for (final l in kLanguages.skip(1)) {
+      final s = statuses[l.code]!;
+      expect(s.byAi + s.byPeople, greaterThan(0), reason: l.code);
+    }
+  });
+}
+
+/// The app's own assets, read from the checkout.
+class _DiskBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async {
+    final f = File(key);
+    if (!f.existsSync()) throw StateError('no $key');
+    return ByteData.sublistView(f.readAsBytesSync());
+  }
 }
 
 class _Bundle extends CachingAssetBundle {
@@ -103,6 +186,6 @@ class _Bundle extends CachingAssetBundle {
   Future<ByteData> load(String key) async {
     final s = files[key];
     if (s == null) throw StateError('no $key');
-    return ByteData.sublistView(Uint8List.fromList(s.codeUnits));
+    return ByteData.sublistView(Uint8List.fromList(utf8.encode(s)));
   }
 }

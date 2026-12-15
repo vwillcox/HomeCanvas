@@ -1,0 +1,48 @@
+name: Help translate a language
+description: Offer to check a whole language, or to add one HomeCanvas doesn't have yet.
+title: "[Translation] Helping with "
+labels: ["translation", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Saying so here first means two people don't do the same work, and that it can be reviewed by someone who reads the language. How the packs work, and the rules every translation keeps, are in [TRANSLATING.md](https://github.com/vwillcox/HomeCanvas/blob/main/TRANSLATING.md).
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Its name in its own words and in English, and its code if you know it (the BCP 47 code, such as `fr` or `pt-BR`).
+      placeholder: Íslenska (Icelandic), is
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What you'd like to do
+      multiple: true
+      options:
+        - Check the AI's translation, and correct it where it's wrong
+        - Add a language HomeCanvas doesn't have yet
+        - Look over other people's changes to this language
+    validations:
+      required: true
+  - type: dropdown
+    id: speaker
+    attributes:
+      label: How well you know it
+      options:
+        - It's my first language
+        - I speak it fluently
+        - I'm learning it
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Anything else
+      description: Which parts you'll start with, a word list your language's apps use, words the AI keeps getting wrong…
+  - type: input
+    id: credit
+    attributes:
+      label: Credit (optional)
+      description: How to name you among the language's translators, such as "Camille (@camille)".

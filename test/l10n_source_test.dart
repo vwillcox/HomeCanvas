@@ -16,8 +16,13 @@ import 'needs_addons.dart';
 ///
 ///     L10N_WRITE=1 flutter test test/l10n_source_test.dart
 ///
+/// Writing it also marks people's translations of any string whose British
+/// English changed as out of date (see [markOutdated]), and lists the keys
+/// the AI's packs need translating again.
+///
 /// Without L10N_WRITE this checks it is up to date, and that every pack in
-/// `assets/l10n/` only has keys the source has, with the same placeholders.
+/// `assets/l10n/` and `assets/l10n/people/` only has keys the source has,
+/// with the same placeholders.
 void main() {
   setUpAll(registerBuiltInWidgets);
 
@@ -33,6 +38,31 @@ void main() {
       ...source,
     });
     if (Platform.environment['L10N_WRITE'] == '1') {
+      if (file.existsSync()) {
+        final before = L10n.parsePack(file.readAsStringSync());
+        final changed = [
+          for (final e in source.entries)
+            if (before[e.key] case final was? when was != e.value) e.key,
+        ];
+        if (changed.isNotEmpty) {
+          // ignore: avoid_print
+          print(
+            'British English changed for ${changed.length} strings; the '
+            'AI\'s packs need these translated again:\n  '
+            '${changed.join('\n  ')}',
+          );
+        }
+        final people = Directory('assets/l10n/people');
+        for (final f
+            in people.existsSync()
+                ? people.listSync().whereType<File>()
+                : const <File>[]) {
+          if (!f.path.endsWith('.arb')) continue;
+          final raw = f.readAsStringSync();
+          final marked = markOutdated(raw, before, source);
+          if (marked != raw) f.writeAsStringSync(marked);
+        }
+      }
       file.parent.createSync(recursive: true);
       file.writeAsStringSync('$written\n');
     }
@@ -45,18 +75,71 @@ void main() {
     );
   });
 
+  test('a changed British string marks people\'s translation out of date', () {
+    const before = {'a.one': 'Settings', 'a.two': 'Close', 'a.three': 'Open'};
+    const after = {'a.one': 'Settings and help', 'a.two': 'Close'};
+    const pack =
+        '{\n'
+        '  "@@locale": "fr",\n'
+        '  "@@x-translators": ["Camille"],\n'
+        '  "a.two": "Fermer",\n'
+        '  "a.one": "Réglages"\n'
+        '}\n';
+    final marked = markOutdated(pack, before, after);
+    final json = jsonDecode(marked) as Map;
+    expect(json['@a.one'], {'x-outdated': 'Settings'});
+    expect(json.containsKey('@a.two'), isFalse);
+    expect(json['a.one'], 'Réglages', reason: 'a person\'s words are kept');
+    // Headers first, then each string with its note after it, by key.
+    expect(json.keys.toList(), [
+      '@@locale',
+      '@@x-translators',
+      'a.one',
+      '@a.one',
+      'a.two',
+    ]);
+    final people = PeoplePack.parse(marked);
+    expect(people.strings, {'a.two': 'Fermer'});
+    expect(people.outdated, {'a.one'});
+    // Marked once: the English it was made from is kept, however many
+    // times the British changes after.
+    final again = markOutdated(marked, after, {
+      'a.one': 'Settings, help and more',
+      'a.two': 'Close',
+    });
+    expect((jsonDecode(again) as Map)['@a.one'], {'x-outdated': 'Settings'});
+    // Nothing changed, nothing written.
+    expect(markOutdated(pack, after, after), pack);
+  });
+
   test('every pack translates keys the app has, placeholders intact', () {
     if (skippedWithoutAddons()) return;
     final source = sourceStrings();
-    for (final f in Directory('assets/l10n').listSync().whereType<File>()) {
+    final people = Directory('assets/l10n/people');
+    for (final f in [
+      ...Directory('assets/l10n').listSync().whereType<File>(),
+      if (people.existsSync()) ...people.listSync().whereType<File>(),
+    ]) {
       if (!f.path.endsWith('.arb')) continue;
       final pack = L10n.parsePack(f.readAsStringSync());
       final json = jsonDecode(f.readAsStringSync()) as Map;
       expect(
-        json['@@x-ai-created'],
-        isNotNull,
-        reason: '${f.path} must say whether an AI created it',
+        json['@@locale'],
+        f.uri.pathSegments.last.replaceAll('.arb', ''),
+        reason: '${f.path}: "@@locale" must be its language',
       );
+      expect(
+        kLanguages.any((l) => l.code == json['@@locale']),
+        isTrue,
+        reason: '${f.path}: its language must be in kLanguages',
+      );
+      if (!f.path.contains('/people/')) {
+        expect(
+          json['@@x-ai-created'],
+          isNotNull,
+          reason: '${f.path} must say whether an AI created it',
+        );
+      }
       for (final e in pack.entries) {
         expect(
           source,
@@ -74,6 +157,53 @@ void main() {
       }
     }
   });
+}
+
+/// People's pack [raw], with every translation whose British English is
+/// different in [after] from [before] marked out of date:
+/// `"@key": {"x-outdated": "<the British it was translated from>"}`. The
+/// panel then shows the AI's translation (or the British) in its place,
+/// until a person brings it up to date and takes the mark away. A person's
+/// words are never deleted. Returns [raw] itself if nothing changed.
+String markOutdated(
+  String raw,
+  Map<String, String> before,
+  Map<String, String> after,
+) {
+  final json = (jsonDecode(raw) as Map).cast<String, Object?>();
+  var changed = false;
+  for (final key in json.keys.toList()) {
+    if (key.startsWith('@')) continue;
+    final was = before[key];
+    final now = after[key];
+    if (was == null || now == null || was == now) continue;
+    if (json.containsKey('@$key')) continue;
+    json['@$key'] = {'x-outdated': was};
+    changed = true;
+  }
+  if (!changed) return raw;
+  return '${const JsonEncoder.withIndent('  ').convert(peopleOrder(json))}\n';
+}
+
+/// A people's pack in the order the tools write it: its headers, then each
+/// string by key with its `@key` note after it.
+Map<String, Object?> peopleOrder(Map<String, Object?> json) {
+  final keys = json.keys.where((k) => !k.startsWith('@')).toList()..sort();
+  return {
+    for (final e in json.entries)
+      if (e.key.startsWith('@@')) e.key: e.value,
+    for (final k in keys) ...{
+      k: json[k],
+      if (json.containsKey('@$k')) '@$k': json['@$k'],
+    },
+    // A note for a string the pack doesn't have: kept, for the checks to
+    // point out.
+    for (final e in json.entries)
+      if (e.key.startsWith('@') &&
+          !e.key.startsWith('@@') &&
+          !json.containsKey(e.key.substring(1)))
+        e.key: e.value,
+  };
 }
 
 /// The names in a string's placeholders: {name}, {count, plural, …}.
