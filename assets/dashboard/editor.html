@@ -577,7 +577,8 @@
       <div class="panelBody">
         <label class="field" for="language" data-t="web.editor.language">Language</label>
         <select id="language" disabled></select>
-        <p class="help" id="languageNote" hidden data-t="web.editor.aiNote">Translated by AI and not yet checked by a person, so some wording may be off.</p>
+        <p class="help" id="languageNote" hidden><span id="languageNoteText"></span>
+          <a href="https://github.com/vwillcox/HomeCanvas/blob/main/TRANSLATING.md" target="_blank" rel="noopener" data-t="web.editor.helpTranslate">Help translate it</a></p>
         <label class="field" for="brightness" data-t="web.editor.brightness">Brightness</label>
         <div class="rangeRow">
           <input type="range" id="brightness" min="5" max="100" step="1" disabled>
@@ -754,8 +755,9 @@ const api = {
 };
 
 /* The language picker: each language by its own name, what that is in
-   English, and whether an AI translated it. Changing it changes the panel
-   too, and reloads the editor in the new language. */
+   English, and how much of it an AI wrote and people have checked — the
+   panel says which. Changing it changes the panel too, and reloads the
+   editor in the new language. */
 function renderLanguage() {
   const sel = document.getElementById("language");
   if (!LANGUAGES.length) return;
@@ -765,13 +767,13 @@ function renderLanguage() {
     o.value = l.code;
     o.textContent = l.name +
       (l.english !== l.name ? " — " + l.english : "") +
-      (l.aiCreated ? " · " + t("web.editor.aiCreated", "AI-created") : "");
+      (l.badge ? " · " + l.badge : "");
     sel.appendChild(o);
   }
   sel.value = LANGUAGE;
   sel.disabled = false;
-  const current = LANGUAGES.find(l => l.code === LANGUAGE);
-  document.getElementById("languageNote").hidden = !(current && current.aiCreated);
+  document.getElementById("languageNoteText").textContent = LANGUAGE_NOTE || "";
+  document.getElementById("languageNote").hidden = !LANGUAGE_NOTE;
   sel.onchange = async () => {
     if (state.dirty && !confirm(t("web.editor.languageUnsaved",
         "Changing the language reloads the editor, and unsaved changes to the dashboard will be lost. Change it anyway?"))) {

@@ -91,8 +91,12 @@ flutter:
     - assets/dashboard/example_widget.dart
     - assets/dashboard/i18n.js
     - assets/dashboard/session.js
-    # Language packs: one ARB file each, keyed by string id.
+    # Language packs: one ARB file each, keyed by string id. The AI's packs,
+    # then people's, which win string by string; and the British source,
+    # for how much of each language is translated (see TRANSLATING.md).
     - assets/l10n/
+    - assets/l10n/people/
+    - l10n/en-GB.arb
     # Also listed as assets so the browser editor can be served the same
     # files, and its preview shows the typeface the panel will actually use.
     - assets/fonts/

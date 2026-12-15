@@ -6,7 +6,7 @@ import '../services/config_service.dart';
 
 /// Settings' language row: the language in use, and a list to choose
 /// another from. Each is listed by its own name, with what it is called in
-/// English and whether an AI translated it.
+/// English and how much of it an AI wrote and people have checked.
 class LanguageTile extends StatelessWidget {
   const LanguageTile({super.key});
 
@@ -16,15 +16,7 @@ class LanguageTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(Icons.translate),
       title: Text(tr('settings.language.title', 'Language')),
-      subtitle: Text(
-        current.aiCreated
-            ? tr(
-                'settings.language.aiSubtitle',
-                '{name} — translated by AI and not yet checked by a person',
-                {'name': current.name},
-              )
-            : current.name,
-      ),
+      subtitle: Text(L10n.instance.status.describe(current.name)),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => _choose(context),
     );
@@ -32,6 +24,8 @@ class LanguageTile extends StatelessWidget {
 
   Future<void> _choose(BuildContext context) async {
     final config = context.read<ConfigService>();
+    final statuses = await L10n.instance.statuses();
+    if (!context.mounted) return;
     final chosen = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -66,7 +60,7 @@ class LanguageTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (l.aiCreated) _AiChip(),
+                  if (statuses[l.code]?.badge case final badge?) _Badge(badge),
                 ],
               ),
             ),
@@ -79,7 +73,12 @@ class LanguageTile extends StatelessWidget {
   }
 }
 
-class _AiChip extends StatelessWidget {
+/// "AI-created", "AI · 40% checked", "60% translated".
+class _Badge extends StatelessWidget {
+  const _Badge(this.text);
+
+  final String text;
+
   @override
   Widget build(BuildContext context) {
     final colour = Theme.of(context).colorScheme.primary;
@@ -90,7 +89,7 @@ class _AiChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        tr('settings.language.aiCreated', 'AI-created'),
+        text,
         style: TextStyle(
           color: colour,
           fontSize: 13,

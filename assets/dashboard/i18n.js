@@ -11,6 +11,9 @@
 let WORDS = {};
 let LANGUAGE = "en-GB";
 let LANGUAGES = [];
+/* What to say about the current language's translation, if anything: how
+   much an AI wrote and people have checked. In the panel's language. */
+let LANGUAGE_NOTE = null;
 
 function t(key, english, args) {
   const s = WORDS[key] ?? english;
@@ -98,6 +101,7 @@ async function loadWords() {
     WORDS = r.strings || {};
     LANGUAGE = r.language || "en-GB";
     LANGUAGES = r.languages || [];
+    LANGUAGE_NOTE = r.note || null;
     document.documentElement.lang = LANGUAGE;
     translatePage();
   } catch {

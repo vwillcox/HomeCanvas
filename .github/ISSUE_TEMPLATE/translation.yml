@@ -1,0 +1,70 @@
+name: Translation correction
+description: Wording that is wrong, awkward or missing in a language. No git needed.
+title: "[Translation] "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Every language but British English began as an AI's translation, so a native speaker's eye is exactly what it needs. Say what's wrong here and it will be put right; you don't need git or a pull request.
+
+        Going through a lot of a language? [TRANSLATING.md](https://github.com/vwillcox/HomeCanvas/blob/main/TRANSLATING.md) has a spreadsheet for it, and says how to send a pull request.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English (US)
+        - Français (French)
+        - Deutsch (German)
+        - Español (Spanish)
+        - Italiano (Italian)
+        - Nederlands (Dutch)
+        - Português (Portuguese)
+        - Polski (Polish)
+        - Svenska (Swedish)
+        - Norsk bokmål (Norwegian)
+        - Dansk (Danish)
+        - Cymraeg (Welsh)
+        - Gaeilge (Irish)
+        - Another language (say which below)
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where it appears
+      description: The screen, tile or page of the editor. The string's key too, if you know it (from `l10n/en-GB.arb`). A screenshot helps.
+      placeholder: Settings → System → Language, under the title
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
+      description: Keep anything in {curly braces} as it is, by the same name; the panel fills those in.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why (optional)
+      description: Grammar, a more natural word, the term phones and computers use in your language…
+  - type: input
+    id: credit
+    attributes:
+      label: Credit (optional)
+      description: How to name you among the language's translators, such as "Camille (@camille)". Leave it empty not to be named.
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Licence
+      options:
+        - label: I offer this translation under the MIT licence the project carries.
+          required: true
