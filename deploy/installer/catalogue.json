@@ -417,7 +417,7 @@
     {
       "type": "pomodoro",
       "name": "Pomodoro",
-      "description": "A Pomodoro timer: focus sessions with a short break after each and a long break after every round. Tap to start, pause or skip.",
+      "description": "A Pomodoro timer: focus sessions with a short break after each and a long break after every round, with a sound when a phase ends. Tap to start, pause or skip.",
       "category": "Time & day",
       "width": 3,
       "height": 2
