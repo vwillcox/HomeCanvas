@@ -27,11 +27,13 @@ What the repository does to fit Weblate:
   once the words change, because Weblate keeps the mark when someone edits
   the string.
 
+ARB files can't store **Needs editing**, so the project's translation
+quality filter keeps those strings on Weblate: a string marked that way is
+left out of Weblate's commits, and the file keeps its last finished words,
+until someone finishes it.
+
 What Weblate can't do here:
 
-- ARB files can't store **Needs editing**, so a string saved that way reaches
-  the panel as a finished translation. TRANSLATING.md asks translators not to
-  use it.
 - It can't change `@@x-translators`. Translators are named in Weblate's
   commits and on its page; anyone who wants to be in the pack's list too
   asks, and the maintainer adds them.
@@ -59,12 +61,23 @@ Weblate links in TRANSLATING.md and the README lead nowhere.
 4. In the project's settings:
    - **Access control:** Public.
    - **Translation instructions:**
-     `Read [TRANSLATING.md](https://github.com/vwillcox/HomeCanvas/blob/main/TRANSLATING.md) first: the rules, and the words already chosen for your language.`
+
+     ```
+     Read [TRANSLATING.md](https://github.com/vwillcox/HomeCanvas/blob/main/TRANSLATING.md) first: the rules, and the words already chosen for your language.
+
+     - The AI's translation is among the suggestions. Take it as it is if it's right (that counts as checked by a person), or correct it.
+     - Not sure of one? Save it as "Needs editing": it stays here, out of the app, until someone finishes it.
+     - Keep every {placeholder}, plural case and HTML tag exactly as in the British English.
+     ```
+
    - **Translation license:** MIT License. The Libre plan needs one.
-   - **Adding new translation:** Contact maintainers. A new language
-     needs a line in `kLanguages` as well as a file, so it's added by hand
-     (see [Adding a language](../TRANSLATING.md#adding-a-language)).
+   - **Adding new translation** (Workflow; untick *Inherit from workspace*
+     above it first): Contact maintainers. A new language needs a line in
+     `kLanguages` as well as a file, so it's added by hand (see
+     [Adding a language](../TRANSLATING.md#adding-a-language)).
    - **Enable reviews:** off. The pull request is the review.
+   - **Translation quality filter:** Skip translations marked as needing
+     editing.
    - **Translation memory:** leave the project's own on, as it is by default.
 5. **Connect GitHub account** from the workspace, and install the Hosted
    Weblate app on your GitHub account with access to the HomeCanvas
@@ -87,7 +100,7 @@ would rewrite every line of every pack.
 | Version control system | GitHub pull requests |
 | Source code repository | `https://github.com/vwillcox/HomeCanvas.git` |
 | Repository branch | `main` |
-| Push branch | `weblate`: its pull requests come from this branch. Empty makes them come from a fork. |
+| Push branch | `weblate-translations`: its pull requests come from this branch. Empty makes them come from a fork. |
 | File format | ARB file |
 | File mask | `assets/l10n/people/*.arb` |
 | Monolingual base language file | `l10n/en-GB.arb` |
@@ -128,7 +141,8 @@ Nobody can edit it, so it never commits anything.
    memory** page), and check that Weblate Translation Memory is turned on
    among the project's automatic suggestions.
 2. Translate one string, then under **Repository maintenance** choose
-   **Commit** and **Push**. A pull request opens from the `weblate` branch.
+   **Commit** and **Push**. A pull request opens from the
+   `weblate-translations` branch.
 3. On it: only `assets/l10n/people/fr.arb` has changed, still indented by
    2 spaces, and the translation checks pass. GitHub may hold the first run
    until you approve it.
@@ -139,12 +153,13 @@ is public.
 
 ## Looking after it
 
-- **Weblate's pull request.** There is one at a time, from `weblate`, and
-  it gathers more commits until it's merged. Its checks' summary lists every
-  string changed beside the British, as for anyone else's. Merge it with a
-  merge commit, never squash or rebase: Weblate then recognises its own
-  commits on `main`. If it gets stuck after a squash, use **Reset and
-  reapply translations** under Repository maintenance.
+- **Weblate's pull request.** There is one at a time, from
+  `weblate-translations`, and it gathers more commits until it's merged. Its
+  checks' summary lists every string changed beside the British, as for
+  anyone else's. Merge it with a merge commit, never squash or rebase:
+  Weblate then recognises its own commits on `main`. If it gets stuck after
+  a squash, use **Reset and reapply translations** under Repository
+  maintenance.
 - **Strings change in the code.** `L10N_WRITE=1` changes people's packs too
   (marks, and strings the app no longer has), so merge Weblate's open pull
   request first. If it has changes not yet committed, **Commit** and

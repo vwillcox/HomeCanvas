@@ -69,9 +69,8 @@ checks run on it, and the maintainer reviews it before it's merged.
 
 - The [rules](#the-rules-every-translation-keeps) hold there too. Weblate
   points out a placeholder or plural that doesn't match as you type.
-- **Needs editing** can't be stored in the file, so a string you leave
-  marked that way still reaches the panel as finished. If you're not sure
-  of one, leave it empty and say why in a comment on the string.
+- Not sure of one? Save it as **Needs editing**. It stays on Weblate, out
+  of the app, until someone finishes it.
 - To take a translation away, empty it: it counts as not translated.
 - A string [out of date](#when-the-british-changes) is brought up to date
   by changing its words. If they're still right as they are, say so in a
