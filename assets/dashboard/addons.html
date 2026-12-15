@@ -107,6 +107,22 @@
   .empty { color: var(--muted); grid-column: 1 / -1; }
   .about .other { margin: 0; font-size: 13px; color: var(--caution); }
   .about .other a { color: inherit; }
+  .addon.newer { border-color: rgba(166,200,255,.45); }
+
+  /* Newer versions of what is installed: first on the page, a line each,
+     and the catalogue's all at once. */
+  #updates { display: grid; gap: 10px; }
+  #updates[hidden] { display: none; }
+  #updates .head { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+  #updates h2 { margin: 0; font-size: 19px; }
+  #updates .head p { margin: 0; color: var(--muted); font-size: 14.5px; flex: 1 1 280px; }
+  #updates ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  #updates li { display: flex; gap: 12px; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #updates li .glyph { flex: none; width: 36px; font-size: 26px; text-align: center; }
+  #updates li .about { flex: 1; min-width: 0; padding: 0; gap: 0; }
+  #updates li .name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #updates li .facts, #updates li .warn, #updates li .other { font-size: 13px; }
+  #updates li button { flex: none; }
 
   /* Third-party libraries: what this panel reads beside the catalogue. */
   #libraries summary { cursor: pointer; font-weight: 650; font-size: 17px; min-height: 30px; }
@@ -153,6 +169,15 @@
   </section>
   <pre id="errors" hidden></pre>
 
+  <section class="card" id="updates" hidden aria-labelledby="updatesTitle">
+    <div class="head">
+      <h2 id="updatesTitle" data-t="web.addons.updates">Updates</h2>
+      <p id="updatesText"></p>
+      <button id="updateAll" hidden data-t="web.addons.updateAll">Update all</button>
+    </div>
+    <ul id="updateList"></ul>
+  </section>
+
   <div class="tools">
     <input id="search" type="search" placeholder="Search add-ons" data-t-placeholder="web.addons.search" data-t-aria="web.addons.search" aria-label="Search add-ons">
     <select id="category" data-t-aria="web.addons.show" aria-label="Which add-ons to show"></select>
@@ -193,7 +218,7 @@
    written in Dart is built into the panel, which takes a few minutes and
    ends in a restart: that is watched, through the restart, until it has
    worked or failed. Several picked at once are built in together. */
-const state = { data: null, filter: "", category: "", picked: new Set(), busy: false, watch: null };
+const state = { data: null, filter: "", category: "", picked: new Set(), busy: false, watch: null, updating: new Set() };
 const $ = (id) => document.getElementById(id);
 
 async function getJson(path) {
@@ -299,6 +324,9 @@ function showBuild(b, fresh) {
   } else if (b.state === "ok") {
     say("good", b.action === "addon-remove"
       ? t("web.addons.removed", "Removed {name}, and the panel rebuilt without it.", { name })
+      : updates(b.name)
+      // Those on the panel at once, asked for with these, were updated too.
+      ? t("web.addons.updatedBuilt", "Updated {name}. The panel has restarted.", { name: names([...state.updating].join(",")) })
       : t("web.addons.built", "{name} is built in and running. Find it in the editor, under \"Add a widget\".", { name }));
   }
   return false;
@@ -338,8 +366,16 @@ function sayLeftOut(build) {
   if (out.length) say("bad", t("web.addons.builtWithout", "The panel was rebuilt without {name}. Its card says why.", { name: names(out.join(",")) }));
 }
 
+/* Whether every one of [ids] — as asked for, or as a build names them —
+   was installed already, an older version: an update, not a download. */
+function updates(ids) {
+  const list = Array.isArray(ids) ? ids : String(ids || "").split(",").filter(Boolean);
+  return list.length > 0 && list.every(id => state.updating.has(id.split("@")[0]));
+}
+
 async function install(ids) {
   if (!ids.length || state.busy) return;
+  state.updating = new Set(ids.filter(id => (state.data.addons.find(a => a.id === id) || {}).update));
   state.busy = true;
   draw();
   say("busy", t("web.addons.asking", "Asking the panel for {name}…", { name: names(ids.join(",")) }));
@@ -355,7 +391,9 @@ async function install(ids) {
     if (state.data.build && state.data.build.state === "building") { showBuild(state.data.build, true); watch(); return; }
     state.busy = false;
     const themes = ids.every(id => (state.data.addons.find(a => a.id === id) || {}).kind === "theme");
-    say("good", themes
+    say("good", updates(ids)
+      ? t("web.addons.updated", "Updated {name}.", { name: names(ids.join(",")) })
+      : themes
       ? t("web.addons.addedTheme", "{name} is on the panel. Dress it in it under Theme, in the editor or in Settings on the panel.", { name: names(ids.join(",")) })
       : t("web.addons.added", "{name} is on the panel. Find it in the editor, under \"Add a widget\".", { name: names(ids.join(",")) }));
   } catch (e) {
@@ -403,9 +441,32 @@ function whyLeftOut(a) {
   return t("web.addons.leftOutWaiting", "Downloaded, but not in the app yet: it goes in at the panel's next build.");
 }
 
+/* Whether this panel can take [a] now: still offered, new enough for the
+   panel, and — if it is code — a panel that can build it in and, from
+   another library, allows it. */
+function canGet(a) {
+  const d = state.data, builds = a.kind === "dart";
+  return a.listed && a.compatible && (!builds || d.canBuild) && !(builds && !a.official && !d.codeAllowed);
+}
+
+/* Why it cannot be, for its line in the updates. */
+function whyNot(a) {
+  const d = state.data, builds = a.kind === "dart";
+  if (!a.compatible) return t("web.addons.tooNew", "Needs HomeCanvas {version} or newer.", { version: a.minApp });
+  if (builds && !d.canBuild) return t("web.addons.cannotBuild", "This panel was not built where it runs, so it cannot build widgets in.");
+  return t("web.addons.held", "Code from another library: switch on \"Widgets written in Dart\" in Settings → Dashboard, on the panel, to allow it.");
+}
+
+/* Its version, and the one it would go to if there is a newer. */
+function versionText(a) {
+  return a.update && a.installed
+    ? t("web.addons.versionUpdate", "Version {from} → {to}", { from: a.installed, to: a.version || "—" })
+    : t("web.addons.version", "Version {version}", { version: a.version || "—" });
+}
+
 function card(a) {
   const d = state.data;
-  const box = el("article", "card addon" + (state.picked.has(a.id) ? " picked" : ""));
+  const box = el("article", "card addon" + (state.picked.has(a.id) ? " picked" : newer(a) ? " newer" : ""));
   const shot = el("div", "shot");
   const glyph = el("span", "glyph", a.glyph || "🧩");
   glyph.setAttribute("aria-hidden", "true");
@@ -421,7 +482,7 @@ function card(a) {
   const builds = a.kind === "dart";
   // Code nobody has checked waits for the panel's own switch.
   const held = builds && !a.official && !d.codeAllowed;
-  const can = a.listed && a.compatible && (!builds || d.canBuild) && !held;
+  const can = canGet(a);
   // One waiting for a build may be downloaded again, to have it now.
   const want = can && (!a.installed || a.update || a.leftOut === "waiting");
 
@@ -440,7 +501,7 @@ function card(a) {
   about.appendChild(what);
   const count = (a.types || []).length;
   about.appendChild(el("p", "facts", [
-    t("web.addons.version", "Version {version}", { version: a.version || "—" }),
+    versionText(a),
     count > 1 ? t("web.addons.tiles", "{n} widgets", { n: count }) : null,
     a.kind === "theme" ? t("web.addons.isTheme", "a theme, on the panel at once")
       : !builds ? t("web.addons.isInstant", "on the panel at once")
@@ -531,7 +592,7 @@ function draw() {
   const shown = d.addons.filter(a =>
     (state.category === "" || (state.category === "#installed" ? !!a.installed : state.category === "#other" ? !a.official : a.category === state.category)) &&
     (!q || [a.name, a.description, a.author, a.categoryName, a.id].join(" ").toLowerCase().includes(q)))
-    .sort((x, y) => (y.wanted - x.wanted) || String(x.name).localeCompare(String(y.name)));
+    .sort((x, y) => (newer(y) - newer(x)) || (y.wanted - x.wanted) || String(x.name).localeCompare(String(y.name)));
   const list = $("list");
   list.innerHTML = "";
   if (!shown.length) {
@@ -558,6 +619,7 @@ function draw() {
     all.onclick = () => install(wanted.map(a => a.id));
   }
 
+  drawUpdates();
   drawLibraries();
 
   const picked = [...state.picked].filter(id => d.addons.some(a => a.id === id));
@@ -565,6 +627,55 @@ function draw() {
   $("basketText").textContent = t("web.addons.picked", "{n, plural, one{# add-on picked} other{# add-ons picked}} — built in together, with one restart.", { n: picked.length });
   $("basketInstall").onclick = () => install(picked);
   $("basketClear").onclick = () => { state.picked.clear(); draw(); };
+}
+
+/* One installed here with a newer version this panel can take. */
+function newer(a) {
+  return !!(a.update && a.installed && canGet(a));
+}
+
+/* The updates, above the search: every installed add-on with a newer
+   version, whatever the search or group, a line each. The catalogue's are
+   updated all at once, the code among them built in together with one
+   restart; another library's are asked for one by one, as downloads are. */
+function drawUpdates() {
+  const d = state.data;
+  const due = d.addons.filter(a => a.update && a.installed)
+    .sort((x, y) => (newer(y) - newer(x)) || String(x.name).localeCompare(String(y.name)));
+  $("updates").hidden = !due.length;
+  const list = $("updateList");
+  list.innerHTML = "";
+  if (!due.length) return;
+  const all = due.filter(a => newer(a) && a.official);
+  const built = all.filter(a => a.kind === "dart").length;
+  const button = $("updateAll");
+  button.hidden = all.length < 2;
+  button.disabled = state.busy;
+  button.onclick = () => install(all.map(a => a.id));
+  $("updatesText").textContent = [
+    t("web.addons.updatesSome", "{n, plural, one{# add-on has a newer version.} other{# add-ons have newer versions.}}", { n: due.length }),
+    built > 1 && all.length > 1
+      ? t("web.addons.updatesTogether", "With Update all, those built into the panel are rebuilt together, with one restart.")
+      : due.some(a => newer(a) && a.kind === "dart")
+      ? t("web.addons.updatesRebuild", "Updating one that is built into the panel takes a few minutes and ends in a restart.")
+      : null,
+  ].filter(Boolean).join(" ");
+  for (const a of due) {
+    const row = el("li");
+    const glyph = el("span", "glyph", a.glyph || "🧩");
+    glyph.setAttribute("aria-hidden", "true");
+    const about = el("div", "about");
+    about.append(el("div", "name", a.name || a.id), el("p", "facts", versionText(a)));
+    if (!a.official) about.appendChild(el("p", "other", "⚠ " + t("web.addons.untested", "Untested — from") + " " + a.source));
+    row.append(glyph, about);
+    if (newer(a)) {
+      const get = el("button", all.length > 1 ? "quiet" : "", t("web.addons.update", "Update"));
+      get.disabled = state.busy;
+      get.onclick = () => install([a.id]);
+      row.appendChild(get);
+    } else about.appendChild(el("p", "warn", whyNot(a)));
+    list.appendChild(row);
+  }
 }
 
 function drawLibraries() {
