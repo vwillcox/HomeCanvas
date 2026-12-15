@@ -1,4 +1,5 @@
 {
   "@@locale": "it",
-  "@@x-translators": []
+  "@@x-translators": [],
+  "about.aTouchscreenPhotoFrameAnd": "Un display da scrivania o da muro per la casa: una dashboard che sistemi dal telefono, musica, controllo vocale, e una cornice fotografica se usi Immich. Costruita per Raspberry Pi con display touch."
 }
