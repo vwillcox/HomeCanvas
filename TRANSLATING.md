@@ -60,7 +60,8 @@ pack for that language goes.
 [HomeCanvas on Weblate](https://hosted.weblate.org/engage/homecanvas/) is a
 web page for translating: sign in, pick your language, and go string by
 string. Each one shows the British beside the box for yours, and the AI's
-translation among the suggestions, to take as it is (that's a check) or to
+translation under **Automatic suggestions**, marked
+`homecanvas/ai-translation`, to take as it is (that's a check) or to
 correct.
 
 What you save there goes into people's pack, the same file as everywhere

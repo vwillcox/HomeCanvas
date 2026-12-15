@@ -15,7 +15,14 @@ The Weblate project has two components, both translated from
 | Component | Files | |
 |---|---|---|
 | **App** (`app`) | `assets/l10n/people/*.arb` | What translators work on. |
-| **The AI's translation** (`ai`) | `assets/l10n/*.arb` | Read-only. It's there so the AI's words come up as suggestions, to take or correct. |
+| **AI translation** (`ai-translation`) | `assets/l10n/*.arb` | Read-only. It's there so the AI's words come up as suggestions, to take or correct. |
+
+Each has its own clone of the repository. App uses the Weblate GitHub app,
+which opens its pull requests; the AI's component uses plain Git, never
+pushes, and hears about pushes through a webhook. They can't share a clone:
+Weblate shares one by itself between components that use the same
+repository the same way, and then reports `l10n/en-GB.arb`, the base file
+of both, as a **Duplicated file mask**, an error that can't be dismissed.
 
 What the repository does to fit Weblate:
 
@@ -65,7 +72,7 @@ Weblate links in TRANSLATING.md and the README lead nowhere.
      ```
      Read [TRANSLATING.md](https://github.com/vwillcox/HomeCanvas/blob/main/TRANSLATING.md) first: the rules, and the words already chosen for your language.
 
-     - The AI's translation is among the suggestions. Take it as it is if it's right (that counts as checked by a person), or correct it.
+     - The AI's translation is under Automatic suggestions, marked homecanvas/ai-translation. Take it as it is if it's right (that counts as checked by a person), or correct it.
      - Not sure of one? Save it as "Needs editing": it stays here, out of the app, until someone finishes it.
      - Keep every {placeholder}, plural case and HTML tag exactly as in the British English.
      ```
@@ -81,15 +88,16 @@ Weblate links in TRANSLATING.md and the README lead nowhere.
    - **Translation memory:** leave the project's own on, as it is by default.
 5. **Connect GitHub account** from the workspace, and install the Hosted
    Weblate app on your GitHub account with access to the HomeCanvas
-   repository only. Weblate then clones it, hears about pushes, and opens
-   pull requests through the app, with no token or webhook to set up.
+   repository only. For the App component, Weblate then clones it, hears
+   about pushes, and opens pull requests through the app, with no token to
+   set up.
 6. In your Weblate profile's **Notifications**, watch the project, with new
    comments and requests for new languages turned on. Translators are asked
    to say in a comment when an out-of-date string is still right.
 
 ### 2. The App component
 
-Add a component to the project from the connected GitHub account, choosing
+Add a component to the project from the **From GitHub** tab, choosing
 `vwillcox/HomeCanvas`, then check every setting below. Weblate guesses most
 of them, but not the JSON settings, and its default indentation of 4 spaces
 would rewrite every line of every pack.
@@ -97,10 +105,10 @@ would rewrite every line of every pack.
 | Setting | Value |
 |---|---|
 | Component name, URL slug | App, `app` |
-| Version control system | GitHub pull requests |
+| Version control system | GitHub (via Weblate GitHub app), which the From GitHub tab sets |
 | Source code repository | `https://github.com/vwillcox/HomeCanvas.git` |
 | Repository branch | `main` |
-| Push branch | `weblate-translations`: its pull requests come from this branch. Empty makes them come from a fork. |
+| Pull requests | The app sets the push branch, and they come from Weblate's fork. **Pull request labels:** `translation`. **Merge pull requests automatically:** off. |
 | File format | ARB file |
 | File mask | `assets/l10n/people/*.arb` |
 | Monolingual base language file | `l10n/en-GB.arb` |
@@ -108,7 +116,9 @@ would rewrite every line of every pack.
 | Template for new translations | Empty |
 | Source language | English (United Kingdom) |
 | File format parameters | JSON indentation **2**, indentation style **spaces**, sort JSON keys **Do not sort** |
-| Translation flags | `ignore-inconsistent`, so a string worded differently from the AI's isn't flagged |
+| Translation flags | `safe-html`, so HTML in a translation is checked, and `ignore-inconsistent`, so a string worded differently from the AI's isn't flagged |
+| Allow translation propagation | Off, so a translation is never copied into the AI's component |
+| Manage strings | Off: strings come from the code. |
 | Push on commit | On |
 | Age of changes to commit | 24 hours (the default) |
 
@@ -117,61 +127,97 @@ which keeps empty strings out of the files.
 
 ### 3. The AI's component
 
-Add a second component to the project, sharing the first one's clone:
+Add a second component from the **From version control** tab. Choose plain
+**Git**, not the GitHub app: with the app, Weblate shares App's clone (see
+[How it fits](#how-it-fits)).
 
 | Setting | Value |
 |---|---|
-| Component name, URL slug | The AI's translation, `ai` |
-| Source code repository | `weblate://homecanvas/app` |
+| Component name, URL slug | AI translation, `ai-translation` |
+| Version control system | Git |
+| Source code repository | `https://github.com/vwillcox/HomeCanvas.git` |
+| Repository branch | `main` |
+| Repository push URL | Empty: it never pushes. |
 | File format | ARB file |
 | File mask | `assets/l10n/*.arb` (it doesn't reach into `people/`) |
 | Monolingual base language file | `l10n/en-GB.arb` |
+| Edit base file | Off |
+| File format parameters | As App's |
 | Language filter | `^(?!(en-US)$).+$`. American English is a handful of spellings, not a language to check. |
 | Source language | English (United Kingdom) |
-| Adding new translation | Disable adding new translations |
-| Translation flags | `read-only, ignore-inconsistent` |
+| Adding new translation | Disable adding new translations (untick *Inherit from project* above it first) |
 
-Nobody can edit it, so it never commits anything.
+Wait until it has read all 13 files, then in its settings:
+
+| Setting | Value |
+|---|---|
+| Translation flags | `read-only, ignore-inconsistent, safe-html` |
+| Turn on suggestions | Off |
+| Allow translation propagation | Off |
+| Manage strings | Off |
+
+Saved while it's still reading the files, they can be overwritten. The
+`read-only` flag stops every edit at once, though each string still says
+**Translated**. Nobody can edit it, and it has nowhere to push, so it never
+commits anything.
+
+Of its alerts, dismiss two: **Outbound translation delivery is manual**,
+which is the point, and the offer to **migrate to the Weblate GitHub App**,
+which would share App's clone again.
+
+Last, so that it hears about pushes, add a webhook to the repository on
+GitHub (**Settings → Webhooks → Add webhook**):
+
+- **Payload URL:** `https://hosted.weblate.org/hooks/github/`
+- **Content type:** `application/json`
+- **Which events:** just the push event
+
+App doesn't need it: the GitHub app tells App, and Weblate leaves app
+components out of plain webhooks.
 
 ### 4. Try it before saying so
 
 1. In App → French, open any string. Under **Automatic suggestions**, the
-   AI's French should be there. If it isn't, rebuild the project's
-   translation memory from the `ai` component (the project's **Translation
-   memory** page), and check that Weblate Translation Memory is turned on
-   among the project's automatic suggestions.
+   AI's French comes first, marked `homecanvas/ai-translation`; it's also
+   under **Other occurrences**. If it isn't there, check that Weblate
+   Translation Memory is turned on among the project's automatic
+   suggestions.
 2. Translate one string, then under **Repository maintenance** choose
-   **Commit** and **Push**. A pull request opens from the
-   `weblate-translations` branch.
+   **Commit** and **Push**. A pull request opens from Weblate's fork,
+   labelled `translation`.
 3. On it: only `assets/l10n/people/fr.arb` has changed, still indented by
    2 spaces, and the translation checks pass. GitHub may hold the first run
    until you approve it.
-4. Merge it with **Create a merge commit** (see below).
+4. Merge it with **Create a merge commit** (see below). Both components'
+   **Repository updates are pulled manually** warnings go once each has
+   heard about a push.
 
 The badge in the README shows the App component's progress once the project
 is public.
 
 ## Looking after it
 
-- **Weblate's pull request.** There is one at a time, from
-  `weblate-translations`, and it gathers more commits until it's merged. Its
-  checks' summary lists every string changed beside the British, as for
-  anyone else's. Merge it with a merge commit, never squash or rebase:
-  Weblate then recognises its own commits on `main`. If it gets stuck after
-  a squash, use **Reset and reapply translations** under Repository
-  maintenance.
+- **Weblate's pull request.** There is one at a time, from Weblate's fork,
+  and it gathers more commits until it's merged. Its checks' summary lists
+  every string changed beside the British, as for anyone else's. Merge it
+  with a merge commit, never squash or rebase: Weblate then recognises its
+  own commits on `main`. If it gets stuck after a squash, use **Reset and
+  reapply translations** under Repository maintenance.
 - **Strings change in the code.** `L10N_WRITE=1` changes people's packs too
   (marks, and strings the app no longer has), so merge Weblate's open pull
   request first. If it has changes not yet committed, **Commit** and
   **Push** them, or **Lock** the component while you work and unlock it
   after. Weblate takes in `main` on each push.
-- **The AI's packs change.** Nothing to do. If the suggestions look stale,
-  rebuild the translation memory from the `ai` component.
+- **The AI's packs change.** Nothing to do: the webhook brings them in. If
+  the suggestions look stale, choose **Update** under the AI translation
+  component's Repository maintenance, and check the webhook's recent
+  deliveries on GitHub.
 - **A new language.** Add it as TRANSLATING.md says, with its empty people's
   pack, and merge. Weblate finds the file on its next update.
 - **Credits.** Weblate's commits name each translator. Add to
   `@@x-translators` anyone who asks to be named on the panel.
-- **Stopping.** Delete the project on Weblate, and take out the links: the
-  README's badge and sentence, the Weblate parts of TRANSLATING.md and
-  CONTRIBUTING.md, `.github/ISSUE_TEMPLATE/config.yml`, and
-  `assets/l10n/people/README.md`. The rest works without it.
+- **Stopping.** Delete the project on Weblate, remove the webhook and the
+  Hosted Weblate app on GitHub, and take out the links: the README's badge
+  and sentence, the Weblate parts of TRANSLATING.md and CONTRIBUTING.md,
+  `.github/ISSUE_TEMPLATE/config.yml`, and `assets/l10n/people/README.md`.
+  The rest works without it.
