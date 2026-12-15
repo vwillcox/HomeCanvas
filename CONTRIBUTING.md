@@ -7,7 +7,7 @@ a place for it:
 |---|---|
 | **Something broken** | [An issue](https://github.com/vwillcox/HomeCanvas/issues/new): see below for what helps. |
 | **A question, or an idea** | [Discussions](https://github.com/vwillcox/HomeCanvas/discussions). |
-| **A language: a correction, a check, a new one** | [TRANSLATING.md](TRANSLATING.md). No code, and no git if you'd rather not. |
+| **A language: a correction, a check, a new one** | [On Weblate](https://hosted.weblate.org/engage/homecanvas/), in your browser, or as [TRANSLATING.md](TRANSLATING.md) says. No code, and no git if you'd rather not. |
 | **A widget or a theme** | The catalogue's own repository, [HomeCanvas-Widgets](https://github.com/vwillcox/HomeCanvas-Widgets/blob/main/CONTRIBUTING.md). |
 | **A change to the app itself** | A pull request here: [Changing the code](#changing-the-code). |
 

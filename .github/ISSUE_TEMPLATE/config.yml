@@ -3,6 +3,9 @@ contact_links:
   - name: Questions and ideas
     url: https://github.com/vwillcox/HomeCanvas/discussions
     about: Ask how to do something, show your panel, or suggest something new.
+  - name: Translating
+    url: https://hosted.weblate.org/engage/homecanvas/
+    about: Translate HomeCanvas, or check the AI's translation, in your browser on Weblate.
   - name: A widget or a theme
     url: https://github.com/vwillcox/HomeCanvas-Widgets
     about: Widgets and themes live in the catalogue's own repository; send new ones, and report problems with them, there.

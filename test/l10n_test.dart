@@ -102,13 +102,17 @@ void main() {
       'assets/l10n/people/fr.arb':
           '{"@@locale": "fr", "@@x-translators": ["Camille (@camille)"], '
           '"a.one": "Un", "a.three": "Trois", '
-          '"@a.three": {"x-outdated": "Three things"}, "a.gone": "Parti"}',
+          '"@a.three": {"x-outdated": "Three things", '
+          '"x-outdated-translation": "Trois"}, "a.four": "", '
+          '"a.gone": "Parti"}',
     });
     await L10n.instance.use('fr', bundle: bundle);
     expect(tr('a.one', 'One'), 'Un');
     expect(tr('a.two', 'Two'), 'Deux (IA)');
     // Out of date: the AI's, translated from the British as it is now.
     expect(tr('a.three', 'Three'), 'Trois (IA)');
+    // Blank: nobody has translated it.
+    expect(tr('a.four', 'Four'), 'Quatre (IA)');
 
     final status = L10n.instance.status;
     expect(status.total, 4);
