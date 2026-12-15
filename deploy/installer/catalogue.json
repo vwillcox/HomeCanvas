@@ -415,6 +415,14 @@
       "height": 3
     },
     {
+      "type": "pomodoro",
+      "name": "Pomodoro",
+      "description": "A Pomodoro timer: focus sessions with a short break after each and a long break after every round. Tap to start, pause or skip.",
+      "category": "Time & day",
+      "width": 3,
+      "height": 2
+    },
+    {
       "type": "radio",
       "name": "Radio",
       "description": "Internet radio on the panel’s speakers. Pick stations from around the world, or add any stream by its address, then tap one to tune in. It keeps playing when the dashboard turns the page. Given a page to itself it can show the song’s cover and what played before, an old set’s tuning dial, or a grid of stations.",
