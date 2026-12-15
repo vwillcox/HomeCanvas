@@ -329,7 +329,9 @@ Language on the panel, or under Screen in the editor, and both change together.
 Every language but British English began as an AI's translation, and the
 picker says beside its name how much of it people have checked; anything a
 pack lacks shows in British English. Native speakers can correct and check
-them, or add a language, string by string: see [TRANSLATING.md](TRANSLATING.md).
+them, or add a language, string by string,
+[on Weblate](https://hosted.weblate.org/engage/homecanvas/) or as
+[TRANSLATING.md](TRANSLATING.md) says.
 Voice commands stay in British English for now.
 
 **Built for a wall or desk** — panels drift slowly against burn-in; the
@@ -410,6 +412,8 @@ and ideas in [Discussions](https://github.com/vwillcox/HomeCanvas/discussions).
 [widget catalogue](https://github.com/vwillcox/HomeCanvas-Widgets) takes new
 widgets and themes. Everyone taking part keeps to the
 [Code of Conduct](CODE_OF_CONDUCT.md).
+
+[![How much of each language is translated, on Weblate](https://hosted.weblate.org/widget/homecanvas/svg-badge.svg)](https://hosted.weblate.org/engage/homecanvas/)
 
 ---
 

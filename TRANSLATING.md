@@ -12,6 +12,8 @@ AI's work has been replaced, and the panel stops calling it AI-created.
 
 - **One thing wrong?** [Tell us in an issue](https://github.com/vwillcox/HomeCanvas/issues/new?template=translation.yml).
   No git needed.
+- **Rather do it in your browser?** [Translate on Weblate](https://hosted.weblate.org/engage/homecanvas/),
+  string by string, with the AI's translation to start from.
 - **Going through a lot?** Use [the spreadsheet](#going-through-a-language-the-spreadsheet).
 - **Comfortable with pull requests?** [Edit the pack by hand](#by-hand-in-a-pull-request).
 - **A new language?** [Adding a language](#adding-a-language).
@@ -29,7 +31,8 @@ so two people don't do the same work.
 | `assets/l10n/people/<code>.arb` | People's translation: every string a person has translated or checked. | **Yes. This is the one.** |
 
 All three are [ARB](https://github.com/google/app-resource-bundle) files,
-which are JSON: a key, and the words for it.
+which are JSON: a key, and the words for it. A string left empty, `""`,
+counts as not translated.
 
 The panel shows each string from people's pack if it's there, the AI's if
 not, and British English if neither has it. Beside the language's name it
@@ -51,6 +54,28 @@ person checks them, and the label comes back until they do. If your
 language's translators would rather new strings showed in British English
 until a person has translated them, say so in a pull request, and the AI's
 pack for that language goes.
+
+## On Weblate
+
+[HomeCanvas on Weblate](https://hosted.weblate.org/engage/homecanvas/) is a
+web page for translating: sign in, pick your language, and go string by
+string. Each one shows the British beside the box for yours, and the AI's
+translation among the suggestions, to take as it is (that's a check) or to
+correct.
+
+What you save there goes into people's pack, the same file as everywhere
+below. Weblate gathers the day's changes into a pull request, the same
+checks run on it, and the maintainer reviews it before it's merged.
+
+- The [rules](#the-rules-every-translation-keeps) hold there too. Weblate
+  points out a placeholder or plural that doesn't match as you type.
+- **Needs editing** can't be stored in the file, so a string you leave
+  marked that way still reaches the panel as finished. If you're not sure
+  of one, leave it empty and say why in a comment on the string.
+- To take a translation away, empty it: it counts as not translated.
+- A string [out of date](#when-the-british-changes) is brought up to date
+  by changing its words. If they're still right as they are, say so in a
+  comment on the string, and the maintainer takes the mark away.
 
 ## Going through a language: the spreadsheet
 
@@ -95,10 +120,9 @@ and it will be done for you.
 
 1. Find the string's key: search `l10n/en-GB.arb` for the British words, or
    the AI's pack for the words you saw.
-2. Put it in your language's file in `assets/l10n/people/`, creating it if
-   it isn't there yet, with your translation. To confirm the AI's
-   translation is right, copy it across unchanged: that's how a check is
-   recorded.
+2. Put it in your language's file in `assets/l10n/people/`, with your
+   translation. To confirm the AI's translation is right, copy it across
+   unchanged: that's how a check is recorded.
 
    ```json
    {
@@ -143,7 +167,9 @@ back as it was.
    Language('is', 'Íslenska', 'Icelandic'),
    ```
 
-3. Create `assets/l10n/people/is.arb` and translate. The panel shows it
+3. Create `assets/l10n/people/is.arb`, starting
+   `{"@@locale": "is", "@@x-translators": []}`, and translate (Weblate
+   finds it there, once it's merged). The panel shows it
    from the first string, with the rest in British English; there's no
    need to finish before sending it. The settings (`settings.`), the
    editor (`web.editor.`) and the clock and weather (`widget.clock.`,
@@ -230,20 +256,28 @@ wording is marked as out of date:
 
 ```json
 "settings.title": "Réglages",
-"@settings.title": {"x-outdated": "Settings"}
+"@settings.title": {
+  "x-outdated": "Settings",
+  "x-outdated-translation": "Réglages"
+}
 ```
 
-`x-outdated` is the British it was translated from. Until someone looks
-again, the panel shows the AI's translation of the new wording instead. To
-bring it up to date, correct the translation, or leave it if it's still
-right, and delete the `@settings.title` entry. `l10n_check.py` counts how
-many a language has, and a `--todo` spreadsheet lists them with what they
-were.
+`x-outdated` is the British it was translated from, and
+`x-outdated-translation` the translation as it was then. While the
+translation is still that, the panel shows the AI's translation of the new
+wording instead. To bring it up to date, change the words: the mark then no
+longer counts, and the maintainer's tooling takes it away later. If they're
+still right as they are, delete the `@settings.title` entry. `l10n_check.py`
+counts how many a language has, and a `--todo` spreadsheet lists them with
+what they were.
 
 ## Credit, and what happens next
 
 To be credited as one of a language's translators, add yourself to its
-pack's `@@x-translators`: the list goes wherever the pack does.
+pack's `@@x-translators`: the list goes wherever the pack does. Weblate
+can't change that list, but it names you in its commits and on its page;
+to be in the pack's list as well, say so in an issue, or in a comment on
+Weblate.
 
 Once you send a pull request, the checks run by themselves and say what, if
 anything, to put right. The maintainer then reads it, with someone who
@@ -261,9 +295,14 @@ applies.
 
 - When the code gains or changes strings,
   `L10N_WRITE=1 flutter test test/l10n_source_test.dart`, with the add-ons
-  linked, writes `l10n/en-GB.arb` again. It also marks people's
-  translations of any reworded string out of date, and prints the keys
-  whose British changed, for the AI's packs to translate again.
+  linked, writes `l10n/en-GB.arb` again. It also brings people's packs into
+  step: translations of reworded strings marked out of date, marks that no
+  longer count taken away, and strings the app no longer has deleted. It
+  prints the keys whose British changed, for the AI's packs to translate
+  again.
+- With Weblate in use, merge its open pull request before a change like
+  that, so the two don't change the same lines. How Weblate is set up, and
+  looking after it: [docs/weblate.md](docs/weblate.md).
 - The AI's translations go only into `assets/l10n/<code>.arb`, for keys
   that are new or reworded. People's packs are written by people; a pull
   request from anyone else that changes an AI's pack is turned away by the

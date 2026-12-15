@@ -14,12 +14,14 @@ Each language has up to two packs, both ARB (JSON):
     assets/l10n/people/<code>.arb   people's: what a person has translated or
                                     checked, which wins over the AI's
 
-For every string in either: a key the app has, not empty, every
-{placeholder} kept by name, plural and select forms kept with their `other`
-case, braces balanced, and exactly the markup the British string has (a few
-of the editor's strings are put into its page as HTML). Says how much of
-each language is people's, the AI's and still British, and exits non-zero
-if anything is wrong. Needs only Python 3: see TRANSLATING.md.
+For every string in either: a key the app has, every {placeholder} kept
+by name, plural and select forms kept with their `other` case, braces
+balanced, and exactly the markup the British string has (a few of the
+editor's strings are put into its page as HTML). A blank string in
+people's pack is one nobody has translated (Weblate writes "" for one
+someone has cleared). Says how much of each language is people's, the AI's
+and still British, and exits non-zero if anything is wrong. Needs only
+Python 3: see TRANSLATING.md.
 """
 
 import argparse
@@ -39,7 +41,7 @@ SOURCE_LANGUAGE = "en-GB"
 
 # What a people's pack may say about itself, and about a string.
 PEOPLE_HEADERS = {"@@locale", "@@x-translators"}
-NOTE_FIELDS = {"x-outdated"}
+NOTE_FIELDS = {"x-outdated", "x-outdated-translation"}
 
 
 # ---- One string ------------------------------------------------------------
@@ -87,7 +89,9 @@ def markup(s: str) -> list:
 
 def string_problems(text, english: str) -> list:
     """What is wrong with [text] as a translation of [english]."""
-    if not isinstance(text, str) or not text.strip():
+    if not isinstance(text, str):
+        return ["should be text, in quotes"]
+    if not text.strip():
         return ["empty"]
     problems = []
     if not balanced(text):
@@ -131,16 +135,29 @@ def language_codes(root: Path = ROOT) -> dict:
     }
 
 
+def blank(text) -> bool:
+    return isinstance(text, str) and not text.strip()
+
+
 def strings(pack: dict) -> dict:
-    return {k: v for k, v in pack.items() if not k.startswith("@")}
+    """The translated strings: every key not starting with "@", leaving out
+    blank ones, which nobody has translated."""
+    return {k: v for k, v in pack.items() if not k.startswith("@") and not blank(v)}
+
+
+def is_outdated(note, text) -> bool:
+    """Whether [note], a string's "@key" entry, still marks [text] out of
+    date: while [text] is the translation it recorded, or it recorded none.
+    The same rule as PeoplePack.isOutdated in lib/l10n/l10n.dart."""
+    if not isinstance(note, dict) or "x-outdated" not in note:
+        return False
+    then = note.get("x-outdated-translation")
+    return not isinstance(then, str) or then == text
 
 
 def outdated(pack: dict) -> set:
-    return {
-        k[1:]
-        for k, v in pack.items()
-        if k.startswith("@") and not k.startswith("@@") and isinstance(v, dict) and "x-outdated" in v
-    }
+    """The keys of people's translations still marked out of date."""
+    return {k for k, v in strings(pack).items() if is_outdated(pack.get(f"@{k}"), v)}
 
 
 def check_pack(path: Path, source: dict, languages: dict, people: bool) -> list:
@@ -175,12 +192,16 @@ def check_pack(path: Path, source: dict, languages: dict, people: bool) -> list:
                 problems.append(f'"{k}": only {sorted(NOTE_FIELDS)} goes here')
             elif not isinstance(v.get("x-outdated", ""), str):
                 problems.append(f'"{k}": "x-outdated" should be the British it was translated from')
+            elif not isinstance(v.get("x-outdated-translation", ""), str):
+                problems.append(f'"{k}": "x-outdated-translation" should be the translation it marked')
     else:
         if "@@x-ai-created" not in pack:
             problems.append('missing "@@x-ai-created"')
-        for k in pack:
+        for k, v in pack.items():
             if k.startswith("@") and not k.startswith("@@"):
                 problems.append(f'"{k}": the AI\'s pack has no notes')
+            elif not k.startswith("@") and blank(v):
+                problems.append(f"{k}: empty")
     for key, text in strings(pack).items():
         if key not in source:
             problems.append(
@@ -268,14 +289,21 @@ def review(root: Path, base: str, owner: bool) -> tuple:
         added = [k for k in now if k not in was]
         edited = [k for k in now if k in was and now[k] != was[k]]
         removed = [k for k in was if k not in now]
-        for k in edited + added:
-            if k in outdated(after) and k in outdated(before):
+        # Out of date before, and not now: changed, or checked and the mark
+        # deleted.
+        current = sorted(outdated(before) - outdated(after) - set(removed))
+        for k in edited:
+            if k in outdated(after):
+                # A mark that records no translation, as one made by hand
+                # may not: it hides the new words until it goes.
                 problems.append(
                     f'{rel}: {k}: changed, but still marked out of date. If it now '
                     f'translates the British as it is, delete its "@{k}" entry.'
                 )
         named = sorted(set(after.get("@@x-translators") or []) - set(before.get("@@x-translators") or []))
         line = f"{rel}: {len(added)} added, {len(edited)} changed, {len(removed)} removed"
+        if current:
+            line += f"; {len(current)} no longer out of date"
         if named:
             line += f"; credits {', '.join(named)}"
         print(line)

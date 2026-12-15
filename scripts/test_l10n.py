@@ -128,6 +128,7 @@ class Packs(Repo):
                 "@@x-ai-created": True,
                 "a.settings": "Réglages",
                 "a.gone": "Parti",
+                "a.hello": "",
                 "@a.close": {"x-outdated": "Close"},
                 "@a.settings": {"x-reviewer": "me"},
             },
@@ -145,6 +146,17 @@ class Packs(Repo):
         self.assertIn("@a.settings", text)
         self.assertEqual(len(problems), 4, text)
 
+    def test_blank_is_untranslated_in_peoples_pack_but_wrong_in_the_ais(self):
+        write(self.root, "assets/l10n/people/fr.arb", {"@@locale": "fr", "a.close": "", "a.settings": "Réglages"})
+        result, out = quiet(check.main, ["fr"], root=self.root)
+        self.assertEqual(result, 0, out)
+        self.assertIn("1 people's, 4 the AI's", out)
+        ai = check.read_json(self.root / "assets/l10n/fr.arb")
+        write(self.root, "assets/l10n/fr.arb", {**ai, "a.close": ""})
+        result, out = quiet(check.main, ["fr"], root=self.root)
+        self.assertEqual(result, 1)
+        self.assertIn("assets/l10n/fr.arb: a.close: empty", out)
+
     def test_a_language_must_be_listed(self):
         write(self.root, "assets/l10n/people/ja.arb", {"@@locale": "ja", "a.close": "閉じる"})
         result, out = quiet(check.main, ["ja"], root=self.root)
@@ -160,6 +172,16 @@ class Packs(Repo):
         self.assertEqual((s["people"], s["ai"], s["british"]), (1, 0, 4))
         s = check.status(check.strings(SOURCE), {"a.close": "Close"}, {}, variant=True)
         self.assertEqual(s["british"], 0)
+
+    def test_a_mark_counts_while_the_words_are_the_ones_it_recorded(self):
+        mark = {"x-outdated": "Shut", "x-outdated-translation": "Fermer"}
+        self.assertEqual(check.outdated({"a.close": "Fermer", "@a.close": mark}), {"a.close"})
+        # Changed, as in Weblate, which keeps the mark: up to date.
+        self.assertEqual(check.outdated({"a.close": "Fermer la fenêtre", "@a.close": mark}), set())
+        # Blank: nothing to be out of date.
+        self.assertEqual(check.outdated({"a.close": "", "@a.close": mark}), set())
+        # One made by hand, with no translation recorded, counts until it goes.
+        self.assertEqual(check.outdated({"a.close": "Fermé", "@a.close": {"x-outdated": "Shut"}}), {"a.close"})
 
 
 class Sheet(Repo):
@@ -257,6 +279,34 @@ class PullRequest(Repo):
         )
 
     def test_peoples_changes_are_listed_for_review(self):
+        mark = {"x-outdated": "Shut", "x-outdated-translation": "Fermer"}
+        write(
+            self.root,
+            "assets/l10n/people/fr.arb",
+            {"@@locale": "fr", "a.close": "Fermer", "@a.close": mark, "a.hello": "Salut {name}"},
+        )
+        self.commit()
+        # As Weblate sends it: a string changed with its mark left behind,
+        # one cleared, one added.
+        write(
+            self.root,
+            "assets/l10n/people/fr.arb",
+            {
+                "@@locale": "fr",
+                "@@x-translators": ["Camille"],
+                "a.close": "Fermer la fenêtre",
+                "@a.close": mark,
+                "a.hello": "",
+                "a.settings": "Réglages",
+            },
+        )
+        (problems, report), said = quiet(check.review, self.root, "HEAD", False)
+        self.assertEqual(problems, [])
+        self.assertIn("1 added, 1 changed, 1 removed; 1 no longer out of date; credits Camille", said)
+        self.assertIn("| added | `a.settings` | Settings |  | Réglages |", report)
+        self.assertIn("| removed | `a.hello` | Hello {name} | Salut {name} |  |", report)
+
+    def test_a_mark_made_by_hand_must_go_when_the_words_change(self):
         write(
             self.root,
             "assets/l10n/people/fr.arb",
@@ -266,19 +316,26 @@ class PullRequest(Repo):
         write(
             self.root,
             "assets/l10n/people/fr.arb",
-            {
-                "@@locale": "fr",
-                "@@x-translators": ["Camille"],
-                "a.close": "Fermer la fenêtre",
-                "@a.close": {"x-outdated": "Shut"},
-                "a.settings": "Réglages",
-            },
+            {"@@locale": "fr", "a.close": "Fermer la fenêtre", "@a.close": {"x-outdated": "Shut"}},
         )
-        (problems, report), said = quiet(check.review, self.root, "HEAD", False)
-        self.assertIn("1 added, 1 changed, 0 removed; credits Camille", said)
-        self.assertIn("| added | `a.settings` | Settings |  | Réglages |", report)
+        (problems, _), _ = quiet(check.review, self.root, "HEAD", False)
         self.assertEqual(len(problems), 1)
         self.assertIn('delete its "@a.close" entry', problems[0])
+
+    def test_peoples_pack_keeps_its_order(self):
+        write(
+            self.root,
+            "assets/l10n/people/fr.arb",
+            '{\n  "@@locale": "fr",\n  "a.settings": "Réglages",\n  "a.close": "Fermer"\n}\n',
+        )
+        pack = people.read_people(self.root, "fr")
+        pack["a.hello"] = "Bonjour {name}"
+        pack["a.close"] = "Fermer la fenêtre"
+        people.write_people(self.root, "fr", pack)
+        self.assertEqual(
+            list(check.read_json(self.root / "assets/l10n/people/fr.arb")),
+            ["@@locale", "a.settings", "a.close", "a.hello"],
+        )
 
 
 if __name__ == "__main__":

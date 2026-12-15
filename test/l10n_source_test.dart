@@ -16,9 +16,10 @@ import 'needs_addons.dart';
 ///
 ///     L10N_WRITE=1 flutter test test/l10n_source_test.dart
 ///
-/// Writing it also marks people's translations of any string whose British
-/// English changed as out of date (see [markOutdated]), and lists the keys
-/// the AI's packs need translating again.
+/// Writing it also brings people's packs into step (see [updatePeoplePack]):
+/// translations of any string whose British English changed are marked out
+/// of date, and strings the app no longer has go. It lists the keys the
+/// AI's packs need translating again.
 ///
 /// Without L10N_WRITE this checks it is up to date, and that every pack in
 /// `assets/l10n/` and `assets/l10n/people/` only has keys the source has,
@@ -59,8 +60,8 @@ void main() {
                 : const <File>[]) {
           if (!f.path.endsWith('.arb')) continue;
           final raw = f.readAsStringSync();
-          final marked = markOutdated(raw, before, source);
-          if (marked != raw) f.writeAsStringSync(marked);
+          final updated = updatePeoplePack(raw, before, source);
+          if (updated != raw) f.writeAsStringSync(updated);
         }
       }
       file.parent.createSync(recursive: true);
@@ -85,31 +86,100 @@ void main() {
         '  "a.two": "Fermer",\n'
         '  "a.one": "Réglages"\n'
         '}\n';
-    final marked = markOutdated(pack, before, after);
+    final marked = updatePeoplePack(pack, before, after);
     final json = jsonDecode(marked) as Map;
-    expect(json['@a.one'], {'x-outdated': 'Settings'});
+    expect(json['@a.one'], {
+      'x-outdated': 'Settings',
+      'x-outdated-translation': 'Réglages',
+    });
     expect(json.containsKey('@a.two'), isFalse);
     expect(json['a.one'], 'Réglages', reason: 'a person\'s words are kept');
-    // Headers first, then each string with its note after it, by key.
+    // The file's own order, as Weblate keeps it, each mark after its string.
     expect(json.keys.toList(), [
       '@@locale',
       '@@x-translators',
+      'a.two',
       'a.one',
       '@a.one',
-      'a.two',
     ]);
     final people = PeoplePack.parse(marked);
     expect(people.strings, {'a.two': 'Fermer'});
     expect(people.outdated, {'a.one'});
     // Marked once: the English it was made from is kept, however many
     // times the British changes after.
-    final again = markOutdated(marked, after, {
+    final later = {'a.one': 'Settings, help and more', 'a.two': 'Close'};
+    final again = updatePeoplePack(marked, after, later);
+    expect((jsonDecode(again) as Map)['@a.one'], {
+      'x-outdated': 'Settings',
+      'x-outdated-translation': 'Réglages',
+    });
+    // Nothing changed, nothing written.
+    expect(updatePeoplePack(pack, after, after), pack);
+  });
+
+  test('changing the words brings a string up to date, mark or no mark', () {
+    const after = {'a.one': 'Settings and help', 'a.two': 'Close'};
+    // As Weblate writes it: the words changed, the mark left behind.
+    const edited =
+        '{\n'
+        '  "@@locale": "fr",\n'
+        '  "a.one": "Réglages et aide",\n'
+        '  "@a.one": {\n'
+        '    "x-outdated": "Settings",\n'
+        '    "x-outdated-translation": "Réglages"\n'
+        '  },\n'
+        '  "a.two": ""\n'
+        '}\n';
+    final people = PeoplePack.parse(edited);
+    expect(people.strings, {'a.one': 'Réglages et aide'});
+    expect(people.outdated, isEmpty);
+    // A blank string is one nobody has translated.
+    expect(L10n.parsePack(edited).containsKey('a.two'), isFalse);
+    // A mark made by hand, with no translation recorded, counts until it
+    // is deleted.
+    expect(
+      PeoplePack.isOutdated({'x-outdated': 'Settings'}, 'Réglages et aide'),
+      isTrue,
+    );
+
+    // The tooling tidies the mark away the next time it runs.
+    final tidied = jsonDecode(updatePeoplePack(edited, after, after)) as Map;
+    expect(tidied.keys.toList(), ['@@locale', 'a.one', 'a.two']);
+    // And if the British changes again, the new words are marked.
+    final moved = updatePeoplePack(edited, after, {
       'a.one': 'Settings, help and more',
       'a.two': 'Close',
     });
-    expect((jsonDecode(again) as Map)['@a.one'], {'x-outdated': 'Settings'});
-    // Nothing changed, nothing written.
-    expect(markOutdated(pack, after, after), pack);
+    expect((jsonDecode(moved) as Map)['@a.one'], {
+      'x-outdated': 'Settings and help',
+      'x-outdated-translation': 'Réglages et aide',
+    });
+  });
+
+  test('a string the app no longer has goes from people\'s pack', () {
+    const pack =
+        '{\n'
+        '  "@@locale": "fr",\n'
+        '  "a.one": "Réglages",\n'
+        '  "a.two": "Fermer",\n'
+        '  "@a.two": {\n'
+        '    "x-outdated": "Shut",\n'
+        '    "x-outdated-translation": "Fermer"\n'
+        '  },\n'
+        '  "a.typo": "Ouvrir"\n'
+        '}\n';
+    final updated = updatePeoplePack(
+      pack,
+      {'a.one': 'Settings', 'a.two': 'Close'},
+      {'a.one': 'Settings'},
+    );
+    // Gone with its mark; a key that never was the app's stays, for the
+    // checks to point out.
+    expect((jsonDecode(updated) as Map).keys.toList(), [
+      '@@locale',
+      'a.one',
+      'a.typo',
+    ]);
   });
 
   test('every pack translates keys the app has, placeholders intact', () {
@@ -159,51 +229,66 @@ void main() {
   });
 }
 
-/// People's pack [raw], with every translation whose British English is
-/// different in [after] from [before] marked out of date:
-/// `"@key": {"x-outdated": "<the British it was translated from>"}`. The
-/// panel then shows the AI's translation (or the British) in its place,
-/// until a person brings it up to date and takes the mark away. A person's
-/// words are never deleted. Returns [raw] itself if nothing changed.
-String markOutdated(
+/// People's pack [raw], brought into step with British English that was
+/// [before] and is now [after]:
+///
+/// - a translation whose British changed is marked out of date, with the
+///   British it was translated from and the translation as it is:
+///   `"@key": {"x-outdated": "…", "x-outdated-translation": "…"}`. The panel
+///   then shows the AI's translation (or the British) in its place, until a
+///   person changes the words, or decides they're still right and deletes
+///   the mark. A person's words are never deleted;
+/// - a mark that no longer counts, because the words have changed since
+///   (see [PeoplePack.isOutdated]), is taken away;
+/// - a string the app no longer has goes, with its mark.
+///
+/// The file keeps its order, each mark straight after its string, which is
+/// how Weblate writes it too. Returns [raw] itself if nothing changed.
+String updatePeoplePack(
   String raw,
   Map<String, String> before,
   Map<String, String> after,
 ) {
   final json = (jsonDecode(raw) as Map).cast<String, Object?>();
+  final out = <String, Object?>{};
   var changed = false;
-  for (final key in json.keys.toList()) {
-    if (key.startsWith('@')) continue;
-    final was = before[key];
-    final now = after[key];
-    if (was == null || now == null || was == now) continue;
-    if (json.containsKey('@$key')) continue;
-    json['@$key'] = {'x-outdated': was};
-    changed = true;
+  for (final MapEntry(:key, :value) in json.entries) {
+    if (key.startsWith('@@')) {
+      out[key] = value;
+      continue;
+    }
+    if (key.startsWith('@')) {
+      // A mark goes with its string, below. One for no string stays where
+      // it is, for the checks to point out.
+      if (!json.containsKey(key.substring(1))) out[key] = value;
+      continue;
+    }
+    if (before.containsKey(key) && !after.containsKey(key)) {
+      changed = true;
+      continue;
+    }
+    var note = json['@$key'];
+    if (value is String && value.trim().isNotEmpty) {
+      final current = PeoplePack.isOutdated(note, value);
+      if (!current && note is Map && note.containsKey('x-outdated')) {
+        final rest = {...note}
+          ..remove('x-outdated')
+          ..remove('x-outdated-translation');
+        note = rest.isEmpty ? null : rest;
+        changed = true;
+      }
+      final was = before[key];
+      final now = after[key];
+      if (!current && was != null && now != null && was != now) {
+        note = {'x-outdated': was, 'x-outdated-translation': value};
+        changed = true;
+      }
+    }
+    out[key] = value;
+    if (note != null) out['@$key'] = note;
   }
   if (!changed) return raw;
-  return '${const JsonEncoder.withIndent('  ').convert(peopleOrder(json))}\n';
-}
-
-/// A people's pack in the order the tools write it: its headers, then each
-/// string by key with its `@key` note after it.
-Map<String, Object?> peopleOrder(Map<String, Object?> json) {
-  final keys = json.keys.where((k) => !k.startsWith('@')).toList()..sort();
-  return {
-    for (final e in json.entries)
-      if (e.key.startsWith('@@')) e.key: e.value,
-    for (final k in keys) ...{
-      k: json[k],
-      if (json.containsKey('@$k')) '@$k': json['@$k'],
-    },
-    // A note for a string the pack doesn't have: kept, for the checks to
-    // point out.
-    for (final e in json.entries)
-      if (e.key.startsWith('@') &&
-          !e.key.startsWith('@@') &&
-          !json.containsKey(e.key.substring(1)))
-        e.key: e.value,
-  };
+  return '${const JsonEncoder.withIndent('  ').convert(out)}\n';
 }
 
 /// The names in a string's placeholders: {name}, {count, plural, …}.

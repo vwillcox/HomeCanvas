@@ -43,11 +43,10 @@ def read_people(root: Path, code: str) -> dict:
 
 
 def write_people(root: Path, code: str, pack: dict) -> None:
-    """In the order every tool writes it: headers, then each string by key
-    with its note after it."""
-    pack = dict(pack)
-    pack["@@locale"] = code
-    keys = sorted(k for k in pack if not k.startswith("@"))
+    """As Weblate writes it too: the headers, then the strings in the order
+    they were in, each with its note straight after it, and new ones at the
+    end. Keeping the order keeps the changes small."""
+    keys = [k for k in pack if not k.startswith("@")]
     out = {"@@locale": code}
     out.update({k: v for k, v in pack.items() if k.startswith("@@") and k != "@@locale"})
     for k in keys:
@@ -67,6 +66,7 @@ def sheet(root: Path, code: str, only: list, todo: bool, out: Path) -> int:
     ai_path = root / check.AI_DIR / f"{code}.arb"
     ai = check.strings(check.read_json(ai_path)) if ai_path.exists() else {}
     people = read_people(root, code)
+    theirs = check.strings(people)
     gone = check.outdated(people)
     rows = 0
     with out.open("w", newline="", encoding="utf-8-sig") as f:
@@ -76,8 +76,8 @@ def sheet(root: Path, code: str, only: list, todo: bool, out: Path) -> int:
             if only and not any(key.startswith(p) for p in only):
                 continue
             notes = ""
-            if key in people and key not in gone:
-                shown, whose = people[key], "people"
+            if key in theirs and key not in gone:
+                shown, whose = theirs[key], "people"
             elif key in ai:
                 shown, whose = ai[key], "AI"
             else:

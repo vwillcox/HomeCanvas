@@ -229,8 +229,12 @@ class PeoplePack {
   final Map<String, String> strings;
 
   /// Keys whose British English changed after they were translated, marked
-  /// `"@key": {"x-outdated": "…"}`. Left out of [strings] until someone
-  /// brings them up to date.
+  /// with the British they were translated from and the translation then:
+  ///
+  ///     "@key": {"x-outdated": "…", "x-outdated-translation": "…"}
+  ///
+  /// Left out of [strings] until someone brings them up to date: see
+  /// [isOutdated].
   final Set<String> outdated;
 
   /// `@@x-translators`: who to thank.
@@ -239,19 +243,15 @@ class PeoplePack {
   static PeoplePack parse(String raw) {
     final json = jsonDecode(raw);
     if (json is! Map) return empty;
-    final outdated = <String>{
-      for (final e in json.entries)
-        if (e.key is String &&
-            (e.key as String).startsWith('@') &&
-            !(e.key as String).startsWith('@@') &&
-            e.value is Map &&
-            (e.value as Map).containsKey('x-outdated'))
-          (e.key as String).substring(1),
+    final written = L10n.parsePack(raw);
+    final outdated = {
+      for (final e in written.entries)
+        if (isOutdated(json['@${e.key}'], e.value)) e.key,
     };
     final names = json['@@x-translators'];
     return PeoplePack(
       strings: {
-        for (final e in L10n.parsePack(raw).entries)
+        for (final e in written.entries)
           if (!outdated.contains(e.key)) e.key: e.value,
       },
       outdated: outdated,
@@ -261,6 +261,17 @@ class PeoplePack {
             if (n is String && n.trim().isNotEmpty) n.trim(),
       ],
     );
+  }
+
+  /// Whether [note], a string's `@key` entry, still marks [text] out of
+  /// date. It does while [text] is the translation the mark recorded, so
+  /// changing the words brings a string up to date even where the mark
+  /// stays behind, as it does in Weblate; and while a mark records no
+  /// translation, as one made by hand may not, until it is deleted.
+  static bool isOutdated(Object? note, String text) {
+    if (note is! Map || !note.containsKey('x-outdated')) return false;
+    final then = note['x-outdated-translation'];
+    return then is! String || then == text;
   }
 }
 
@@ -403,16 +414,17 @@ class L10n extends ChangeNotifier {
   /// whose British original lives somewhere else, like a widget's settings.
   String? lookup(String key) => _strings[key];
 
-  /// The strings of an ARB pack: every key not starting with "@".
+  /// The strings of an ARB pack: every key not starting with "@", but not
+  /// a blank one, which means "not translated" (Weblate writes `""` for a
+  /// string someone has cleared).
   static Map<String, String> parsePack(String raw) {
     final json = jsonDecode(raw);
     if (json is! Map) return const {};
     return {
       for (final e in json.entries)
-        if (e.key is String &&
-            !(e.key as String).startsWith('@') &&
-            e.value is String)
-          e.key as String: e.value as String,
+        if (e.key case final String key when !key.startsWith('@'))
+          if (e.value case final String text when text.trim().isNotEmpty)
+            key: text,
     };
   }
 }
