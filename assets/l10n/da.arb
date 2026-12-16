@@ -14,6 +14,7 @@
   "about.providedByTheOperatingSystem": "Leveret af operativsystemet.",
   "about.services": "Tjenester",
   "about.systemLibraries": "Systembiblioteker",
+  "about.testBuildVersion": "Version {kAppVersion} · testbuild",
   "about.version": "Version {kAppVersion}",
   "about.versionLibrariesLicencesAndCredits": "Version, biblioteker, licenser og credits",
   "album.noPhotosInThisAlbum": "Ingen billeder i dette album til et diasshow",

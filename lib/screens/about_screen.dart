@@ -115,9 +115,18 @@ class _Header extends StatelessWidget {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
                   ),
                   Text(
-                    tr('about.version', 'Version {kAppVersion}', {
-                      'kAppVersion': kAppVersion,
-                    }),
+                    // A test build's version has a part after the numbers
+                    // (2.1.2-a): said in words too, so nobody takes it for
+                    // a release.
+                    kAppVersion.contains('-')
+                        ? tr(
+                            'about.testBuildVersion',
+                            'Version {kAppVersion} · test build',
+                            {'kAppVersion': kAppVersion},
+                          )
+                        : tr('about.version', 'Version {kAppVersion}', {
+                            'kAppVersion': kAppVersion,
+                          }),
                     style: TextStyle(
                       color: context.look.textSecondary,
                       fontSize: 17,

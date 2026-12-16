@@ -13,6 +13,7 @@
   "about.providedByTheOperatingSystem": "Provided by the operating system.",
   "about.services": "Services",
   "about.systemLibraries": "System libraries",
+  "about.testBuildVersion": "Version {kAppVersion} · test build",
   "about.version": "Version {kAppVersion}",
   "about.versionLibrariesLicencesAndCredits": "Version, libraries, licences and credits",
   "album.noPhotosInThisAlbum": "No photos in this album for a slideshow",

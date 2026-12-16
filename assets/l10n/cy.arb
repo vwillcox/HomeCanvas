@@ -14,6 +14,7 @@
   "about.providedByTheOperatingSystem": "Wedi'u darparu gan y system weithredu.",
   "about.services": "Gwasanaethau",
   "about.systemLibraries": "Llyfrgelloedd system",
+  "about.testBuildVersion": "Fersiwn {kAppVersion} · adeiladwaith prawf",
   "about.version": "Fersiwn {kAppVersion}",
   "about.versionLibrariesLicencesAndCredits": "Fersiwn, llyfrgelloedd, trwyddedau a chydnabyddiaethau",
   "album.noPhotosInThisAlbum": "Dim lluniau yn yr albwm hwn ar gyfer sioe sleidiau",

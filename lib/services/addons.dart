@@ -262,16 +262,33 @@ class Addons {
   }
 
   /// Whether version [a] is older than [b]: `1.9.0` before `1.10.0`.
+  ///
+  /// A test build's version (`2.1.2-a`, or written `2.1.2a`) comes after the
+  /// version before it and before its own release: 2.1.1 < 2.1.2-a <
+  /// 2.1.2-b < 2.1.2.
   static bool older(String a, String b) {
-    List<int> parts(String v) => [
-      for (final s in v.split('+').first.split('.')) int.tryParse(s) ?? 0,
-    ];
-    final x = parts(a), y = parts(b);
+    final x = _parseVersion(a), y = _parseVersion(b);
     for (var i = 0; i < 3; i++) {
-      final m = i < x.length ? x[i] : 0, n = i < y.length ? y[i] : 0;
+      final m = i < x.numbers.length ? x.numbers[i] : 0;
+      final n = i < y.numbers.length ? y.numbers[i] : 0;
       if (m != n) return m < n;
     }
-    return false;
+    if (x.test == y.test) return false;
+    if (x.test.isEmpty) return false; // a release after its test builds
+    if (y.test.isEmpty) return true;
+    return x.test.compareTo(y.test) < 0;
+  }
+
+  static final _versionCore = RegExp(r'^(\d+(?:\.\d+)*)-?(.*)$');
+
+  /// Its numbers, and what marks a test build (empty for a release).
+  static ({List<int> numbers, String test}) _parseVersion(String v) {
+    final m = _versionCore.firstMatch(v.split('+').first.trim());
+    if (m == null) return (numbers: const [0], test: '');
+    return (
+      numbers: [for (final s in m[1]!.split('.')) int.parse(s)],
+      test: m[2]!.toLowerCase(),
+    );
   }
 
   /// Everything on offer: the catalogue's add-ons, then each library's
