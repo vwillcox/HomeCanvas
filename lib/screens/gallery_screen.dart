@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/multi_finger_gestures.dart';
+
 import '../l10n/l10n.dart';
 import '../models/immich_models.dart';
 import '../services/media_cache.dart';
@@ -310,40 +312,42 @@ class _ZoomablePhotoState extends State<ZoomablePhoto>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        GestureDetector(
-          onDoubleTapDown: (d) => _doubleTapDetails = d,
-          onDoubleTap: _handleDoubleTap,
-          child: InteractiveViewer(
-            transformationController: _tc,
-            minScale: _minScale,
-            maxScale: _maxScale,
-            clipBehavior: Clip.none,
-            // Only pan once zoomed in, otherwise InteractiveViewer swallows
-            // the page-swipe and swipe-down-to-dismiss gestures.
-            panEnabled: _zoomedIn,
-            child: Center(
-              child: Image(
-                image: _useFallback && widget.fallbackProvider != null
-                    ? widget.fallbackProvider!
-                    : widget.imageProvider,
-                fit: BoxFit.contain,
-                width: double.infinity,
-                height: double.infinity,
-                errorBuilder: (_, _, _) {
-                  if (!_useFallback && widget.fallbackProvider != null) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) setState(() => _useFallback = true);
-                    });
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  return const Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: Colors.white38,
-                      size: 64,
-                    ),
-                  );
-                },
+        NoMultiFingerGestures(
+          child: GestureDetector(
+            onDoubleTapDown: (d) => _doubleTapDetails = d,
+            onDoubleTap: _handleDoubleTap,
+            child: InteractiveViewer(
+              transformationController: _tc,
+              minScale: _minScale,
+              maxScale: _maxScale,
+              clipBehavior: Clip.none,
+              // Only pan once zoomed in, otherwise InteractiveViewer swallows
+              // the page-swipe and swipe-down-to-dismiss gestures.
+              panEnabled: _zoomedIn,
+              child: Center(
+                child: Image(
+                  image: _useFallback && widget.fallbackProvider != null
+                      ? widget.fallbackProvider!
+                      : widget.imageProvider,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (_, _, _) {
+                    if (!_useFallback && widget.fallbackProvider != null) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) setState(() => _useFallback = true);
+                      });
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    return const Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white38,
+                        size: 64,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

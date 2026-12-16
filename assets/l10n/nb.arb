@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "For «Én video»: lim inn lenken fra YouTubes Del-knapp. En t= i den starter videoen derfra.",
   "widget.youtube.option.url.label": "Videolenke",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Lim inn en YouTube-, Floatplane- eller Nebula-lenke i denne widgetens innstillinger i redigeringsverktøyet.",
-  "nowPlaying.playingFrom": "Spilles av fra {device}"
+  "nowPlaying.playingFrom": "Spilles av fra {device}",
+  "gestures.brightness": "Lysstyrke",
+  "gestures.volume": "Volum",
+  "gestures.playing": "Spiller",
+  "gestures.paused": "Satt på pause",
+  "gestures.radioOff": "Radio av",
+  "gestures.nextTrack": "Neste spor",
+  "gestures.previousTrack": "Forrige spor",
+  "gestures.nothingPlaying": "Ingenting spilles",
+  "gestures.nothingToPlay": "Ingenting å spille",
+  "gestures.voiceOff": "Stemmestyring er av",
+  "settings.multiFingerGestures": "Flerfingerbevegelser",
+  "settings.multiFingerGesturesHelp": "To fingre på tvers for lysstyrke, opp og ned for hovedvolumet, et trykk for å spille av eller sette på pause. Tre fingre ned for å slå av skjermen, opp for å lytte, på tvers for å bytte spor."
 }

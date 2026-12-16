@@ -326,6 +326,38 @@ class VoiceService extends ChangeNotifier {
 
   Completer<List<String>?>? _answering;
 
+  /// Listens for one thing said without the wake words, as though they had
+  /// just been heard — asked for by touch, a three-finger swipe up. False
+  /// when there is nothing listening to ask: voice control off, not
+  /// installed, still starting, or resting through a meeting.
+  bool listenNow({Duration within = const Duration(seconds: 7)}) {
+    final send = _listener?.send;
+    if (send == null) return false;
+    switch (_status) {
+      case VoiceStatus.off ||
+          VoiceStatus.starting ||
+          VoiceStatus.unavailable ||
+          VoiceStatus.paused:
+        return false;
+      // Already listening for something said: that goes on.
+      case VoiceStatus.awake || VoiceStatus.answering:
+        return true;
+      case VoiceStatus.listening ||
+          VoiceStatus.asking ||
+          VoiceStatus.done ||
+          VoiceStatus.missed:
+        break;
+    }
+    _settle?.cancel();
+    _said++;
+    _heard = '';
+    _answer = '';
+    _set(VoiceStatus.awake);
+    onWake?.call();
+    send({'listen': within.inMilliseconds / 1000});
+    return true;
+  }
+
   /// Waits for the answer to [question], just asked out loud: whatever is
   /// said next, without the wake words, while the listener hears nothing
   /// for [within] — or one of [choices], touched on the screen. Every

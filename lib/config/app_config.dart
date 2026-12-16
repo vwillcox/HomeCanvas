@@ -718,6 +718,11 @@ class ScreenSettings {
   /// with what the installer heard it said as.
   WakeWord wakeWord;
 
+  /// Two and three fingers on the screen do things anywhere — brightness,
+  /// the main volume, the music, the screen, listening — see
+  /// MultiFingerGestures.
+  bool gestures;
+
   ScreenSettings({
     this.autoOffEnabled = false,
     this.idleMinutes = 15,
@@ -725,6 +730,7 @@ class ScreenSettings {
     this.brightness = 100,
     this.voiceControl = false,
     WakeWord? wakeWord,
+    this.gestures = true,
   }) : wakeWord = wakeWord ?? WakeWord();
 
   factory ScreenSettings.fromJson(Map<String, dynamic> j) => ScreenSettings(
@@ -734,6 +740,7 @@ class ScreenSettings {
     brightness: ((j['brightness'] as num?)?.round() ?? 100).clamp(5, 100),
     voiceControl: j['voiceControl'] as bool? ?? false,
     wakeWord: WakeWord.fromJson(j['wakeWord']),
+    gestures: j['gestures'] as bool? ?? true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -743,6 +750,7 @@ class ScreenSettings {
     'brightness': brightness,
     'voiceControl': voiceControl,
     'wakeWord': wakeWord.toJson(),
+    'gestures': gestures,
   };
 }
 

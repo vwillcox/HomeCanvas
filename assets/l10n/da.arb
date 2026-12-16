@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "Til “Én video”: indsæt linket fra YouTubes Del-knap. Et t= i det starter videoen derfra.",
   "widget.youtube.option.url.label": "Videolink",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Indsæt et YouTube-, Floatplane- eller Nebula-link i feltets indstillinger i editoren.",
-  "nowPlaying.playingFrom": "Afspiller fra {device}"
+  "nowPlaying.playingFrom": "Afspiller fra {device}",
+  "gestures.brightness": "Lysstyrke",
+  "gestures.volume": "Lydstyrke",
+  "gestures.playing": "Afspiller",
+  "gestures.paused": "Sat på pause",
+  "gestures.radioOff": "Radio slukket",
+  "gestures.nextTrack": "Næste nummer",
+  "gestures.previousTrack": "Forrige nummer",
+  "gestures.nothingPlaying": "Intet afspilles",
+  "gestures.nothingToPlay": "Intet at afspille",
+  "gestures.voiceOff": "Stemmestyring er slået fra",
+  "settings.multiFingerGestures": "Flerfingerbevægelser",
+  "settings.multiFingerGesturesHelp": "To fingre på tværs for lysstyrke, op og ned for hovedlydstyrken, et tryk for at afspille eller sætte på pause. Tre fingre ned for at slukke skærmen, op for at lytte, på tværs for at skifte nummer."
 }

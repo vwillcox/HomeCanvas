@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "Pour « Une seule vidéo » : collez le lien du bouton Partager de YouTube. Un t= dans le lien démarre la vidéo à partir de ce moment.",
   "widget.youtube.option.url.label": "Lien de la vidéo",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Collez un lien YouTube, Floatplane ou Nebula dans les réglages de ce widget, dans l'éditeur.",
-  "nowPlaying.playingFrom": "Lecture depuis {device}"
+  "nowPlaying.playingFrom": "Lecture depuis {device}",
+  "gestures.brightness": "Luminosité",
+  "gestures.volume": "Volume",
+  "gestures.playing": "Lecture",
+  "gestures.paused": "En pause",
+  "gestures.radioOff": "Radio coupée",
+  "gestures.nextTrack": "Piste suivante",
+  "gestures.previousTrack": "Piste précédente",
+  "gestures.nothingPlaying": "Rien en lecture",
+  "gestures.nothingToPlay": "Rien à lire",
+  "gestures.voiceOff": "La commande vocale est désactivée",
+  "settings.multiFingerGestures": "Gestes à plusieurs doigts",
+  "settings.multiFingerGesturesHelp": "Deux doigts en travers pour la luminosité, de haut en bas pour le volume général, un toucher pour lire ou mettre en pause. Trois doigts vers le bas pour éteindre l'écran, vers le haut pour écouter, en travers pour changer de piste."
 }

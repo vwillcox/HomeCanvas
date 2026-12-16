@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "Do \"Físeán amháin\": greamaigh an nasc ó chnaipe Share YouTube. Tosaíonn t= ann an físeán ón bpointe sin.",
   "widget.youtube.option.url.label": "Nasc físeáin",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Greamaigh nasc YouTube, Floatplane nó Nebula i socruithe na giuirléide seo san eagarthóir.",
-  "nowPlaying.playingFrom": "Á sheinm ó {device}"
+  "nowPlaying.playingFrom": "Á sheinm ó {device}",
+  "gestures.brightness": "Gile",
+  "gestures.volume": "Airde fuaime",
+  "gestures.playing": "Á sheinm",
+  "gestures.paused": "Ar sos",
+  "gestures.radioOff": "Raidió múchta",
+  "gestures.nextTrack": "An chéad rian eile",
+  "gestures.previousTrack": "An rian roimhe",
+  "gestures.nothingPlaying": "Níl aon rud á sheinm",
+  "gestures.nothingToPlay": "Níl aon rud le seinm",
+  "gestures.voiceOff": "Tá rialú gutha múchta",
+  "settings.multiFingerGestures": "Gothaí il-mhéar",
+  "settings.multiFingerGesturesHelp": "Dhá mhéar trasna don ghile, suas agus síos don phríomh-airde fuaime, tapáil chun seinm nó sos. Trí mhéar síos chun an scáileán a mhúchadh, suas chun éisteacht, trasna chun an rian a athrú."
 }

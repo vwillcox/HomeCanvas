@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "Für „Ein Video“: den Link von YouTubes Teilen-Schaltfläche einfügen. Ein t= darin startet das Video ab dieser Stelle.",
   "widget.youtube.option.url.label": "Video-Link",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Füge in den Einstellungen dieser Kachel im Editor einen YouTube-, Floatplane- oder Nebula-Link ein.",
-  "nowPlaying.playingFrom": "Wiedergabe von {device}"
+  "nowPlaying.playingFrom": "Wiedergabe von {device}",
+  "gestures.brightness": "Helligkeit",
+  "gestures.volume": "Lautstärke",
+  "gestures.playing": "Wiedergabe",
+  "gestures.paused": "Pausiert",
+  "gestures.radioOff": "Radio aus",
+  "gestures.nextTrack": "Nächster Titel",
+  "gestures.previousTrack": "Vorheriger Titel",
+  "gestures.nothingPlaying": "Es läuft nichts",
+  "gestures.nothingToPlay": "Nichts zum Abspielen",
+  "gestures.voiceOff": "Sprachsteuerung ist aus",
+  "settings.multiFingerGestures": "Mehrfinger-Gesten",
+  "settings.multiFingerGesturesHelp": "Zwei Finger quer für die Helligkeit, hoch und runter für die Hauptlautstärke, ein Tippen zum Abspielen oder Pausieren. Drei Finger nach unten, um den Bildschirm auszuschalten, nach oben, um zuzuhören, quer, um den Titel zu wechseln."
 }

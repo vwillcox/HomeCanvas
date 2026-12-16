@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "Ar gyfer “Un fideo”: gluda'r ddolen o fotwm Rhannu YouTube. Mae t= ynddi'n dechrau'r fideo o fan yna.",
   "widget.youtube.option.url.label": "Dolen fideo",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Gluda ddolen YouTube, Floatplane neu Nebula yng ngosodiadau'r teclyn hwn yn y golygydd.",
-  "nowPlaying.playingFrom": "Yn chwarae o {device}"
+  "nowPlaying.playingFrom": "Yn chwarae o {device}",
+  "gestures.brightness": "Disgleirdeb",
+  "gestures.volume": "Lefel sain",
+  "gestures.playing": "Yn chwarae",
+  "gestures.paused": "Wedi oedi",
+  "gestures.radioOff": "Radio i ffwrdd",
+  "gestures.nextTrack": "Trac nesaf",
+  "gestures.previousTrack": "Trac blaenorol",
+  "gestures.nothingPlaying": "Dim byd yn chwarae",
+  "gestures.nothingToPlay": "Dim byd i'w chwarae",
+  "gestures.voiceOff": "Mae rheoli â llais i ffwrdd",
+  "settings.multiFingerGestures": "Ystumiau aml-fys",
+  "settings.multiFingerGesturesHelp": "Dau fys ar draws ar gyfer disgleirdeb, i fyny ac i lawr ar gyfer y brif lefel sain, tap i chwarae neu oedi. Tri bys i lawr i ddiffodd y sgrin, i fyny i wrando, ar draws i newid trac."
 }

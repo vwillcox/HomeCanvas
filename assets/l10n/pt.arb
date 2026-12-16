@@ -2938,5 +2938,17 @@
   "widget.youtube.option.url.help": "Para \"Um vídeo\": cole o link do botão Partilhar do YouTube. Um t= no link inicia o vídeo a partir desse ponto.",
   "widget.youtube.option.url.label": "Link do vídeo",
   "widget.youtube.pasteAYoutubeFloatplaneOr": "Cole uma ligação do YouTube, Floatplane ou Nebula nas definições deste mosaico, no editor.",
-  "nowPlaying.playingFrom": "A tocar a partir de {device}"
+  "nowPlaying.playingFrom": "A tocar a partir de {device}",
+  "gestures.brightness": "Brilho",
+  "gestures.volume": "Volume",
+  "gestures.playing": "A reproduzir",
+  "gestures.paused": "Em pausa",
+  "gestures.radioOff": "Rádio desligado",
+  "gestures.nextTrack": "Faixa seguinte",
+  "gestures.previousTrack": "Faixa anterior",
+  "gestures.nothingPlaying": "Nada a tocar",
+  "gestures.nothingToPlay": "Nada para reproduzir",
+  "gestures.voiceOff": "O controlo por voz está desligado",
+  "settings.multiFingerGestures": "Gestos com vários dedos",
+  "settings.multiFingerGesturesHelp": "Dois dedos na horizontal para o brilho, para cima e para baixo para o volume geral, um toque para reproduzir ou pausar. Três dedos para baixo para desligar o ecrã, para cima para ouvir, na horizontal para mudar de faixa."
 }

@@ -16,6 +16,7 @@ import 'dashboard/photo_backdrop.dart';
 import 'dashboard/tile_renderer.dart';
 import 'services/air_quality_service.dart';
 import 'services/brightness_service.dart';
+import 'services/main_volume_service.dart';
 import 'services/bins_service.dart';
 import 'services/carbon_service.dart';
 import 'services/markets_service.dart';
@@ -113,6 +114,7 @@ import 'screens/video_player_screen.dart';
 import 'widgets/camera_overlay.dart';
 import 'widgets/incoming_share_overlay.dart';
 import 'widgets/reading_bar.dart';
+import 'widgets/multi_finger_gestures.dart';
 import 'widgets/on_screen_keyboard.dart';
 import 'widgets/now_playing_overlay.dart';
 import 'widgets/video_overlay.dart';
@@ -728,6 +730,36 @@ void main() async {
     },
   );
   config.addListener(voice.sync);
+
+  // The volume over everything the panel plays, for two fingers up and down.
+  final mainVolume = MainVolumeService();
+  unawaited(mainVolume.refresh());
+
+  // Two and three fingers anywhere: see MultiFingerGestures. The music ones
+  // do what saying it would — the radio's while it plays, else Spotify's or
+  // the phone's — but not a recipe's: "next" said while cooking is its next
+  // step, three fingers is still the next track.
+  GestureSaid? music(VoiceMusicAsk ask) =>
+      gestureSaid(runVoiceAction(VoiceMusic(ask), config, screenIdle, house));
+  bool musicPlaying() {
+    if (radio.playing) return true;
+    final PlaybackSource source = spotify.available ? spotify : nowPlaying;
+    return source.available && source.now.isPlaying;
+  }
+
+  final gestures = GestureActions(
+    brightness: () => brightness.level,
+    setBrightness: brightness.set,
+    volume: () => (level: mainVolume.level, muted: mainVolume.muted),
+    readVolume: () => unawaited(mainVolume.refresh()),
+    setVolume: mainVolume.set,
+    playPause: () =>
+        music(musicPlaying() ? VoiceMusicAsk.pause : VoiceMusicAsk.play),
+    nextTrack: () => music(VoiceMusicAsk.next),
+    previousTrack: () => music(VoiceMusicAsk.previous),
+    screenOff: () => unawaited(screenIdle.sleep()),
+    listen: voice.listenNow,
+  );
   var meetingBusy = false;
   meetings.addListener(() {
     if (meetings.busy == meetingBusy) return;
@@ -763,6 +795,8 @@ void main() async {
         Provider<ScreenIdleService>.value(value: screenIdle),
         ChangeNotifierProvider.value(value: screen),
         ChangeNotifierProvider.value(value: brightness),
+        ChangeNotifierProvider.value(value: mainVolume),
+        Provider<GestureActions>.value(value: gestures),
         ChangeNotifierProvider(create: (_) => CameraService(config)),
         ChangeNotifierProvider.value(value: feeds),
         ChangeNotifierProvider.value(value: dashboard),
@@ -930,15 +964,37 @@ String? runVoiceCommand(
     unawaited(KioskBrowser.focusKiosk());
     return cooking;
   }
-  final settings = config.config.dashboard;
-  final commands = VoiceCommands.of(
-    settings,
-    wake: config.config.screen.wakeWord,
-    routines: config.config.routines,
-    switchables: home.switchables(),
-  );
+  final commands = voiceCommandsFor(config, home);
   final action = commands.resolve(heard, guessPages: guessPages);
   if (action == null) return null;
+  return runVoiceAction(action, config, screen, home, known: commands);
+}
+
+/// The commands the panel knows now: its pages and wake words, its routines
+/// and what it can switch.
+VoiceCommands voiceCommandsFor(ConfigService config, HomeControl home) =>
+    VoiceCommands.of(
+      config.config.dashboard,
+      wake: config.config.screen.wakeWord,
+      routines: config.config.routines,
+      switchables: home.switchables(),
+    );
+
+/// Does [action] — what was said, worked out, or the same asked for another
+/// way: a gesture — and says what that was, or null when there was nothing
+/// to do it to.
+String? runVoiceAction(
+  VoiceAction action,
+  ConfigService config,
+  ScreenIdleService screen,
+  HomeControl home, {
+  VoiceCommands? known,
+}) {
+  final navigator = rootNavigatorKey.currentState;
+  final context = rootNavigatorKey.currentContext;
+  if (navigator == null || context == null) return null;
+  final settings = config.config.dashboard;
+  final commands = known ?? voiceCommandsFor(config, home);
 
   // The house rather than the panel — "turn the TV off", "I'm going to
   // bed" — changes nothing on screen, so whatever is in front stays there;
@@ -1242,25 +1298,27 @@ class HomeCanvasApp extends StatelessWidget {
         onPointerDown: (_) =>
             context.read<ScreenIdleService>().noteInteraction(),
         child: _RestWhileDark(
-          child: OnScreenKeyboard(
-            enabled: !Platform.environment.containsKey('FLUTTER_TEST'),
-            child: Stack(
-              children: [
-                if (child != null) _HiddenUnderVideo(child: child),
-                // A video sent to the panel, full screen or floating over
-                // whatever else is on it. Below the share popup, so something
-                // arriving mid-video still shows.
-                VideoOverlay(navigatorKey: rootNavigatorKey),
-                IncomingShareOverlay(navigatorKey: rootNavigatorKey),
-                // What is being read aloud, with its controls, over any screen.
-                const ReadingBar(),
-                // "Hey canvas" heard, and what was made of the rest.
-                const VoiceIndicator(),
-                const KonamiOverlay(),
-                CameraOverlay(navigatorKey: rootNavigatorKey),
-                // Draws tiles off screen for the dashboard editor's preview.
-                const TileRenderHost(),
-              ],
+          child: _Gestures(
+            child: OnScreenKeyboard(
+              enabled: !Platform.environment.containsKey('FLUTTER_TEST'),
+              child: Stack(
+                children: [
+                  if (child != null) _HiddenUnderVideo(child: child),
+                  // A video sent to the panel, full screen or floating over
+                  // whatever else is on it. Below the share popup, so something
+                  // arriving mid-video still shows.
+                  VideoOverlay(navigatorKey: rootNavigatorKey),
+                  IncomingShareOverlay(navigatorKey: rootNavigatorKey),
+                  // What is being read aloud, with its controls, over any screen.
+                  const ReadingBar(),
+                  // "Hey canvas" heard, and what was made of the rest.
+                  const VoiceIndicator(),
+                  const KonamiOverlay(),
+                  CameraOverlay(navigatorKey: rootNavigatorKey),
+                  // Draws tiles off screen for the dashboard editor's preview.
+                  const TileRenderHost(),
+                ],
+              ),
             ),
           ),
         ),
@@ -1269,6 +1327,47 @@ class HomeCanvasApp extends StatelessWidget {
     );
   }
 }
+
+/// Two and three fingers, anywhere on the panel, unless switched off in
+/// Settings.
+class _Gestures extends StatelessWidget {
+  const _Gestures({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MultiFingerGestures(
+    actions: context.read<GestureActions>(),
+    enabled: context.select<ConfigService, bool>(
+      (c) => c.config.screen.gestures,
+    ),
+    child: child,
+  );
+}
+
+/// What a music gesture did, from what [runVoiceAction] said it did, to
+/// show for a moment; null when there was nothing to do it to.
+GestureSaid? gestureSaid(String? did) => switch (did) {
+  null => null,
+  'playing' => (
+    icon: Icons.play_arrow,
+    label: tr('gestures.playing', 'Playing'),
+  ),
+  'paused' => (icon: Icons.pause, label: tr('gestures.paused', 'Paused')),
+  'radio off' => (
+    icon: Icons.stop,
+    label: tr('gestures.radioOff', 'Radio off'),
+  ),
+  'next track' => (
+    icon: Icons.skip_next,
+    label: tr('gestures.nextTrack', 'Next track'),
+  ),
+  'previous track' => (
+    icon: Icons.skip_previous,
+    label: tr('gestures.previousTrack', 'Previous track'),
+  ),
+  // The radio stepped on: the station's name.
+  final station => (icon: Icons.radio, label: station),
+};
 
 /// The whole kiosk, hidden while the screen is dark.
 ///

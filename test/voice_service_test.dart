@@ -455,4 +455,34 @@ void main() {
       expect(voice.status, VoiceStatus.off);
     });
   });
+
+  testWidgets('a three-finger swipe up listens without the wake words', (
+    tester,
+  ) async {
+    // Off: nothing to ask.
+    expect(voice.listenNow(), isFalse);
+
+    on = true;
+    voice.sync();
+    await tester.pump();
+    // Still starting: not yet.
+    expect(voice.listenNow(), isFalse);
+    lines.add('{"event": "ready"}');
+    await tester.pump();
+
+    expect(voice.listenNow(), isTrue);
+    expect(voice.status, VoiceStatus.awake);
+    expect(wakes, 1, reason: 'lit and beeped, as for the wake words');
+    expect(sent.last, {'listen': 7.0});
+
+    // Asked again while it listens: it goes on listening.
+    expect(voice.listenNow(), isTrue);
+    expect(sent, hasLength(1));
+
+    lines.add('{"event": "heard", "text": "show stocks"}');
+    await tester.pump();
+    expect(acted, ['show stocks']);
+    expect(voice.status, VoiceStatus.done);
+    await tester.pump(const Duration(seconds: 10));
+  });
 }
