@@ -1,15 +1,15 @@
 # What's changed in test build 2.1.2-a
 
 This is the **`testing`** branch, **test build 2.1.2-a**: HomeCanvas 2.1.1
-with changes that aren't in the stable version yet. Each waits in a draft
-pull request, where it can be looked at and merged on its own.
+with changes that aren't in the stable version yet. They're all on this
+branch, and none of them is in `main` yet.
 
 > **A testing version is unstable and still being tested.** It may not
 > build, may not work properly, may change your settings in ways the stable
 > version doesn't expect, and may change or disappear. Keep to the stable
 > version (`main`) on a panel the household relies on.
 
-## 1. Updates first on the Add-ons page — [#34](https://github.com/vwillcox/HomeCanvas/pull/34)
+## 1. Updates first on the Add-ons page
 
 - An **Updates** card at the top of the editor's Add-ons page lists every
   add-on with a newer version, and the version it would go to.
@@ -19,7 +19,7 @@ pull request, where it can be looked at and merged on its own.
 - In the list below, add-ons with an update come first, marked
   "Version 1.0.0 → 1.1.0".
 
-## 2. Updating HomeCanvas itself from the editor — [#34](https://github.com/vwillcox/HomeCanvas/pull/34)
+## 2. Updating HomeCanvas itself from the editor
 
 - A **HomeCanvas** card at the top of the Add-ons page shows the version
   the panel runs. When a newer stable version is out it offers **Update the
@@ -41,7 +41,7 @@ pull request, where it can be looked at and merged on its own.
 - A testing version that can't update itself (one made before this) is
   refused, so the panel can't end up somewhere it has no way back from.
 
-## 3. Search when adding a widget — [#35](https://github.com/vwillcox/HomeCanvas/pull/35)
+## 3. Search when adding a widget
 
 - The editor's **Add a widget** panel starts with a search box. Typing
   shows the widgets that match, best first.
@@ -52,7 +52,7 @@ pull request, where it can be looked at and merged on its own.
 - When nothing on the panel matches, a link searches the add-ons for the
   same words.
 
-## 4. Multi-finger gestures — [#36](https://github.com/vwillcox/HomeCanvas/pull/36)
+## 4. Multi-finger gestures
 
 Anywhere on the panel:
 
@@ -68,7 +68,7 @@ Anywhere on the panel:
 Pinching still works where it did (photos, the dashboard's overview of every
 page). **Settings → Screen** switches the gestures off.
 
-## 5. Test builds say so — [#34](https://github.com/vwillcox/HomeCanvas/pull/34)
+## 5. Test builds say so
 
 - Its version is **2.1.2-a**: the `-a` marks a test build on the way to
   2.1.2. The About screen says "Version 2.1.2-a · test build".
@@ -114,5 +114,7 @@ bash install.sh
   end to end against a stand-in panel, not on hardware.
 - **The gestures by real touch.** Multi-touch can't be sent remotely.
 
-Something wrong? Say so on the pull request for that change, or in
-[Discussions](https://github.com/vwillcox/HomeCanvas/discussions).
+Something wrong? Say what you did and what happened in an
+[issue](https://github.com/vwillcox/HomeCanvas/issues) or in
+[Discussions](https://github.com/vwillcox/HomeCanvas/discussions),
+and mention test build 2.1.2-a.
