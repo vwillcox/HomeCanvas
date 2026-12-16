@@ -1,8 +1,8 @@
-# What's changed in this test version
+# What's changed in test build 2.1.2-a
 
-This is the **`testing`** branch: HomeCanvas 2.1.1 with three changes that
-aren't in the stable version yet. Each one waits in its own draft pull
-request, where it can be looked at and merged on its own.
+This is the **`testing`** branch, **test build 2.1.2-a**: HomeCanvas 2.1.1
+with changes that aren't in the stable version yet. Each waits in a draft
+pull request, where it can be looked at and merged on its own.
 
 > **A testing version is unstable and still being tested.** It may not
 > build, may not work properly, may change your settings in ways the stable
@@ -67,6 +67,13 @@ Anywhere on the panel:
 
 Pinching still works where it did (photos, the dashboard's overview of every
 page). **Settings → Screen** switches the gestures off.
+
+## 5. Test builds say so — [#34](https://github.com/vwillcox/HomeCanvas/pull/34)
+
+- Its version is **2.1.2-a**: the `-a` marks a test build on the way to
+  2.1.2. The About screen says "Version 2.1.2-a · test build".
+- When 2.1.2 itself comes out, a panel on 2.1.2-a is offered it as an
+  update. Add-ons that need 2.1.1 work on 2.1.2-a.
 
 ## Trying it
 
