@@ -37,6 +37,7 @@ class HueRelay {
     'homey',
     'widgets',
     'addons',
+    'app',
     'sounds',
     'list',
     'notes',

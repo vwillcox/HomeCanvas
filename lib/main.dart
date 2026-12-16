@@ -30,6 +30,7 @@ import 'services/reminders_service.dart';
 import 'services/chores_service.dart';
 import 'services/govee_service.dart';
 import 'services/addons.dart';
+import 'services/app_updates.dart';
 import 'services/code_widgets.dart';
 import 'services/custom_widgets.dart';
 import 'services/glowmarkt_service.dart';
@@ -565,6 +566,9 @@ void main() async {
   // And as Dart, built into the app by the panel itself.
   final codeWidgets = CodeWidgets();
   dashboard.codeWidgets = codeWidgets;
+  // HomeCanvas itself, rebuilt by the same builder: a newer version, a
+  // testing one, or back to the one before.
+  dashboard.appUpdates = AppUpdates(code: codeWidgets);
   // And from the catalogue, where every widget and theme is, and whatever
   // third-party libraries this panel has been given beside it.
   dashboard.addons = Addons(

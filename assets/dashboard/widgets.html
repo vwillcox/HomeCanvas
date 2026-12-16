@@ -112,6 +112,15 @@ async function renderCustom() {
   const showBuild = (b, fresh) => {
     const name = (b.name || "") + ".dart";
     errors.hidden = true;
+    // HomeCanvas itself being switched, from the Add-ons page: said as
+    // that, and how it ends said there.
+    if (b.action === "update" || b.action === "rollback") {
+      if (b.state === "building") {
+        status.textContent = t("web.widgets.Updating", "The panel is switching to another version of HomeCanvas — this takes several minutes…");
+        return true;
+      }
+      return false;
+    }
     if (b.state === "building") {
       status.textContent = fill(steps[b.step] || steps.building, name);
       return true;

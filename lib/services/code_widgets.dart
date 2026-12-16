@@ -210,11 +210,25 @@ class CodeWidgets {
     return _start('addon-remove', id);
   }
 
+  /// HomeCanvas itself: the newest of [branch] fetched, built and started
+  /// — or, if it does not fetch, build or start, the panel left as it was.
+  /// See AppUpdates, which says which branches there are.
+  Future<String?> updateApp(String branch) async {
+    if (branch.isEmpty || branch.startsWith('-') || branch.contains('..')) {
+      return 'That is no name for a branch.';
+    }
+    return _start('update', branch);
+  }
+
+  /// Back to the version of HomeCanvas the panel ran before its last
+  /// update, built and started.
+  Future<String?> rollbackApp() => _start('rollback', '');
+
   Future<String?> _start(String action, String name) async {
     final root = this.root;
     if (root == null) {
       return 'This panel was not built where it runs, so it cannot build '
-          'widgets.';
+          '${action == 'update' || action == 'rollback' ? 'itself again' : 'widgets'}.';
     }
     if (building) return 'A build is already running.';
     // Said here as well as by the builder, so the editor's first look

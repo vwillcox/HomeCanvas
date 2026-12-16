@@ -296,6 +296,9 @@ void main() {
         ('PUT', '/api/dashboard'),
         ('GET', '/api/widgets/build'),
         ('POST', '/api/widgets/code'),
+        ('GET', '/api/app'),
+        ('POST', '/api/app/update'),
+        ('POST', '/api/app/rollback'),
         ('GET', '/api/sessions'),
         ('DELETE', '/api/sessions'),
         ('GET', '/addon/note_taker/'),
@@ -449,6 +452,20 @@ void main() {
       final cookie = await signedIn();
       const evil = 'http://evil.example';
       expect((await ask('/api/senders', cookie: cookie, origin: evil)).$1, 403);
+      // Nor can a page elsewhere switch the panel to another version.
+      for (final path in ['/api/app/update', '/api/app/rollback']) {
+        expect(
+          (await ask(
+            path,
+            method: 'POST',
+            cookie: cookie,
+            origin: evil,
+            json: {'branch': 'main'},
+          )).$1,
+          403,
+          reason: path,
+        );
+      }
       expect(
         (await ask(
           '/api/dashboard',
