@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Dit paneel draait HomeCanvas {version}.",
   "web.addons.versionStable": "Dit paneel draait HomeCanvas {version}, de stabiele versie, en is bijgewerkt.",
   "web.addons.versionStableOld": "Dit paneel draait HomeCanvas {version}, de stabiele versie. {latest} is uit.",
-  "web.addons.versionTesting": "Dit paneel draait HomeCanvas {version}, uit de testversie {branch}.",
+  "web.addons.versionTesting": "Dit paneel draait HomeCanvas {version}, uit de branch {branch}.",
   "web.addons.versionUpdate": "Versie {from} → {to}",
   "web.addons.versions": "HomeCanvas-versies",
   "web.addons.waiting": "Het paneel herstart…",

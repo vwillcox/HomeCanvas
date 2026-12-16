@@ -806,7 +806,7 @@ function drawVersions() {
   box.hidden = !a;
   if (!a) return;
   $("versionNow").textContent = a.testing
-    ? t("web.addons.versionTesting", "This panel runs HomeCanvas {version}, from the testing version {branch}.", { version: a.version, branch: a.branch })
+    ? t("web.addons.versionTesting", "This panel runs HomeCanvas {version}, from the {branch} Branch.", { version: a.version, branch: a.branch })
     : a.git === false
     ? t("web.addons.versionCopy", "This panel runs HomeCanvas {version}.", { version: a.version })
     : a.update

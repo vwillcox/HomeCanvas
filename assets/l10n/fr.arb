@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Cet écran utilise HomeCanvas {version}.",
   "web.addons.versionStable": "Cet écran utilise HomeCanvas {version}, la version stable, et il est à jour.",
   "web.addons.versionStableOld": "Cet écran utilise HomeCanvas {version}, la version stable. La {latest} est disponible.",
-  "web.addons.versionTesting": "Cet écran utilise HomeCanvas {version}, de la version de test {branch}.",
+  "web.addons.versionTesting": "Cet écran utilise HomeCanvas {version}, de la branche {branch}.",
   "web.addons.versionUpdate": "Version {from} → {to}",
   "web.addons.versions": "Versions de HomeCanvas",
   "web.addons.waiting": "L'écran redémarre…",

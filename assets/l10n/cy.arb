@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Mae'r panel hwn yn rhedeg HomeCanvas {version}.",
   "web.addons.versionStable": "Mae'r panel hwn yn rhedeg HomeCanvas {version}, y fersiwn sefydlog, ac mae'n gyfredol.",
   "web.addons.versionStableOld": "Mae'r panel hwn yn rhedeg HomeCanvas {version}, y fersiwn sefydlog. Mae {latest} allan.",
-  "web.addons.versionTesting": "Mae'r panel hwn yn rhedeg HomeCanvas {version}, o'r fersiwn brofi {branch}.",
+  "web.addons.versionTesting": "Mae'r panel hwn yn rhedeg HomeCanvas {version}, o'r gangen {branch}.",
   "web.addons.versionUpdate": "Fersiwn {from} → {to}",
   "web.addons.versions": "Fersiynau HomeCanvas",
   "web.addons.waiting": "Mae'r panel yn ailgychwyn…",

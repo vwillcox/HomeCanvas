@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Questo pannello usa HomeCanvas {version}.",
   "web.addons.versionStable": "Questo pannello usa HomeCanvas {version}, la versione stabile, ed è aggiornato.",
   "web.addons.versionStableOld": "Questo pannello usa HomeCanvas {version}, la versione stabile. È uscita la {latest}.",
-  "web.addons.versionTesting": "Questo pannello usa HomeCanvas {version}, dalla versione di prova {branch}.",
+  "web.addons.versionTesting": "Questo pannello usa HomeCanvas {version}, dal ramo {branch}.",
   "web.addons.versionUpdate": "Versione {from} → {to}",
   "web.addons.versions": "Versioni di HomeCanvas",
   "web.addons.waiting": "Il pannello si sta riavviando…",

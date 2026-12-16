@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Dette panelet kjører HomeCanvas {version}.",
   "web.addons.versionStable": "Dette panelet kjører HomeCanvas {version}, den stabile versjonen, og er oppdatert.",
   "web.addons.versionStableOld": "Dette panelet kjører HomeCanvas {version}, den stabile versjonen. {latest} er ute.",
-  "web.addons.versionTesting": "Dette panelet kjører HomeCanvas {version}, fra testversjonen {branch}.",
+  "web.addons.versionTesting": "Dette panelet kjører HomeCanvas {version}, fra grenen {branch}.",
   "web.addons.versionUpdate": "Versjon {from} → {to}",
   "web.addons.versions": "HomeCanvas-versjoner",
   "web.addons.waiting": "Panelet starter på nytt…",

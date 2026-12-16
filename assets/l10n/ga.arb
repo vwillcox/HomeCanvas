@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Tá HomeCanvas {version} ar an bpainéal seo.",
   "web.addons.versionStable": "Tá HomeCanvas {version} ar an bpainéal seo, an leagan cobhsaí, agus tá sé cothrom le dáta.",
   "web.addons.versionStableOld": "Tá HomeCanvas {version} ar an bpainéal seo, an leagan cobhsaí. Tá {latest} amuigh.",
-  "web.addons.versionTesting": "Tá HomeCanvas {version} ar an bpainéal seo, ón leagan tástála {branch}.",
+  "web.addons.versionTesting": "Tá HomeCanvas {version} ar an bpainéal seo, ón mbrainse {branch}.",
   "web.addons.versionUpdate": "Leagan {from} → {to}",
   "web.addons.versions": "Leaganacha HomeCanvas",
   "web.addons.waiting": "Tá an painéal ag atosú…",

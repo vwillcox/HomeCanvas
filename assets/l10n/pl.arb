@@ -977,7 +977,7 @@
   "web.addons.versionCopy": "Ten panel działa na HomeCanvas {version}.",
   "web.addons.versionStable": "Ten panel działa na HomeCanvas {version}, wersji stabilnej, i jest aktualny.",
   "web.addons.versionStableOld": "Ten panel działa na HomeCanvas {version}, wersji stabilnej. Wyszła {latest}.",
-  "web.addons.versionTesting": "Ten panel działa na HomeCanvas {version}, z wersji testowej {branch}.",
+  "web.addons.versionTesting": "Ten panel działa na HomeCanvas {version}, z gałęzi {branch}.",
   "web.addons.versionUpdate": "Wersja {from} → {to}",
   "web.addons.versions": "Wersje HomeCanvas",
   "web.addons.waiting": "Panel uruchamia się ponownie…",
