@@ -30,7 +30,7 @@ void main() {
         code: 0,
         out: 'https://github.com/someone/HomeCanvas.git',
       ),
-      'status --porcelain --untracked-files=no': (code: 0, out: ''),
+      'diff --name-only HEAD': (code: 0, out: ''),
       'rev-list -n 1 HEAD --not --remotes': (code: 0, out: ''),
       'ls-remote --heads origin': (
         code: 0,
@@ -57,7 +57,13 @@ void main() {
         return true;
       },
     ),
-    git: (args) async => git[args.join(' ')] ?? (code: 1, out: ''),
+    // Trimmed, as the real one trims what git prints: a status line that
+    // starts with a space loses it, which once cost a file name its first
+    // letter and a panel its updates.
+    git: (args) async {
+      final r = git[args.join(' ')] ?? (code: 1, out: '');
+      return (code: r.code, out: r.out.trim());
+    },
     fetch: (url, most) async {
       asked.add(url);
       final branch = RegExp(
@@ -164,23 +170,20 @@ void main() {
     test(
       'changes of its own stop it switching; what a build rewrites does not',
       () async {
-        git['status --porcelain --untracked-files=no'] = (
+        git['diff --name-only HEAD'] = (
           code: 0,
           out:
-              ' M lib/dashboard/widgets/custom/custom_registry.dart\n'
-              ' M linux/flutter/generated_plugins.cmake\n M pubspec.lock',
+              'lib/dashboard/widgets/custom/custom_registry.dart\n'
+              'linux/flutter/generated_plugins.cmake\npubspec.lock',
         );
         expect((await updates().status())['canSwitch'], isTrue);
 
-        git['status --porcelain --untracked-files=no'] = (
-          code: 0,
-          out: ' M lib/main.dart',
-        );
+        git['diff --name-only HEAD'] = (code: 0, out: 'lib/main.dart');
         var s = await updates().status();
         expect(s['canSwitch'], isFalse);
         expect(s['why'], 'changes');
 
-        git['status --porcelain --untracked-files=no'] = (code: 0, out: '');
+        git['diff --name-only HEAD'] = (code: 0, out: '');
         git['rev-list -n 1 HEAD --not --remotes'] = (code: 0, out: e);
         s = await updates().status();
         expect(s['why'], 'commits');
@@ -278,10 +281,7 @@ void main() {
     });
 
     test('a copy that cannot switch says why, and starts nothing', () async {
-      git['status --porcelain --untracked-files=no'] = (
-        code: 0,
-        out: ' M lib/main.dart',
-      );
+      git['diff --name-only HEAD'] = (code: 0, out: 'lib/main.dart');
       expect(await updates().switchTo('main'), contains('changes of its own'));
       git['rev-parse HEAD'] = (code: 128, out: '');
       expect(

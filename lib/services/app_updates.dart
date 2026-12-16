@@ -224,11 +224,12 @@ class AppUpdates {
     }
     final branch = await _git(['symbolic-ref', '--short', '-q', 'HEAD']);
     final origin = await _git(['remote', 'get-url', 'origin']);
-    final changed = await _git([
-      'status',
-      '--porcelain',
-      '--untracked-files=no',
-    ]);
+    // Names alone, staged or not. Not `status --porcelain`: its lines begin
+    // with the status, often a space, and [_git] trims what git prints, so
+    // the first file lost its first letter and no longer matched
+    // [_rewritten]. A panel whose build had rewritten the widget list was
+    // told it had changes of its own, and could not update.
+    final changed = await _git(['diff', '--name-only', 'HEAD']);
     final own = await _git([
       'rev-list',
       '-n',
@@ -237,9 +238,9 @@ class AppUpdates {
       '--not',
       '--remotes',
     ]);
-    final changes = LineSplitter.split(changed.out)
-        .map((l) => l.length > 3 ? l.substring(3) : l)
-        .where((f) => f.isNotEmpty && !_rewritten.any(f.startsWith));
+    final changes = LineSplitter.split(
+      changed.out,
+    ).where((f) => f.isNotEmpty && !_rewritten.any(f.startsWith));
     return (
       git: true,
       branch: branch.code == 0 && branch.out.isNotEmpty ? branch.out : null,
