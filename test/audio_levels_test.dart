@@ -187,6 +187,17 @@ void main() {
     });
   });
 
+  // PipeWire 1.6 writes a Sun audio file to a pipe unless asked for raw
+  // samples: big-endian, so every sample read here would be byte-swapped and
+  // the bars would stand high whatever the music did.
+  test('the capture asks for bare samples, not an audio file', () {
+    expect(AudioLevelsService.captureArguments, contains('--raw'));
+    expect(
+      AudioLevelsService.captureArguments,
+      containsAll(['--channels=1', '--format=s16', '-']),
+    );
+  });
+
   group('capture lifecycle', () {
     late StreamController<List<int>> pcm;
     late int opened;

@@ -53,6 +53,24 @@ class AudioLevelsService extends ChangeNotifier {
   /// nothing to a bar chart and doubles the arithmetic.
   static const int sampleRate = 16000;
 
+  /// What `pw-record` is asked for: bare mono 16-bit samples on stdout.
+  ///
+  /// `--raw` matters. Without it PipeWire 1.6 writes a Sun audio file to a
+  /// pipe: a header, then the samples big-endian. Read as little-endian, as
+  /// [_samples] does, every sample has its bytes swapped, so a quiet passage
+  /// comes out near full scale and the bars stand high all the time, taller
+  /// in the quiet than the loud. Older PipeWire takes `--raw` too. The voice
+  /// listener and the meeting recorder ask for it for the same reason.
+  @visibleForTesting
+  static const List<String> captureArguments = [
+    '--raw',
+    '--channels=1',
+    '--rate=$sampleRate',
+    '--format=s16',
+    '--latency=20ms',
+    '-',
+  ];
+
   int _viewers = 0;
   int _generation = 0;
   PcmStream? _source;
@@ -240,13 +258,7 @@ class AudioLevelsService extends ChangeNotifier {
   static Future<PcmStream> _capturePipeWireSink() async {
     final process = await Process.start(
       'pw-record',
-      [
-        '--channels=1',
-        '--rate=$sampleRate',
-        '--format=s16',
-        '--latency=20ms',
-        '-',
-      ],
+      captureArguments,
       environment: {'PIPEWIRE_PROPS': '{ stream.capture.sink=true }'},
     );
     // Drained so a chatty build of pw-record cannot fill its pipe and wedge.
