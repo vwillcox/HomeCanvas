@@ -141,6 +141,10 @@ class Addons {
   final _indexes = <String, Map<String, dynamic>>{};
   final _read = <String, DateTime>{};
 
+  /// [url]'s bytes, refused past [most] of them: how the panel reads
+  /// what it fetches from GitHub, for anything else that needs to.
+  static Future<List<int>> download(String url, int most) => _get(url, most);
+
   static Future<List<int>> _get(String url, int most) async {
     final dio = httpClient(
       connect: const Duration(seconds: 8),

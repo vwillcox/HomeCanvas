@@ -24,6 +24,7 @@ import 'shopping_service.dart';
 import 'timer_sounds.dart';
 import 'video_site.dart';
 import 'addons.dart';
+import 'app_updates.dart';
 import 'code_widgets.dart';
 import 'custom_widgets.dart';
 import 'editor_sign_in.dart';
@@ -549,6 +550,16 @@ class DashboardService extends ChangeNotifier {
           return await _status(request, HttpStatus.forbidden);
         }
         return await _addonsApi(request, path);
+      }
+      // HomeCanvas itself: which version, and switching it — to the newest
+      // stable one, a testing branch, or back. It rebuilds the panel, so it
+      // is asked for only from the editor's own page.
+      if (path == '/api/app' || path.startsWith('/api/app/')) {
+        if (!_requireLocal(request)) return;
+        if (request.method != 'GET' && !_fromThisSite(request)) {
+          return await _status(request, HttpStatus.forbidden);
+        }
+        return await _appApi(request, path);
       }
       if (path == '/api/widgets' || path.startsWith('/api/widgets/')) {
         if (!_requireLocal(request)) return;
@@ -1547,6 +1558,41 @@ class DashboardService extends ChangeNotifier {
 
   /// The catalogue of add-ons and what of it is installed.
   Addons? addons;
+
+  /// Which version of HomeCanvas the panel runs, and the others it could.
+  AppUpdates? appUpdates;
+
+  Future<void> _appApi(HttpRequest request, String path) async {
+    final app = appUpdates;
+    if (app == null) return _status(request, HttpStatus.notFound);
+    Future<void> told({bool fresh = false}) async => _json(request, {
+      ...await app.status(fresh: fresh),
+      'build': app.code.status(),
+    });
+    if (path == '/api/app' && request.method == 'GET') {
+      return told(fresh: request.uri.queryParameters['fresh'] == '1');
+    }
+    final String? refused;
+    if (path == '/api/app/update' && request.method == 'POST') {
+      final Object? body;
+      try {
+        body = jsonDecode(await _body(request));
+      } on FormatException {
+        return _status(request, HttpStatus.badRequest);
+      }
+      final branch = body is Map ? body['branch'] : null;
+      if (branch is! String) return _status(request, HttpStatus.badRequest);
+      refused = await app.switchTo(branch);
+    } else if (path == '/api/app/rollback' && request.method == 'POST') {
+      refused = await app.rollback();
+    } else {
+      return _status(request, HttpStatus.notFound);
+    }
+    if (refused != null) {
+      return _say(request, HttpStatus.badRequest, refused);
+    }
+    return told();
+  }
 
   Future<void> _addonsApi(HttpRequest request, String path) async {
     final addons = this.addons;

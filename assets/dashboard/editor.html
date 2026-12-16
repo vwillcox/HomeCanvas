@@ -71,6 +71,14 @@
   .chip[data-tone="dirty"]::before { background: var(--accent); box-shadow: 0 0 0 4px rgba(166,200,255,.18); }
   .chip[data-tone="error"] { color: var(--danger); }
   .chip[data-tone="error"]::before { background: var(--danger); }
+  /* HomeCanvas itself: a testing version running, or a newer one out. A
+     link to the Add-ons page, where it is changed. */
+  a.chip { text-decoration: none; }
+  a.chip[hidden] { display: none; }
+  .chip[data-tone="testing"] { color: #ffcf7a; border-color: rgba(255,207,122,.45); }
+  .chip[data-tone="testing"]::before { background: #ffcf7a; }
+  .chip[data-tone="newer"] { color: var(--text); }
+  .chip[data-tone="newer"]::before { background: var(--accent); }
 
   /* The panel's other pages, a click away: pills in the bar's own glass,
      lighting up in the accent under the pointer. A row of their own under
@@ -513,6 +521,7 @@
     <h1 data-t="web.editor.dashboard">Dashboard</h1>
     <p data-t="web.editor.arrangeWhatThePanelShows" id="subtitle">Arrange what the panel shows</p>
   </div>
+  <a id="versionChip" class="chip" href="/addons" hidden></a>
   <span data-t="web.editor.loading" id="status" class="chip">Loading…</span>
   <button data-t="web.editor.revert" id="revert">Revert</button>
   <button data-t="web.editor.saveToPanel" id="save" class="primary">Save to panel</button>
@@ -2691,6 +2700,24 @@ window.addEventListener("beforeunload", (e) => {
   e.returnValue = "";
 });
 
+/* Whether the panel runs a testing version of HomeCanvas, or an older one
+   than is out: said in the bar, by itself and never in the way. */
+async function loadVersion() {
+  const chip = document.getElementById("versionChip");
+  let a;
+  try { a = await api.get("/api/app"); } catch (e) { return; }
+  chip.hidden = !(a.testing || a.update);
+  if (a.testing) {
+    chip.dataset.tone = "testing";
+    chip.textContent = t("web.editor.testingVersion", "Testing version: {branch}", { branch: a.branch });
+    chip.title = t("web.editor.testingVersionHint", "This panel runs a testing version of HomeCanvas, which is unstable and still being tested. Change it on the Add-ons page.");
+  } else if (a.update) {
+    chip.dataset.tone = "newer";
+    chip.textContent = t("web.editor.newerVersion", "HomeCanvas {latest} is out", { latest: a.latest });
+    chip.title = t("web.editor.newerVersionHint", "Update the panel on the Add-ons page.");
+  }
+}
+
 async function load(quiet) {
   try {
     if (!quiet) setStatus(t("web.editor.loading", "Loading…"));
@@ -2928,7 +2955,7 @@ setInterval(() => {
   requestShots(0);
 }, 30000);
 
-load().then(refreshLive);
+load().then(refreshLive).finally(loadVersion);
 setInterval(refreshLive, 20000);
 
 /* The fitted sizes are measured, so they go stale whenever the measurement
