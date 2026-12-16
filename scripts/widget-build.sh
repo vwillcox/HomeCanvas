@@ -354,6 +354,13 @@ case "$ACTION" in
       fi
       target="refs/remotes/origin/$NAME"
       to_branch="$NAME"
+      # A testing version without this updater could not be left from the
+      # editor: the panel would stay on it until somebody came with a
+      # keyboard. Main, the way back, is always allowed.
+      if [ "$NAME" != main ] &&
+        ! git -C "$ROOT" cat-file -e "$target:lib/services/app_updates.dart" 2>/dev/null; then
+        fail checking "$NAME cannot update the panel itself, so there would be no way back from it here. The panel stays on the version it runs."
+      fi
     else
       [ -f "$STATE/rollback.json" ] ||
         fail checking "There is no version from before the last update to go back to."
