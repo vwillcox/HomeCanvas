@@ -1,0 +1,111 @@
+# What's changed in this test version
+
+This is the **`testing`** branch: HomeCanvas 2.1.1 with three changes that
+aren't in the stable version yet. Each one waits in its own draft pull
+request, where it can be looked at and merged on its own.
+
+> **A testing version is unstable and still being tested.** It may not
+> build, may not work properly, may change your settings in ways the stable
+> version doesn't expect, and may change or disappear. Keep to the stable
+> version (`main`) on a panel the household relies on.
+
+## 1. Updates first on the Add-ons page — [#34](https://github.com/vwillcox/HomeCanvas/pull/34)
+
+- An **Updates** card at the top of the editor's Add-ons page lists every
+  add-on with a newer version, and the version it would go to.
+- **Update all** takes them in one go: the catalogue's add-ons are rebuilt
+  together, with one restart.
+- An update the panel can't take says why, with no button.
+- In the list below, add-ons with an update come first, marked
+  "Version 1.0.0 → 1.1.0".
+
+## 2. Updating HomeCanvas itself from the editor — [#34](https://github.com/vwillcox/HomeCanvas/pull/34)
+
+- A **HomeCanvas** card at the top of the Add-ons page shows the version
+  the panel runs. When a newer stable version is out it offers **Update the
+  panel**: the panel downloads it, builds it and restarts, with a progress
+  bar. Your settings and add-ons stay, and a copy of the settings is saved
+  first.
+- If the new version doesn't build or doesn't start, the panel goes back to
+  what it ran before and says so.
+- **HomeCanvas versions**, further down and closed at first, lists the
+  testing versions. Switching to one takes three steps: pick it, tick that
+  you understand it's unstable, and confirm.
+- On a testing version, the Add-ons page and the editor's header say so,
+  with **Back to the stable version**.
+- After any switch, **Go back to it** returns the panel to exactly what it
+  ran before.
+- Only a panel set up with the installer can do this. A copy put on the
+  panel from another computer, or one with changes of its own, is told why
+  not and left alone.
+- A testing version that can't update itself (one made before this) is
+  refused, so the panel can't end up somewhere it has no way back from.
+
+## 3. Search when adding a widget — [#35](https://github.com/vwillcox/HomeCanvas/pull/35)
+
+- The editor's **Add a widget** panel starts with a search box. Typing
+  shows the widgets that match, best first.
+- Accents don't matter ("mull" finds "Mülltag"), and every word you type
+  must match.
+- **Enter** adds the top match. **Escape** empties the box. **/** from
+  anywhere in the editor jumps to the search.
+- When nothing on the panel matches, a link searches the add-ons for the
+  same words.
+
+## 4. Multi-finger gestures — [#36](https://github.com/vwillcox/HomeCanvas/pull/36)
+
+Anywhere on the panel:
+
+| Fingers | Move | Does |
+| --- | --- | --- |
+| Two | Across | Brightness |
+| Two | Up and down | Main volume |
+| Two | Tap | Play or pause |
+| Three | Down | Screen off |
+| Three | Up | Listen, as if "hey canvas" had been said |
+| Three | Left / right | Next / previous track or station |
+
+Pinching still works where it did (photos, the dashboard's overview of every
+page). **Settings → Screen** switches the gestures off.
+
+## Trying it
+
+**Already on it?** Newer versions of `testing` show up at the top of the
+Add-ons page as updates.
+
+**A new panel**, in a terminal on it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vwillcox/HomeCanvas/testing/install.sh | HOMECANVAS_BRANCH=testing bash
+```
+
+**A panel set up with the installer on the stable version** (2.1.1 can't
+switch itself yet), in a terminal on it:
+
+```bash
+cd ~/homecanvas
+git checkout -q -- lib/dashboard/widgets/custom/custom_registry.dart
+git remote set-branches --add origin testing
+git fetch origin testing
+git checkout -B testing --track origin/testing
+bash install.sh
+```
+
+## Going back
+
+- **Go back to it** on the Add-ons page returns to whatever the panel ran
+  before its last switch.
+- **Back to the stable version** goes to `main`. Note that 2.1.1 doesn't
+  have the updater yet, so from there the next update is the installer's,
+  as before.
+- Your settings from before a switch are kept in
+  `~/.local/share/homecanvas/widget-build/config.before-update.json`.
+
+## Not yet tried
+
+- **Updating HomeCanvas itself on a real panel.** It has been checked
+  end to end against a stand-in panel, not on hardware.
+- **The gestures by real touch.** Multi-touch can't be sent remotely.
+
+Something wrong? Say so on the pull request for that change, or in
+[Discussions](https://github.com/vwillcox/HomeCanvas/discussions).

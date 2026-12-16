@@ -1,5 +1,9 @@
 # HomeCanvas
 
+> **This is the `testing` branch, a test version:** see
+> [what's changed](WHATS-CHANGED.md). It's unstable; for the stable
+> version, use [`main`](https://github.com/vwillcox/HomeCanvas).
+
 **Turn a Raspberry Pi and a touchscreen into a wall or desktop display for
 your home:** a dashboard you arrange from your phone, a speaker for Spotify
 and, if you use [Immich](https://immich.app), a photo frame for your own
