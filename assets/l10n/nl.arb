@@ -14,6 +14,7 @@
   "about.providedByTheOperatingSystem": "Geleverd door het besturingssysteem.",
   "about.services": "Diensten",
   "about.systemLibraries": "Systeembibliotheken",
+  "about.testBuildVersion": "Versie {kAppVersion} · testbuild",
   "about.version": "Versie {kAppVersion}",
   "about.versionLibrariesLicencesAndCredits": "Versie, bibliotheken, licenties en dankwoord",
   "album.noPhotosInThisAlbum": "Geen foto's in dit album voor een diavoorstelling",

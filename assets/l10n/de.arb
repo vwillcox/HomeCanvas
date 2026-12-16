@@ -14,6 +14,7 @@
   "about.providedByTheOperatingSystem": "Vom Betriebssystem bereitgestellt.",
   "about.services": "Dienste",
   "about.systemLibraries": "Systembibliotheken",
+  "about.testBuildVersion": "Version {kAppVersion} · Test-Build",
   "about.version": "Version {kAppVersion}",
   "about.versionLibrariesLicencesAndCredits": "Version, Bibliotheken, Lizenzen und Danksagungen",
   "album.noPhotosInThisAlbum": "Keine Fotos in diesem Album für eine Diashow",

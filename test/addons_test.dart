@@ -129,6 +129,25 @@ void main() {
     expect(Addons.older('1.0', '1.0.1'), isTrue);
   });
 
+  test(
+    'a test build comes after the version before it, before its release',
+    () {
+      // 2.1.1 < 2.1.2-a < 2.1.2-b < 2.1.2
+      expect(Addons.older('2.1.1', '2.1.2-a'), isTrue);
+      expect(Addons.older('2.1.2-a', '2.1.1'), isFalse);
+      expect(Addons.older('2.1.2-a', '2.1.2-b'), isTrue);
+      expect(Addons.older('2.1.2-a', '2.1.2'), isTrue);
+      expect(Addons.older('2.1.2', '2.1.2-a'), isFalse);
+      expect(Addons.older('2.1.2-a', '2.1.2-a'), isFalse);
+      expect(Addons.older('2.1.2-a+15', '2.1.2-a'), isFalse);
+      // Written without the dash, the same.
+      expect(Addons.older('2.1.2a', '2.1.2'), isTrue);
+      expect(Addons.older('2.1.1', '2.1.2a'), isTrue);
+      // An add-on that needs 2.1.1 works on the test build of 2.1.2.
+      expect(Addons.older('2.1.2-a', '2.0.0'), isFalse);
+    },
+  );
+
   test('a repository that is no owner/name falls back to the app\'s own', () {
     Addons make(String? repo) => Addons(
       repo: repo,

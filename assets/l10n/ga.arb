@@ -14,6 +14,7 @@
   "about.providedByTheOperatingSystem": "Curtha ar fáil ag an gcóras oibriúcháin.",
   "about.services": "Seirbhísí",
   "about.systemLibraries": "Leabharlanna córais",
+  "about.testBuildVersion": "Leagan {kAppVersion} · leagan tástála",
   "about.version": "Leagan {kAppVersion}",
   "about.versionLibrariesLicencesAndCredits": "Leagan, leabharlanna, ceadúnais agus creidiúintí",
   "album.noPhotosInThisAlbum": "Níl aon ghrianghraif san albam seo le haghaidh taispeántais sleamhnán",
