@@ -242,7 +242,7 @@ packages:
       path: companion_pc
       relative: true
     source: path
-    version: "2.1.2-a"
+    version: "2.1.2-b"
   hooks:
     dependency: transitive
     description:

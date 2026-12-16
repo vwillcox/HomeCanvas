@@ -1,6 +1,6 @@
-# What's changed in test build 2.1.2-a
+# What's changed in test build 2.1.2-b
 
-This is the **`testing`** branch, **test build 2.1.2-a**: HomeCanvas 2.1.1
+This is the **`testing`** branch, **test build 2.1.2-b**: HomeCanvas 2.1.1
 with changes that aren't in the stable version yet. They're all on this
 branch, and none of them is in `main` yet.
 
@@ -40,6 +40,11 @@ branch, and none of them is in `main` yet.
   not and left alone.
 - A testing version that can't update itself (one made before this) is
   refused, so the panel can't end up somewhere it has no way back from.
+- **Fixed in 2.1.2-b:** after its first build, a panel was told it had
+  "changes of its own" and wouldn't update. A panel on 2.1.2-a still says
+  so, because its own check is the faulty one: on it, run
+  `git -C ~/homecanvas checkout -- lib/dashboard/widgets/custom/custom_registry.dart`
+  once, and the update to 2.1.2-b is offered.
 
 ## 3. Search when adding a widget
 
@@ -70,10 +75,11 @@ page). **Settings → Screen** switches the gestures off.
 
 ## 5. Test builds say so
 
-- Its version is **2.1.2-a**: the `-a` marks a test build on the way to
-  2.1.2. The About screen says "Version 2.1.2-a · test build".
-- When 2.1.2 itself comes out, a panel on 2.1.2-a is offered it as an
-  update. Add-ons that need 2.1.1 work on 2.1.2-a.
+- Its version is **2.1.2-b**: the letter marks a test build on the way to
+  2.1.2, and moves on with each one (2.1.2-a was the first). The About
+  screen says "Version 2.1.2-b · test build".
+- When 2.1.2 itself comes out, a panel on a test build is offered it as an
+  update. Add-ons that need 2.1.1 work on the test builds.
 
 ## 6. The visualiser follows the music again
 
@@ -125,4 +131,4 @@ bash install.sh
 Something wrong? Say what you did and what happened in an
 [issue](https://github.com/vwillcox/HomeCanvas/issues) or in
 [Discussions](https://github.com/vwillcox/HomeCanvas/discussions),
-and mention test build 2.1.2-a.
+and mention the test build (2.1.2-b).
