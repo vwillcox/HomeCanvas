@@ -973,6 +973,9 @@ $("libraryForm").onsubmit = (e) => {
   const repo = $("libraryName").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, "");
   if (repo && $("libraryAgree").checked) library("POST", "/api/addons/libraries", { repo });
 };
+// Sent here from the editor's widget search: the same words, already in.
+const asked = new URLSearchParams(location.search).get("q");
+if (asked) { state.filter = asked; $("search").value = asked; }
 // Words first, so the page is drawn in the panel's language.
 loadWords().then(() => load(false));
 </script>
