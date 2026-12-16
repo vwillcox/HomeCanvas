@@ -75,6 +75,14 @@ page). **Settings → Screen** switches the gestures off.
 - When 2.1.2 itself comes out, a panel on 2.1.2-a is offered it as an
   update. Add-ons that need 2.1.1 work on 2.1.2-a.
 
+## 6. The visualiser follows the music again
+
+- Since PipeWire 1.6, the full-screen player's bars stood high all the
+  time, a little lower when the music was loud than when it was quiet:
+  the sound arrived in a form the visualiser read with its bytes the wrong
+  way round. It now asks for plain samples, as the voice listener and the
+  note taker already do.
+
 ## Trying it
 
 **Already on it?** Newer versions of `testing` show up at the top of the
