@@ -63,6 +63,14 @@
       "height": 2
     },
     {
+      "type": "cheerlights",
+      "name": "CheerLights",
+      "description": "The colour lights all over the world are showing right now, live, and the ones before it. Send out a new one with a touch (on a big tile the colours are right there) or say \"hey canvas, make CheerLights purple\". A colour is sent as a post on Bluesky, from the account you give it.",
+      "category": "Around the house",
+      "width": 3,
+      "height": 2
+    },
+    {
       "type": "chores",
       "name": "Chores & rewards",
       "description": "A column per person with today’s chores to tap off. Each earns stars; a weekly goal unlocks a reward. \"Anyone\" chores appear for everybody and go to whoever does them. Resets each Monday.",
