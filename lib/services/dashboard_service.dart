@@ -67,7 +67,6 @@ class DashboardService extends ChangeNotifier {
   /// Why the editor is not on port 80 and what to do about it, for Settings
   /// to show under its address. Null when it is, or was never meant to be.
   String? webPortNote;
-  String? _editorHtml;
 
   /// Draws a tile with the real widget, as a PNG. Set by [TileRenderHost]
   /// once it is in the widget tree; null before then, or in tests, where the
@@ -821,26 +820,52 @@ class DashboardService extends ChangeNotifier {
     return out;
   }
 
-  Future<void> _serveEditor(HttpRequest request) async {
-    _editorHtml ??= await rootBundle.loadString('assets/dashboard/editor.html');
-    request.response
-      ..headers.contentType = ContentType.html
-      ..write(_editorHtml);
-    await request.response.close();
-  }
+  Future<void> _serveEditor(HttpRequest request) =>
+      _serveAsset(request, 'assets/dashboard/editor.html', ContentType.html);
 
-  final Map<String, String> _assets = {};
+  final Map<String, _Asset> _assets = {};
 
+  /// One of the app's own pages or scripts, as it is in the app: gzipped
+  /// for a browser that says it can take that, which is every one.
+  ///
+  /// The editor is 137 KB and 40 KB gzipped. Each is gzipped once, the first
+  /// time it is asked for, and kept: on the Pi that takes a few milliseconds
+  /// for the editor, more than it saves on a wired connection if it were
+  /// done every time. Only these are compressed. They are the same for
+  /// everybody and hold nothing of the panel's; the API's answers, which
+  /// hold widgets' passwords, are sent as they are.
   Future<void> _serveAsset(
     HttpRequest request,
     String asset,
     ContentType type,
   ) async {
-    _assets[asset] ??= await rootBundle.loadString(asset);
-    request.response
-      ..headers.contentType = type
-      ..write(_assets[asset]);
-    await request.response.close();
+    final page = _assets[asset] ??= _Asset(await rootBundle.loadString(asset));
+    final gzipped = _takesGzip(request);
+    final body = gzipped ? page.gzipped : page.bytes;
+    final response = request.response;
+    response.headers
+      ..contentType = type
+      ..contentLength = body.length
+      ..add(HttpHeaders.varyHeader, HttpHeaders.acceptEncodingHeader);
+    if (gzipped) {
+      response.headers.set(HttpHeaders.contentEncodingHeader, 'gzip');
+    }
+    response.add(body);
+    await response.close();
+  }
+
+  /// Whether [request]'s Accept-Encoding takes gzip: named, and not with a
+  /// quality of nought.
+  static bool _takesGzip(HttpRequest request) {
+    final asked = request.headers[HttpHeaders.acceptEncodingHeader];
+    for (final part in (asked ?? const <String>[]).expand(
+      (v) => v.split(','),
+    )) {
+      final bits = part.split(';').map((b) => b.trim().toLowerCase());
+      if (bits.first != 'gzip') continue;
+      return !bits.skip(1).any((b) => RegExp(r'^q=0(\.0*)?$').hasMatch(b));
+    }
+    return false;
   }
 
   /// What anyone on the home network may have without signing in: the
@@ -1868,4 +1893,13 @@ class DashboardService extends ChangeNotifier {
     signIn.dispose();
     super.dispose();
   }
+}
+
+/// A page or script of the app's own, as UTF-8 and gzipped.
+class _Asset {
+  _Asset(String text) : this._(utf8.encode(text));
+  _Asset._(this.bytes) : gzipped = gzip.encode(bytes);
+
+  final List<int> bytes;
+  final List<int> gzipped;
 }

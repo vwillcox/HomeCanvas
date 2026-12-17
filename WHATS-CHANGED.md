@@ -73,6 +73,9 @@ Anywhere on the panel:
 Pinching still works where it did (photos, the dashboard's overview of every
 page). **Settings → Screen** switches the gestures off.
 
+The brightness and volume display is drawn in the panel's theme, its
+colours and its font, like everything round it.
+
 ## 5. Test builds say so
 
 - Its version is **2.1.2-b**: the letter marks a test build on the way to
@@ -93,6 +96,14 @@ page). **Settings → Screen** switches the gestures off.
   runs through `stdbuf -o0` and the sound arrives as it plays. The bars also
   move on every frame of sound, about thirty times a second: before PipeWire
   1.6 they were held back to every other frame, sixteen a second.
+
+## 7. Smaller editor pages
+
+- The editor's own pages and scripts are sent gzipped to a browser that
+  takes it: the editor itself is 40 KB instead of 137 KB, which helps most
+  on a phone with a weak Wi-Fi signal. Each is compressed once and kept.
+  What the panel answers (`/api/…`, which holds widgets' passwords) is
+  sent as it always was.
 
 ## Trying it
 
