@@ -88,6 +88,11 @@ page). **Settings → Screen** switches the gestures off.
   the sound arrived in a form the visualiser read with its bytes the wrong
   way round. It now asks for plain samples, as the voice listener and the
   note taker already do.
+- Asking for plain samples made `pw-record` hand them over in lumps an
+  eighth of a second apart, so the bars moved eight times a second. It now
+  runs through `stdbuf -o0` and the sound arrives as it plays. The bars also
+  move on every frame of sound, about thirty times a second: before PipeWire
+  1.6 they were held back to every other frame, sixteen a second.
 
 ## Trying it
 

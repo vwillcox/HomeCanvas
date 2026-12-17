@@ -45,9 +45,14 @@ class AudioLevelsService extends ChangeNotifier {
   final AudioAnalyser _analyser;
   final PcmSourceOpener _open;
 
-  /// How often listeners are told, at most. The capture delivers frames faster
-  /// than this; a wall panel does not need more than thirty a second.
-  static const Duration frameInterval = Duration(milliseconds: 33);
+  /// The shortest gap between two notifications.
+  ///
+  /// A frame of audio is 32 ms (the analyser's 512 samples at [sampleRate]),
+  /// so this lets every frame through, about thirty-one a second, and only
+  /// stops two frames that reach here close together from both being painted.
+  /// It was 33 ms once, a millisecond longer than a frame, and that threw
+  /// every other frame away: the bars moved sixteen times a second.
+  static const Duration frameInterval = Duration(milliseconds: 25);
 
   /// Sample format asked of the capture. Mono is enough — a stereo image adds
   /// nothing to a bar chart and doubles the arithmetic.
@@ -69,6 +74,23 @@ class AudioLevelsService extends ChangeNotifier {
     '--format=s16',
     '--latency=20ms',
     '-',
+  ];
+
+  /// The whole capture command: `pw-record` and [captureArguments], behind
+  /// `stdbuf -o0` when [unbuffered].
+  ///
+  /// With `--raw`, `pw-record` writes through stdio's buffer, and on a pipe
+  /// that holds four kilobytes before it lets go: 128 ms of audio at a time.
+  /// Only the newest frame of each lump is drawn, so the bars moved eight
+  /// times a second. `stdbuf -o0` turns the buffer off, and the samples come
+  /// through as PipeWire hands them over, every ten milliseconds or so. stdbuf
+  /// becomes `pw-record` rather than starting it, so stopping still kills
+  /// the capture itself.
+  @visibleForTesting
+  static List<String> captureCommand({required bool unbuffered}) => [
+    if (unbuffered) ...['stdbuf', '-o0'],
+    'pw-record',
+    ...captureArguments,
   ];
 
   int _viewers = 0;
@@ -256,9 +278,22 @@ class AudioLevelsService extends ChangeNotifier {
   /// it follows whatever the default sink is at the time, so switching output
   /// does not need the capture restarting.
   static Future<PcmStream> _capturePipeWireSink() async {
+    // Without pw-record this is not a Pi: fail the way Process.start would,
+    // so the service stops asking. Left to stdbuf, it would start, find no
+    // pw-record and exit, which looks like a capture that died, and that is
+    // retried for as long as the visualiser is on screen.
+    if (!_onPath('pw-record')) {
+      throw const ProcessException(
+        'pw-record',
+        captureArguments,
+        'No such file or directory',
+        2,
+      );
+    }
+    final command = captureCommand(unbuffered: _onPath('stdbuf'));
     final process = await Process.start(
-      'pw-record',
-      captureArguments,
+      command.first,
+      command.sublist(1),
       environment: {'PIPEWIRE_PROPS': '{ stream.capture.sink=true }'},
     );
     // Drained so a chatty build of pw-record cannot fill its pipe and wedge.
@@ -280,5 +315,14 @@ class AudioLevelsService extends ChangeNotifier {
         await process.exitCode;
       },
     );
+  }
+
+  /// Whether [name] is a file in one of the folders on `PATH`, which is where
+  /// Process.start will look for it.
+  static bool _onPath(String name) {
+    for (final dir in (Platform.environment['PATH'] ?? '').split(':')) {
+      if (dir.isNotEmpty && File('$dir/$name').existsSync()) return true;
+    }
+    return false;
   }
 }
