@@ -464,14 +464,30 @@ class SpotifyService extends ChangeNotifier implements PlaybackSource {
     }
   }
 
-  String _callbackPage(bool ok) =>
-      '''
-<!doctype html><html><body style="background:#111;color:#eee;font-family:sans-serif;
+  /// What the browser shows once Spotify sends it back here, in the
+  /// panel's language, its tab named like the editor's pages.
+  String _callbackPage(bool ok) {
+    String e(String s) => const HtmlEscape().convert(s);
+    final heading = ok
+        ? tr('spotify.callbackConnected', 'Spotify connected')
+        : tr('spotify.callbackFailed', 'Something went wrong');
+    final next = ok
+        ? tr('spotify.callbackClose', 'You can close this window.')
+        : tr('spotify.callbackTryAgain', 'Go back to the panel and try again.');
+    final tab = tr('web.common.tabTitle', 'HomeCanvas: {page}', {
+      'page': 'Spotify',
+    });
+    return '''
+<!doctype html><html lang="${e(L10n.instance.code)}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${e(tab)}</title></head>
+<body style="background:#111;color:#eee;font-family:sans-serif;
 display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 <div style="text-align:center">
-<h2>${ok ? 'Spotify connected' : 'Something went wrong'}</h2>
-<p>${ok ? 'You can close this window.' : 'Go back to the kiosk and try again.'}</p>
+<h2>${e(heading)}</h2>
+<p>${e(next)}</p>
 </div></body></html>''';
+  }
 
   Future<void> disconnect() async {
     _pollTimer?.cancel();

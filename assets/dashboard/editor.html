@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<title data-t="web.editor.kioskDashboard">Kiosk dashboard</title>
+<title data-t="web.editor.tabTitle" data-tab="own">HomeCanvas Dashboard</title>
 <style>
   /* The kiosk's own look: near-black with a cool glow from the top left,
      frosted glass surfaces, white pill buttons, the pale blue accent. The
@@ -554,15 +554,6 @@
 
 <main>
   <section class="stage">
-    <div class="toolbar">
-      <div class="segmented" id="pageTabs" role="tablist" aria-label="Pages"></div>
-      <div class="segmented movePage" role="group" aria-label="Move this page">
-        <button data-t="web.editor.move2" id="pageLeft" title="Move this page earlier">‹ Move</button>
-        <button data-t="web.editor.move" id="pageRight" title="Move this page later">Move ›</button>
-      </div>
-      <button data-t="web.editor.deletePage" id="pageDel" class="danger" title="Delete this page">Delete page</button>
-      <span data-t="web.editor.dragAWidgetToMove" class="hint">Drag a widget to move it · its corner to resize · a page number to reorder pages</span>
-    </div>
     <div id="canvasWrap">
       <div id="canvas">
         <div id="bgLayer"></div>
@@ -572,6 +563,17 @@
       </div>
     </div>
     <div data-t="web.editor.twoWidgetsOverlapDragOne" id="clashWarning" class="warn" hidden>⚠︎ Two widgets overlap — drag one clear before saving.</div>
+    <!-- The pages, under the panel they show: the picture first, as it is
+         what the editor is for. -->
+    <div class="toolbar">
+      <div class="segmented" id="pageTabs" role="tablist" aria-label="Pages"></div>
+      <div class="segmented movePage" role="group" aria-label="Move this page">
+        <button data-t="web.editor.move2" id="pageLeft" title="Move this page earlier">‹ Move</button>
+        <button data-t="web.editor.move" id="pageRight" title="Move this page later">Move ›</button>
+      </div>
+      <button data-t="web.editor.deletePage" id="pageDel" class="danger" title="Delete this page">Delete page</button>
+      <span data-t="web.editor.dragAWidgetToMove" class="hint">Drag a widget to move it · its corner to resize · a page number to reorder pages</span>
+    </div>
   </section>
 
   <aside>
