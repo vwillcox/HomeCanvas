@@ -5,7 +5,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../look.dart';
 import '../services/brightness_service.dart';
+import 'glass.dart';
 
 /// A way three fingers went across the screen.
 enum ChordSwipe { up, down, left, right }
@@ -589,61 +591,59 @@ class _Display extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final look = context.look;
     final level = shown.level;
-    return Container(
-      width: level == null ? null : 380,
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 26),
-      decoration: BoxDecoration(
-        color: const Color(0xE61B1D22),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x59000000),
-            blurRadius: 30,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: DefaultTextStyle(
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 26,
-          fontWeight: FontWeight.w600,
-          decoration: TextDecoration.none,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(shown.icon, color: Colors.white, size: 40),
-                const SizedBox(width: 16),
-                Flexible(child: Text(shown.label, maxLines: 2)),
-                if (level != null) ...[
+    final words = TextStyle(
+      color: look.textPrimary,
+      fontSize: 26,
+      fontWeight: FontWeight.w600,
+    );
+    // In the theme's own floating surface, as the voice indicator is: nearly
+    // solid so it reads over photos and pages alike, a console's black panel
+    // on LCARS, and in the theme's type. The material gives the words the
+    // theme's font; without it they would fall back to the system's.
+    return Material(
+      type: MaterialType.transparency,
+      child: SizedBox(
+        width: level == null ? null : 380,
+        child: Glass(
+          radius: 28,
+          tint: 0.5,
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(shown.icon, color: look.accent, size: 40),
                   const SizedBox(width: 16),
-                  Text(
-                    '${(level * 100).round()}%',
-                    style: const TextStyle(
-                      fontFeatures: [FontFeature.tabularFigures()],
+                  Flexible(child: Text(shown.label, maxLines: 2, style: words)),
+                  if (level != null) ...[
+                    const SizedBox(width: 16),
+                    Text(
+                      '${(level * 100).round()}%',
+                      style: words.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
-            if (level != null) ...[
-              const SizedBox(height: 20),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: level.clamp(0.0, 1.0),
-                  minHeight: 12,
-                  backgroundColor: const Color(0x33FFFFFF),
-                  color: Colors.white,
-                ),
               ),
+              if (level != null) ...[
+                const SizedBox(height: 20),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(look.isLcars ? 0 : 6),
+                  child: LinearProgressIndicator(
+                    value: level.clamp(0.0, 1.0),
+                    minHeight: 12,
+                    backgroundColor: look.textPrimary.withValues(alpha: 0.18),
+                    color: look.accent,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
