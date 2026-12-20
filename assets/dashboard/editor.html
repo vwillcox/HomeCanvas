@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<title data-t="web.editor.kioskDashboard">Kiosk dashboard</title>
+<title data-t="web.editor.tabTitle" data-tab="own">HomeCanvas Dashboard</title>
 <style>
   /* The kiosk's own look: near-black with a cool glow from the top left,
      frosted glass surfaces, white pill buttons, the pale blue accent. The
@@ -71,6 +71,14 @@
   .chip[data-tone="dirty"]::before { background: var(--accent); box-shadow: 0 0 0 4px rgba(166,200,255,.18); }
   .chip[data-tone="error"] { color: var(--danger); }
   .chip[data-tone="error"]::before { background: var(--danger); }
+  /* HomeCanvas itself: a testing version running, or a newer one out. A
+     link to the Add-ons page, where it is changed. */
+  a.chip { text-decoration: none; }
+  a.chip[hidden] { display: none; }
+  .chip[data-tone="testing"] { color: #ffcf7a; border-color: rgba(255,207,122,.45); }
+  .chip[data-tone="testing"]::before { background: #ffcf7a; }
+  .chip[data-tone="newer"] { color: var(--text); }
+  .chip[data-tone="newer"]::before { background: var(--accent); }
 
   /* The panel's other pages, a click away: pills in the bar's own glass,
      lighting up in the accent under the pointer. A row of their own under
@@ -470,6 +478,18 @@
     background: rgba(255,255,255,.07);
   }
   .palette .n { font-size: 13.5px; font-weight: 550; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+  /* The palette's search: the same pill as the Add-ons page's. */
+  #paletteSearch {
+    width: 100%; min-height: 44px; padding: 0 16px; border-radius: 999px; font: inherit;
+    color: var(--text); background: var(--glass); border: 1px solid var(--line); margin-bottom: 6px;
+  }
+  #paletteSearch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #palette .pfound { padding: 2px 0 6px; }
+  #palette .pnone { padding: 6px 6px 10px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .srOnly {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
 
   label { display: block; font-size: 13px; font-weight: 550; color: var(--muted); margin: 14px 0 6px; }
   .field { margin-top: 4px; }
@@ -513,6 +533,7 @@
     <h1 data-t="web.editor.dashboard">Dashboard</h1>
     <p data-t="web.editor.arrangeWhatThePanelShows" id="subtitle">Arrange what the panel shows</p>
   </div>
+  <a id="versionChip" class="chip" href="/addons" hidden></a>
   <span data-t="web.editor.loading" id="status" class="chip">Loading…</span>
   <button data-t="web.editor.revert" id="revert">Revert</button>
   <button data-t="web.editor.saveToPanel" id="save" class="primary">Save to panel</button>
@@ -533,15 +554,6 @@
 
 <main>
   <section class="stage">
-    <div class="toolbar">
-      <div class="segmented" id="pageTabs" role="tablist" aria-label="Pages"></div>
-      <div class="segmented movePage" role="group" aria-label="Move this page">
-        <button data-t="web.editor.move2" id="pageLeft" title="Move this page earlier">‹ Move</button>
-        <button data-t="web.editor.move" id="pageRight" title="Move this page later">Move ›</button>
-      </div>
-      <button data-t="web.editor.deletePage" id="pageDel" class="danger" title="Delete this page">Delete page</button>
-      <span data-t="web.editor.dragAWidgetToMove" class="hint">Drag a widget to move it · its corner to resize · a page number to reorder pages</span>
-    </div>
     <div id="canvasWrap">
       <div id="canvas">
         <div id="bgLayer"></div>
@@ -551,6 +563,17 @@
       </div>
     </div>
     <div data-t="web.editor.twoWidgetsOverlapDragOne" id="clashWarning" class="warn" hidden>⚠︎ Two widgets overlap — drag one clear before saving.</div>
+    <!-- The pages, under the panel they show: the picture first, as it is
+         what the editor is for. -->
+    <div class="toolbar">
+      <div class="segmented" id="pageTabs" role="tablist" aria-label="Pages"></div>
+      <div class="segmented movePage" role="group" aria-label="Move this page">
+        <button data-t="web.editor.move2" id="pageLeft" title="Move this page earlier">‹ Move</button>
+        <button data-t="web.editor.move" id="pageRight" title="Move this page later">Move ›</button>
+      </div>
+      <button data-t="web.editor.deletePage" id="pageDel" class="danger" title="Delete this page">Delete page</button>
+      <span data-t="web.editor.dragAWidgetToMove" class="hint">Drag a widget to move it · its corner to resize · a page number to reorder pages</span>
+    </div>
   </section>
 
   <aside>
@@ -567,6 +590,12 @@
     <section class="card" data-panel="palette">
       <h2 class="panelHead" data-t="web.editor.panel.palette">Add a widget<span class="chev">▾</span></h2>
       <div class="panelBody">
+        <input id="paletteSearch" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Search widgets" aria-label="Search widgets" aria-controls="palette"
+          title="Press / to search from anywhere in the editor"
+          data-t-placeholder="web.editor.searchWidgets" data-t-aria="web.editor.searchWidgets"
+          data-t-title="web.editor.searchHint">
+        <p id="paletteCount" class="srOnly" aria-live="polite"></p>
         <div id="palette"></div>
         <p style="margin:10px 0 0;font-size:14px"><a href="/addons" data-t="web.editor.moreWidgets">More widgets: browse the add-ons →</a></p>
       </div>
@@ -1408,6 +1437,9 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function renderPalette() {
   const palette = document.getElementById("palette");
   palette.innerHTML = "";
+  const found = paletteMatches(paletteQuery);
+  if (found) { renderFound(palette, found); return; }
+  document.getElementById("paletteCount").textContent = "";
   const order = state.schema.categories || [];
   const groups = new Map();
   for (const name of order) groups.set(name, []);
@@ -1440,18 +1472,139 @@ function renderPalette() {
     };
     const grid = document.createElement("div");
     grid.className = "palette";
-    for (const wt of types) {
-      const b = document.createElement("button");
-      b.title = wt.description;
-      // What an uploaded widget calls itself is text, never markup.
-      b.innerHTML = '<span class="g">' + escapeHtml(wt.glyph) + '</span><span class="n">' + escapeHtml(wt.name) + "</span>";
-      b.onclick = () => addWidget(wt);
-      grid.appendChild(b);
-    }
+    for (const wt of types) grid.appendChild(paletteButton(wt));
     group.append(head, grid);
     palette.appendChild(group);
   }
 }
+
+function paletteButton(wt) {
+  const b = document.createElement("button");
+  b.title = wt.description;
+  // What an uploaded widget calls itself is text, never markup.
+  b.innerHTML = '<span class="g">' + escapeHtml(wt.glyph) + '</span><span class="n">' + escapeHtml(wt.name) + "</span>";
+  b.onclick = () => addFromPalette(wt);
+  return b;
+}
+
+/* ---------- the palette's search ---------- */
+
+/* What is typed in the search above the palette. While it holds anything,
+   the palette is one list of the matches, folded groups or not. */
+let paletteQuery = "";
+
+/* For comparing: lower case, with accents and the like gone, so "cafe"
+   finds "Café" and "zolw" finds "żółw". */
+function folded(s) {
+  return String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/ł/g, "l").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/ß/g, "ss")
+    .toLowerCase();
+}
+
+/* Its words, each with a space before it, to find words starting with
+   something: " " + what. */
+function wordStarts(s) {
+  return " " + s.replace(/[^\p{L}\p{N}]+/gu, " ");
+}
+
+/* The widget types that match the search, best first, or null when there
+   is nothing to search for. Every word typed must be found: anywhere in
+   the name (so "tag" finds "Mülltag"), or at the start of a word of the
+   description, the group or the type's id (so one letter doesn't find
+   nearly everything). Names that begin with what was typed come first,
+   then names with a word starting with each word typed, then names
+   holding them all, then the rest. */
+function paletteMatches(query) {
+  const words = folded(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const scored = [];
+  for (const wt of state.schema.widgetTypes) {
+    const name = folded(wt.name);
+    const starts = wordStarts(name);
+    const described = wordStarts([wt.description, wt.categoryName, wt.category, wt.type].map(folded).join(" "));
+    if (!words.every(w => name.includes(w) || described.includes(" " + w))) continue;
+    const score = starts.startsWith(" " + words.join(" ")) ? 0
+      : words.every(w => starts.includes(" " + w)) ? 1
+      : words.every(w => name.includes(w)) ? 2 : 3;
+    scored.push([score, wt]);
+  }
+  return scored
+    .sort((a, b) => a[0] - b[0] || String(a[1].name).localeCompare(String(b[1].name), LANGUAGE))
+    .map(p => p[1]);
+}
+
+function renderFound(palette, found) {
+  document.getElementById("paletteCount").textContent =
+    t("web.editor.searchCount", "{n, plural, one{# widget matches} other{# widgets match}}", { n: found.length });
+  if (!found.length) {
+    // Nothing on this panel: perhaps an add-on has it.
+    const q = paletteQuery.trim();
+    const none = document.createElement("div");
+    none.className = "pnone";
+    const say = document.createElement("p");
+    say.className = "empty";
+    say.textContent = t("web.editor.searchNone", "None of this panel's widgets match “{q}”.", { q });
+    const go = document.createElement("a");
+    go.href = "/addons?q=" + encodeURIComponent(q);
+    go.textContent = t("web.editor.searchAddons", "Search the add-ons for “{q}” →", { q });
+    none.append(say, go);
+    palette.appendChild(none);
+    return;
+  }
+  const grid = document.createElement("div");
+  grid.className = "palette pfound";
+  for (const wt of found) grid.appendChild(paletteButton(wt));
+  palette.appendChild(grid);
+}
+
+/* A widget chosen from the palette. Chosen from a search, the search is
+   done with: the palette goes back to its groups. */
+function addFromPalette(wt) {
+  addWidget(wt);
+  if (paletteQuery) clearPaletteSearch();
+}
+
+function clearPaletteSearch() {
+  paletteQuery = "";
+  document.getElementById("paletteSearch").value = "";
+  if (state.schema) renderPalette();
+}
+
+function installPaletteSearch() {
+  const box = document.getElementById("paletteSearch");
+  box.oninput = () => { paletteQuery = box.value; if (state.schema) renderPalette(); };
+  box.onkeydown = (e) => {
+    // Still putting a character together with an input method: not ours yet.
+    if (e.isComposing) return;
+    if (e.key === "Enter") {
+      // The best match, as if it were clicked.
+      e.preventDefault();
+      if (!state.schema) return;
+      const found = paletteMatches(paletteQuery);
+      if (found && found.length) addFromPalette(found[0]);
+    } else if (e.key === "Escape") {
+      // Once to empty it, again to leave it.
+      e.preventDefault();
+      if (box.value) clearPaletteSearch(); else box.blur();
+    }
+  };
+  // "/" from anywhere that isn't for typing: to the search, its panel
+  // opened if it was folded.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const at = document.activeElement;
+    if (at && (at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))) return;
+    if (document.querySelector("dialog[open]")) return;
+    e.preventDefault();
+    const card = box.closest(".card");
+    if (card.classList.contains("collapsed")) card.querySelector(".panelHead").onclick();
+    box.focus();
+    box.select();
+  });
+}
+
+// Once, and before the editor has loaded: until then it only takes typing.
+installPaletteSearch();
 
 function firstFreeSlot(width, height) {
   const { columns, rows } = state.schema.grid;
@@ -2691,6 +2844,30 @@ window.addEventListener("beforeunload", (e) => {
   e.returnValue = "";
 });
 
+/* Whether the panel runs a testing version of HomeCanvas, or an older one
+   than is out: said in the bar, by itself and never in the way. */
+async function loadVersion() {
+  const chip = document.getElementById("versionChip");
+  let a;
+  try { a = await api.get("/api/app"); } catch (e) { return; }
+  chip.hidden = !(a.testing || a.update);
+  // A testing panel the stable version has caught up with hears of the new
+  // version first: updating to it is what there is to do.
+  if (a.stableNewer) {
+    chip.dataset.tone = "newer";
+    chip.textContent = t("web.editor.newerVersion", "HomeCanvas {latest} is out", { latest: a.latest });
+    chip.title = t("web.editor.newerVersionHint", "Update the panel on the Add-ons page.");
+  } else if (a.testing) {
+    chip.dataset.tone = "testing";
+    chip.textContent = t("web.editor.testingVersion", "Testing version: {branch}", { branch: a.branch });
+    chip.title = t("web.editor.testingVersionHint", "This panel runs a testing version of HomeCanvas, which is unstable and still being tested. Change it on the Add-ons page.");
+  } else if (a.update) {
+    chip.dataset.tone = "newer";
+    chip.textContent = t("web.editor.newerVersion", "HomeCanvas {latest} is out", { latest: a.latest });
+    chip.title = t("web.editor.newerVersionHint", "Update the panel on the Add-ons page.");
+  }
+}
+
 async function load(quiet) {
   try {
     if (!quiet) setStatus(t("web.editor.loading", "Loading…"));
@@ -2928,7 +3105,7 @@ setInterval(() => {
   requestShots(0);
 }, 30000);
 
-load().then(refreshLive);
+load().then(refreshLive).finally(loadVersion);
 setInterval(refreshLive, 20000);
 
 /* The fitted sizes are measured, so they go stale whenever the measurement

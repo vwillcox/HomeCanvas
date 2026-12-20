@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sign-in</title>
+<title data-tab="own">HomeCanvas: Sign-in</title>
 <style>
   :root {
     --bg: #0e1016; --panel: #171a22; --line: #262b36;
@@ -152,7 +152,7 @@ loadWords().then(() => {
   const site = ['floatplane', 'nebula'].find((s) => location.pathname.includes(s)) || 'youtube';
   const S = SITES[site];
   const api = '/api/' + site;
-  document.title = t('web.signIn.title', '{site} sign-in', { site: S.name });
+  document.title = tabTitle(t('web.signIn.title', '{site} sign-in', { site: S.name }));
   document.querySelectorAll('.site').forEach((e) => (e.textContent = S.name));
   document.querySelectorAll('.domain').forEach((e) => (e.textContent = S.domain));
   $('what').textContent = S.what;

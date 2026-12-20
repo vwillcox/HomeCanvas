@@ -6,7 +6,12 @@
 
    Markup marked data-t="key" is translated where it stands; text built by
    script asks t(key, english). Whatever a pack lacks stays in British
-   English, the language the pages are written in. */
+   English, the language the pages are written in.
+
+   A page's tab reads "HomeCanvas: " and the page's name. The <title> holds
+   just the name, in British English (data-t translates it), and nameTab()
+   adds HomeCanvas. A page that names its tab itself, as the editor's
+   "HomeCanvas Dashboard" does, marks its <title> data-tab="own". */
 
 let WORDS = {};
 let LANGUAGE = "en-GB";
@@ -18,6 +23,20 @@ let LANGUAGE_NOTE = null;
 function t(key, english, args) {
   const s = WORDS[key] ?? english;
   return args ? fillIn(s, args) : s;
+}
+
+/* The page's name in its tab, after HomeCanvas. */
+function tabTitle(page) {
+  return t("web.common.tabTitle", "HomeCanvas: {page}", { page });
+}
+
+const TAB = document.querySelector("title");
+const TAB_ENGLISH = TAB ? TAB.textContent.trim() : "";
+
+function nameTab() {
+  if (!TAB || TAB.dataset.tab === "own") return;
+  const page = TAB.dataset.t ? t(TAB.dataset.t, TAB_ENGLISH) : TAB_ENGLISH;
+  document.title = tabTitle(page);
 }
 
 /* {name} from args, and {n, plural, one{…} other{…}} by the language's own
@@ -91,6 +110,7 @@ function translatePage(root = document) {
     const s = WORDS[el.dataset.tAria];
     if (s) el.setAttribute("aria-label", s);
   }
+  nameTab();
 }
 
 async function loadWords() {
@@ -109,3 +129,5 @@ async function loadWords() {
   }
 }
 
+// Before any words arrive, and on a panel too old to send them.
+nameTab();

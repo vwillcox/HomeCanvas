@@ -187,6 +187,43 @@ void main() {
     });
   });
 
+  // PipeWire 1.6 writes a Sun audio file to a pipe unless asked for raw
+  // samples: big-endian, so every sample read here would be byte-swapped and
+  // the bars would stand high whatever the music did.
+  test('the capture asks for bare samples, not an audio file', () {
+    expect(AudioLevelsService.captureArguments, contains('--raw'));
+    expect(
+      AudioLevelsService.captureArguments,
+      containsAll(['--channels=1', '--format=s16', '-']),
+    );
+  });
+
+  // With --raw, pw-record's stdout is block-buffered: 128 ms of audio at a
+  // time, and the bars moved eight times a second.
+  test('the capture is unbuffered where stdbuf is there to do it', () {
+    expect(AudioLevelsService.captureCommand(unbuffered: true), [
+      'stdbuf',
+      '-o0',
+      'pw-record',
+      ...AudioLevelsService.captureArguments,
+    ]);
+    expect(AudioLevelsService.captureCommand(unbuffered: false), [
+      'pw-record',
+      ...AudioLevelsService.captureArguments,
+    ]);
+  });
+
+  // A frame is 32 ms of audio; a longer gap between paints drops every other.
+  test('every frame of audio can be painted', () {
+    final frame = Duration(
+      microseconds:
+          AudioAnalyser().frameSamples *
+          Duration.microsecondsPerSecond ~/
+          AudioLevelsService.sampleRate,
+    );
+    expect(AudioLevelsService.frameInterval, lessThan(frame));
+  });
+
   group('capture lifecycle', () {
     late StreamController<List<int>> pcm;
     late int opened;

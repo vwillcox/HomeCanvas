@@ -1,5 +1,74 @@
 # Changelog
 
+## 2.1.2 — 2026-12-20
+
+The panel updates itself from the editor, the editor finds widgets by name,
+and two and three fingers work anywhere on the panel.
+
+- **Update HomeCanvas from the editor.** A HomeCanvas card at the top of the
+  Add-ons page shows the version the panel runs and, when a newer one is
+  out, **Update the panel**: it fetches it, builds it and restarts, with a
+  progress bar, keeping your settings and add-ons (a copy of the settings is
+  saved first). If the new version doesn't build or start, the panel goes
+  back to what it ran before and says so; **Go back to it** undoes an update
+  that worked. The editor's header says when a new version is out. Only a
+  panel the installer set up can do this; one copied from another computer,
+  or with changes of its own, is told why not. **From 2.1.1, update with the
+  installer once more** (the same `curl … | bash` command): 2.1.1 doesn't
+  have this yet.
+- **Testing versions**, for anyone who wants to try what's coming: under
+  HomeCanvas versions, folded away at the foot of the Add-ons page. Picking
+  one takes a tick to say you understand it's unstable, and a confirmation;
+  on one, the page and the editor's header say so, with the way back to the
+  stable version, and offer the stable version as an update once it has
+  caught up. A test build's version carries a letter (2.1.2-a, 2.1.2-b),
+  and the About screen says "test build".
+- **Updates first on the Add-ons page.** An Updates card at the top lists
+  every add-on with a newer version, and **Update all** takes them in one
+  go: the catalogue's are rebuilt together, with one restart. One the panel
+  can't take says why. In the list below, add-ons with an update come
+  first, marked "Version 1.0.0 → 1.1.0".
+- **Search when adding a widget.** The editor's Add a widget panel starts
+  with a search box: the matches show best first, accents don't matter
+  ("mull" finds "Mülltag"), Enter adds the top one, Escape empties the box
+  and **/** jumps to it from anywhere in the editor. When nothing on the
+  panel matches, a link searches the add-ons for the same words.
+- **Multi-finger gestures, anywhere on the panel.** Two fingers across set
+  the brightness, and up and down the main volume: the panel's own output,
+  under everything it plays. The level shows in the middle of the screen as
+  the fingers move. A two-finger tap plays or pauses. Three fingers down
+  switch the screen off; up listen for a command without the wake words;
+  to the left and right go to the next and previous track, or radio
+  station. Two fingers on a button press nothing, and on the dashboard turn
+  no page; the photo viewer, the video player, the camera, a floating video
+  and the keyboard keep their own two fingers, and pinching the dashboard
+  still opens every page. On by default; Settings → Screen switches them
+  off. The level is drawn in the panel's theme, its colours and its font.
+- **The visualiser follows the music again.** Since PipeWire 1.6 the
+  full-screen player's bars stood high all the time: the sound arrived with
+  its bytes the other way round. It now asks for plain samples, as the voice
+  listener and the note taker do, and has them as they play
+  (`stdbuf -o0`), so the bars move with every frame of sound, about thirty
+  times a second, where before they managed sixteen.
+- **Smaller editor pages.** The editor's own pages and scripts are sent
+  gzipped to a browser that takes it (the editor is 40 KB instead of
+  137 KB), which helps most on a phone with a weak signal. What the panel
+  answers under `/api/`, which holds widgets' passwords, is sent as before.
+- **"HomeCanvas" in every browser tab.** The editor is "HomeCanvas
+  Dashboard" (it was "Kiosk dashboard") and every other page "HomeCanvas:"
+  and its name, in the panel's language. The page Spotify comes back to
+  after signing in has a title, says "the panel" rather than "the kiosk",
+  and is translated. In the editor, the panel's picture comes first, with
+  the page numbers, Move and Delete page under it.
+- **The installer updates a panel whose build changed `pubspec.lock`.** It
+  put back only the widget list before `git pull`, so an update that
+  changed the lock would have stopped at "local changes"; it now puts back
+  everything a build writes, as the editor's update does.
+- **CheerLights' words** (for the CheerLights 1.1.0 add-on) and **more
+  Italian by people**, through Weblate.
+- **The new wording is in all twelve language packs**, translated by AI
+  like the rest and not yet read by a person.
+
 ## 2.1.1 — 2026-12-13
 
 Quick update to remove the Immich requirements.

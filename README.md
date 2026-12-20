@@ -181,15 +181,27 @@ the dashboard. **[THEMES.md](THEMES.md)** shows each one full size.
 The editor runs on the panel and opens in any browser on your network, signed
 in once with a code the panel shows on its own screen. The
 previews are the panel's own drawing of each widget, so what you lay out is
-what you get. Widgets come in folding groups; drag to place and resize,
-reorder pages by dragging their tabs.
+what you get. Widgets come in folding groups, with a search box above them
+that finds one by name (**/** jumps to it from anywhere in the editor, and
+Enter adds the best match); drag to place and resize, reorder pages by
+dragging their tabs.
+
+Updates are there too. The Add-ons page lists every add-on with a newer
+version at the top, with **Update all**, and says when a new version of
+HomeCanvas is out, with **Update the panel**: the panel fetches it, builds
+it and restarts, keeping your settings and add-ons, and goes back to what
+it ran before if the new version doesn't build or start. **Go back to it**
+undoes an update that worked. Further down, folded away, are the testing
+versions, for anyone who wants to try what's coming; each says it's
+unstable and asks before switching.
 
 ### Installed from the terminal
 
 The installer runs full screen in the terminal, over SSH or on the Pi itself.
 It asks everything first, shows you the list, and only then changes
 anything. Run it again later to update, to change widgets and theme, or to
-pick a new wake word.
+pick a new wake word. From 2.1.2 on, a panel the installer set up can also
+update itself from the editor's Add-ons page.
 
 | Welcome back | Choosing widgets |
 |---|---|
@@ -252,6 +264,15 @@ What the catalogue starts with:
 Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and LCARS, dressing the whole kiosk — plus a JSON template for your own, twenty-one fonts, per-widget sizing,
 pages and widgets that show only at certain hours, and an optional background
 of your own photos behind the tiles.
+
+**Gestures** — two and three fingers anywhere on the panel. Two fingers
+across set the brightness and up and down the main volume, with the level
+shown as they move; a two-finger tap plays or pauses. Three fingers down
+switch the screen off, up listen as if "hey canvas" had been said, and
+across change the track (or the radio station). They keep out of the way of
+anything that uses two fingers itself, such as a photo pinched to zoom or
+the dashboard's pinch for every page, and Settings → Screen switches them
+off.
 
 **Photos & video**, if you use Immich — every album, sortable and with empty
 ones hidden; a full-screen viewer with pinch-zoom, double-tap zoom and swipe; video via

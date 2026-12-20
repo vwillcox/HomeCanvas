@@ -107,6 +107,45 @@
   .empty { color: var(--muted); grid-column: 1 / -1; }
   .about .other { margin: 0; font-size: 13px; color: var(--caution); }
   .about .other a { color: inherit; }
+  .addon.newer { border-color: rgba(166,200,255,.45); }
+
+  /* Newer versions of what is installed: first on the page, a line each,
+     and the catalogue's all at once. */
+  #updates { display: grid; gap: 10px; }
+  #updates[hidden] { display: none; }
+  #updates .head { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+  #updates h2 { margin: 0; font-size: 19px; }
+  #updates .head p { margin: 0; color: var(--muted); font-size: 14.5px; flex: 1 1 280px; }
+  #updates ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  #updates li { display: flex; gap: 12px; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #updates li .glyph { flex: none; width: 36px; font-size: 26px; text-align: center; }
+  #updates li .about { flex: 1; min-width: 0; padding: 0; gap: 0; }
+  #updates li .name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #updates li .facts, #updates li .warn, #updates li .other { font-size: 13px; }
+  #updates li button { flex: none; }
+
+  /* HomeCanvas itself: a newer version, a testing one, or the one before. */
+  #app { display: grid; gap: 10px; }
+  #app[hidden] { display: none; }
+  #app.testing { border-color: rgba(255,207,122,.55); }
+  #app h2 { margin: 0; font-size: 19px; }
+  #app .row { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+  #app .row p { margin: 0; flex: 1 1 300px; }
+  #app .note { margin: 0; color: var(--muted); font-size: 14px; max-width: 78ch; }
+  #app .caution { color: var(--caution); }
+  #app .row + .row { padding-top: 10px; border-top: 1px solid var(--line); }
+  #versions summary { cursor: pointer; font-weight: 650; font-size: 17px; min-height: 30px; }
+  #versions p { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; max-width: 78ch; }
+  #versions .now { color: var(--text); }
+  #versions .risk { color: var(--caution); }
+  #versions ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+  #versions li label { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
+  #versions li input { width: 18px; height: 18px; margin: 0; accent-color: var(--caution); }
+  #versions li code { font-size: 14.5px; }
+  #versions li .n { color: var(--faint); font-size: 13px; }
+  #versions .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 14.5px; cursor: pointer; max-width: 78ch; }
+  #versions .agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--caution); }
+  #versions .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
   /* Third-party libraries: what this panel reads beside the catalogue. */
   #libraries summary { cursor: pointer; font-weight: 650; font-size: 17px; min-height: 30px; }
@@ -153,6 +192,20 @@
   </section>
   <pre id="errors" hidden></pre>
 
+  <section class="card" id="app" hidden aria-labelledby="appTitle">
+    <h2 id="appTitle">HomeCanvas</h2>
+    <div id="appRows"></div>
+  </section>
+
+  <section class="card" id="updates" hidden aria-labelledby="updatesTitle">
+    <div class="head">
+      <h2 id="updatesTitle" data-t="web.addons.updates">Updates</h2>
+      <p id="updatesText"></p>
+      <button id="updateAll" hidden data-t="web.addons.updateAll">Update all</button>
+    </div>
+    <ul id="updateList"></ul>
+  </section>
+
   <div class="tools">
     <input id="search" type="search" placeholder="Search add-ons" data-t-placeholder="web.addons.search" data-t-aria="web.addons.search" aria-label="Search add-ons">
     <select id="category" data-t-aria="web.addons.show" aria-label="Which add-ons to show"></select>
@@ -160,6 +213,19 @@
   </div>
 
   <section id="list"></section>
+
+  <details class="card" id="versions" hidden>
+    <summary data-t="web.addons.versions">HomeCanvas versions</summary>
+    <p class="now" id="versionNow"></p>
+    <p class="risk" id="testingRisk" data-t="web.addons.testingRisk">Testing versions are changes still being worked on, before they reach the stable version, main. They are unstable: one may not build, may not work properly, may change your settings in ways the stable version does not expect, and may change or disappear at any time. Use one only to help test it, on a panel you can do without for a while. You can go back afterwards, to the version before or to the stable version.</p>
+    <p id="versionWhy" hidden></p>
+    <ul id="branchList"></ul>
+    <label class="agree" id="branchAgreeRow"><input type="checkbox" id="branchAgree"><span data-t="web.addons.testingAgree">I understand that a testing version is unstable and still being tested, and that the panel may not work properly on it.</span></label>
+    <div class="acts">
+      <button id="branchSwitch" disabled data-t="web.addons.testingSwitch">Switch to this testing version</button>
+      <button class="quiet" id="toStable" hidden data-t="web.addons.toStable">Back to the stable version</button>
+    </div>
+  </details>
 
   <details class="card" id="libraries">
     <summary data-t="web.addons.libraries">Third-party libraries</summary>
@@ -193,7 +259,7 @@
    written in Dart is built into the panel, which takes a few minutes and
    ends in a restart: that is watched, through the restart, until it has
    worked or failed. Several picked at once are built in together. */
-const state = { data: null, filter: "", category: "", picked: new Set(), busy: false, watch: null };
+const state = { data: null, app: null, branch: "", filter: "", category: "", picked: new Set(), busy: false, watch: null, updating: new Set() };
 const $ = (id) => document.getElementById(id);
 
 async function getJson(path) {
@@ -268,7 +334,46 @@ function hideProgress() {
 }
 
 /* Shows how a build stands. True while it is still going. */
+/* What a switch of HomeCanvas itself says, step by step and at the end. */
+function appSteps(b) {
+  const branch = b.name || "";
+  if (b.action === "rollback") return {
+    checking: t("web.addons.backChecking", "Going back to the version the panel ran before…"),
+    building: t("web.addons.backBuilding", "Building the version from before — this takes several minutes…"),
+    restarting: t("web.addons.backRestarting", "Restarting the panel on the version from before…"),
+    ok: t("web.addons.backDone", "The panel is back on the version it ran before."),
+    failed: t("web.addons.backFailed", "The panel could not go back. It is as it was."),
+  };
+  const stable = !state.app || branch === state.app.stable;
+  return {
+    checking: t("web.addons.appChecking", "Fetching HomeCanvas from {branch}…", { branch }),
+    building: t("web.addons.appBuilding", "Building HomeCanvas from {branch} — this takes several minutes…", { branch }),
+    restarting: t("web.addons.appRestarting", "Restarting the panel on the new version…"),
+    ok: stable
+      ? t("web.addons.appDone", "HomeCanvas is updated, and the panel has restarted.")
+      : t("web.addons.appDoneTesting", "The panel now runs the testing version {branch}. You can go back at any time, from this page.", { branch }),
+    failed: t("web.addons.appFailed", "HomeCanvas could not be switched to {branch}. The panel is as it was.", { branch }),
+  };
+}
+
 function showBuild(b, fresh) {
+  if (b.action === "update" || b.action === "rollback") {
+    $("errors").hidden = true;
+    const words = appSteps(b);
+    if (b.state === "building") {
+      showProgress(b);
+      say("busy", words[b.step] || words.building);
+      return true;
+    }
+    hideProgress();
+    if (!fresh) return false;
+    if (b.state === "failed") {
+      say("bad", words.failed);
+      $("errors").textContent = b.error || "";
+      $("errors").hidden = !b.error;
+    } else if (b.state === "ok") say("good", words.ok);
+    return false;
+  }
   const ours = b.action === "addons" || b.action === "addon-remove";
   $("errors").hidden = true;
   if (b.state !== "building") hideProgress();
@@ -299,6 +404,9 @@ function showBuild(b, fresh) {
   } else if (b.state === "ok") {
     say("good", b.action === "addon-remove"
       ? t("web.addons.removed", "Removed {name}, and the panel rebuilt without it.", { name })
+      : updates(b.name)
+      // Those on the panel at once, asked for with these, were updated too.
+      ? t("web.addons.updatedBuilt", "Updated {name}. The panel has restarted.", { name: names([...state.updating].join(",")) })
       : t("web.addons.built", "{name} is built in and running. Find it in the editor, under \"Add a widget\".", { name }));
   }
   return false;
@@ -338,8 +446,16 @@ function sayLeftOut(build) {
   if (out.length) say("bad", t("web.addons.builtWithout", "The panel was rebuilt without {name}. Its card says why.", { name: names(out.join(",")) }));
 }
 
+/* Whether every one of [ids] — as asked for, or as a build names them —
+   was installed already, an older version: an update, not a download. */
+function updates(ids) {
+  const list = Array.isArray(ids) ? ids : String(ids || "").split(",").filter(Boolean);
+  return list.length > 0 && list.every(id => state.updating.has(id.split("@")[0]));
+}
+
 async function install(ids) {
   if (!ids.length || state.busy) return;
+  state.updating = new Set(ids.filter(id => (state.data.addons.find(a => a.id === id) || {}).update));
   state.busy = true;
   draw();
   say("busy", t("web.addons.asking", "Asking the panel for {name}…", { name: names(ids.join(",")) }));
@@ -355,7 +471,9 @@ async function install(ids) {
     if (state.data.build && state.data.build.state === "building") { showBuild(state.data.build, true); watch(); return; }
     state.busy = false;
     const themes = ids.every(id => (state.data.addons.find(a => a.id === id) || {}).kind === "theme");
-    say("good", themes
+    say("good", updates(ids)
+      ? t("web.addons.updated", "Updated {name}.", { name: names(ids.join(",")) })
+      : themes
       ? t("web.addons.addedTheme", "{name} is on the panel. Dress it in it under Theme, in the editor or in Settings on the panel.", { name: names(ids.join(",")) })
       : t("web.addons.added", "{name} is on the panel. Find it in the editor, under \"Add a widget\".", { name: names(ids.join(",")) }));
   } catch (e) {
@@ -403,9 +521,32 @@ function whyLeftOut(a) {
   return t("web.addons.leftOutWaiting", "Downloaded, but not in the app yet: it goes in at the panel's next build.");
 }
 
+/* Whether this panel can take [a] now: still offered, new enough for the
+   panel, and — if it is code — a panel that can build it in and, from
+   another library, allows it. */
+function canGet(a) {
+  const d = state.data, builds = a.kind === "dart";
+  return a.listed && a.compatible && (!builds || d.canBuild) && !(builds && !a.official && !d.codeAllowed);
+}
+
+/* Why it cannot be, for its line in the updates. */
+function whyNot(a) {
+  const d = state.data, builds = a.kind === "dart";
+  if (!a.compatible) return t("web.addons.tooNew", "Needs HomeCanvas {version} or newer.", { version: a.minApp });
+  if (builds && !d.canBuild) return t("web.addons.cannotBuild", "This panel was not built where it runs, so it cannot build widgets in.");
+  return t("web.addons.held", "Code from another library: switch on \"Widgets written in Dart\" in Settings → Dashboard, on the panel, to allow it.");
+}
+
+/* Its version, and the one it would go to if there is a newer. */
+function versionText(a) {
+  return a.update && a.installed
+    ? t("web.addons.versionUpdate", "Version {from} → {to}", { from: a.installed, to: a.version || "—" })
+    : t("web.addons.version", "Version {version}", { version: a.version || "—" });
+}
+
 function card(a) {
   const d = state.data;
-  const box = el("article", "card addon" + (state.picked.has(a.id) ? " picked" : ""));
+  const box = el("article", "card addon" + (state.picked.has(a.id) ? " picked" : newer(a) ? " newer" : ""));
   const shot = el("div", "shot");
   const glyph = el("span", "glyph", a.glyph || "🧩");
   glyph.setAttribute("aria-hidden", "true");
@@ -421,7 +562,7 @@ function card(a) {
   const builds = a.kind === "dart";
   // Code nobody has checked waits for the panel's own switch.
   const held = builds && !a.official && !d.codeAllowed;
-  const can = a.listed && a.compatible && (!builds || d.canBuild) && !held;
+  const can = canGet(a);
   // One waiting for a build may be downloaded again, to have it now.
   const want = can && (!a.installed || a.update || a.leftOut === "waiting");
 
@@ -440,7 +581,7 @@ function card(a) {
   about.appendChild(what);
   const count = (a.types || []).length;
   about.appendChild(el("p", "facts", [
-    t("web.addons.version", "Version {version}", { version: a.version || "—" }),
+    versionText(a),
     count > 1 ? t("web.addons.tiles", "{n} widgets", { n: count }) : null,
     a.kind === "theme" ? t("web.addons.isTheme", "a theme, on the panel at once")
       : !builds ? t("web.addons.isInstant", "on the panel at once")
@@ -531,7 +672,7 @@ function draw() {
   const shown = d.addons.filter(a =>
     (state.category === "" || (state.category === "#installed" ? !!a.installed : state.category === "#other" ? !a.official : a.category === state.category)) &&
     (!q || [a.name, a.description, a.author, a.categoryName, a.id].join(" ").toLowerCase().includes(q)))
-    .sort((x, y) => (y.wanted - x.wanted) || String(x.name).localeCompare(String(y.name)));
+    .sort((x, y) => (newer(y) - newer(x)) || (y.wanted - x.wanted) || String(x.name).localeCompare(String(y.name)));
   const list = $("list");
   list.innerHTML = "";
   if (!shown.length) {
@@ -558,6 +699,9 @@ function draw() {
     all.onclick = () => install(wanted.map(a => a.id));
   }
 
+  drawApp();
+  drawVersions();
+  drawUpdates();
   drawLibraries();
 
   const picked = [...state.picked].filter(id => d.addons.some(a => a.id === id));
@@ -565,6 +709,206 @@ function draw() {
   $("basketText").textContent = t("web.addons.picked", "{n, plural, one{# add-on picked} other{# add-ons picked}} — built in together, with one restart.", { n: picked.length });
   $("basketInstall").onclick = () => install(picked);
   $("basketClear").onclick = () => { state.picked.clear(); draw(); };
+}
+
+/* Why this copy of HomeCanvas cannot switch, in words. */
+function appWhy(a) {
+  if (a.why === "copy") return t("web.addons.appWhyCopy", "This copy of HomeCanvas was put on the panel from another computer, not downloaded with git, so it cannot fetch another version itself. Update it the way it came.");
+  if (a.why === "commits") return t("web.addons.appWhyCommits", "This copy of HomeCanvas has commits of its own, so it is not switched from here.");
+  return t("web.addons.appWhyChanges", "This copy of HomeCanvas has changes of its own, so it is not switched from here.");
+}
+
+/* Starts a switch of HomeCanvas itself: to [branch], or back (null). */
+async function switchApp(branch) {
+  if (state.busy) return;
+  state.busy = true;
+  draw();
+  say("busy", t("web.addons.appAsking", "Asking the panel…"));
+  try {
+    const res = await fetch(branch === null ? "/api/app/rollback" : "/api/app/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(branch === null ? {} : { branch }),
+    });
+    if (!res.ok) { state.busy = false; say("bad", (await res.text()) || res.statusText); draw(); return; }
+    state.app = await res.json();
+    if (state.app.build && state.app.build.state === "building") { showBuild(state.app.build, true); watch(); return; }
+    state.busy = false;
+  } catch (e) {
+    state.busy = false;
+    say("bad", t("web.addons.couldNot", "The panel did not answer."));
+  }
+  draw();
+}
+
+function toStable() {
+  const a = state.app;
+  if (confirm(t("web.addons.confirmStable", "Switch this panel back to the stable version? It rebuilds and restarts, which takes several minutes."))) switchApp(a.stable);
+}
+
+/* The card at the top: there only when there is something to do. */
+function drawApp() {
+  const a = state.app, card = $("app"), rows = $("appRows");
+  rows.innerHTML = "";
+  if (!a) { card.hidden = true; return; }
+  const row = (text, cls, button) => {
+    const r = el("div", "row");
+    const p = el("p", cls || "", text);
+    r.appendChild(p);
+    if (button) r.appendChild(button);
+    rows.appendChild(r);
+    return p;
+  };
+  const button = (label, cls, onclick) => {
+    const b = el("button", cls || "", label);
+    b.disabled = state.busy;
+    b.onclick = onclick;
+    return b;
+  };
+  if (a.testing) {
+    // The stable version has caught up (2.1.2 out on the test build
+    // 2.1.2-b): offered as an update, which is the way back too, so the
+    // warning carries no button of its own.
+    row(a.gone
+      ? t("web.addons.testingGone", "⚠ This panel runs the testing version {branch}, which is no longer there: it may have become part of the stable version, or been dropped. Go back to the stable version.", { branch: a.branch })
+      : t("web.addons.testingNow", "⚠ This panel runs the testing version {branch}. Testing versions are unstable and still being tested: things may not work properly.", { branch: a.branch }),
+      "caution", a.canSwitch && !a.stableNewer ? button(t("web.addons.toStable", "Back to the stable version"), "", toStable) : null);
+    if (a.stableNewer) {
+      row(t("web.addons.appNewer", "HomeCanvas {latest} is out. This panel runs {version}.", { latest: a.latest, version: a.version }), "",
+        a.canSwitch ? button(t("web.addons.appUpdate", "Update the panel"), "", () => {
+          if (confirm(t("web.addons.confirmUpdate", "Update this panel to HomeCanvas {latest}? It rebuilds and restarts, which takes several minutes.", { latest: a.latest }))) switchApp(a.stable);
+        }) : null);
+    }
+    if (a.update && !a.gone) {
+      row(t("web.addons.testingNewer", "There are newer changes on {branch}.", { branch: a.branch }), "",
+        a.canSwitch ? button(t("web.addons.update", "Update"), "quiet", () => {
+          if (confirm(t("web.addons.confirmTesting", "Switch this panel to the newest of the testing version {branch}? It is unstable and still being tested. The panel rebuilds and restarts, which takes several minutes.", { branch: a.branch }))) switchApp(a.branch);
+        }) : null);
+    }
+  } else if (a.update) {
+    row(t("web.addons.appNewer", "HomeCanvas {latest} is out. This panel runs {version}.", { latest: a.latest, version: a.version }), "",
+      a.canSwitch ? button(t("web.addons.appUpdate", "Update the panel"), "", () => {
+        if (confirm(t("web.addons.confirmUpdate", "Update this panel to HomeCanvas {latest}? It rebuilds and restarts, which takes several minutes.", { latest: a.latest }))) switchApp(a.stable);
+      }) : null);
+    rows.appendChild(el("p", "note", a.canSwitch
+      ? t("web.addons.appUpdateNote", "It fetches the new version, builds it and restarts the panel. Your settings and add-ons stay. If it does not build or start, the panel stays as it is, and once it has worked you can go back.")
+      : appWhy(a)));
+  }
+  const back = a.rollback;
+  // Going back is refused only for a copy without git or with changes.
+  if (back && (a.canSwitch || a.why === "commits")) {
+    const was = back.branch && back.branch !== a.stable
+      ? t("web.addons.backWasTesting", "the testing version {branch}", { branch: back.branch })
+      : t("web.addons.backWasVersion", "version {version}", { version: back.version || "—" });
+    row(t("web.addons.backText", "Before its last update this panel ran {was}.", { was }), "",
+      button(t("web.addons.back", "Go back to it"), "quiet", () => {
+        if (confirm(t("web.addons.confirmBack", "Go back to the version this panel ran before? It rebuilds and restarts, which takes several minutes."))) switchApp(null);
+      }));
+  }
+  card.hidden = !rows.children.length;
+  card.className = "card" + (a.testing ? " testing" : "");
+}
+
+/* At the foot of the page: which version, and the testing ones. */
+function drawVersions() {
+  const a = state.app, box = $("versions");
+  box.hidden = !a;
+  if (!a) return;
+  $("versionNow").textContent = a.testing
+    ? t("web.addons.versionTesting", "This panel runs HomeCanvas {version}, from the {branch} Branch.", { version: a.version, branch: a.branch })
+    : a.git === false
+    ? t("web.addons.versionCopy", "This panel runs HomeCanvas {version}.", { version: a.version })
+    : a.update
+    ? t("web.addons.versionStableOld", "This panel runs HomeCanvas {version}, the stable version. {latest} is out.", { version: a.version, latest: a.latest })
+    : t("web.addons.versionStable", "This panel runs HomeCanvas {version}, the stable version, and it is up to date.", { version: a.version });
+  // Nothing to pick from, nothing to warn of.
+  $("testingRisk").hidden = !a.canSwitch;
+  $("versionWhy").hidden = !!a.canSwitch && !a.error;
+  $("versionWhy").textContent = !a.canSwitch ? appWhy(a) : a.error || "";
+  const list = $("branchList");
+  list.innerHTML = "";
+  const offered = a.canSwitch ? (a.branches || []).filter(b => b.name !== a.branch) : [];
+  if (!offered.some(b => b.name === state.branch)) state.branch = "";
+  if (a.canSwitch && !offered.length && !a.error) {
+    list.appendChild(el("li", "", t("web.addons.testingNone", "There are no testing versions at the moment.")));
+  }
+  for (const b of offered) {
+    const li = el("li"), label = el("label"), pick = el("input");
+    pick.type = "radio";
+    pick.name = "branch";
+    pick.value = b.name;
+    pick.checked = state.branch === b.name;
+    pick.disabled = state.busy;
+    pick.onchange = () => { state.branch = b.name; drawVersions(); };
+    label.append(pick, el("code", "", b.name), el("span", "n", b.commit.slice(0, 7)));
+    li.appendChild(label);
+    list.appendChild(li);
+  }
+  $("branchAgreeRow").hidden = !offered.length;
+  $("branchAgree").disabled = state.busy;
+  const go = $("branchSwitch");
+  go.hidden = !offered.length;
+  go.disabled = state.busy || !state.branch || !$("branchAgree").checked;
+  go.onclick = () => {
+    const branch = state.branch;
+    if (branch && confirm(t("web.addons.confirmTesting", "Switch this panel to the newest of the testing version {branch}? It is unstable and still being tested. The panel rebuilds and restarts, which takes several minutes.", { branch }))) {
+      $("branchAgree").checked = false;
+      switchApp(branch);
+    }
+  };
+  const stable = $("toStable");
+  stable.hidden = !(a.testing && a.canSwitch);
+  stable.disabled = state.busy;
+  stable.onclick = toStable;
+}
+
+/* One installed here with a newer version this panel can take. */
+function newer(a) {
+  return !!(a.update && a.installed && canGet(a));
+}
+
+/* The updates, above the search: every installed add-on with a newer
+   version, whatever the search or group, a line each. The catalogue's are
+   updated all at once, the code among them built in together with one
+   restart; another library's are asked for one by one, as downloads are. */
+function drawUpdates() {
+  const d = state.data;
+  const due = d.addons.filter(a => a.update && a.installed)
+    .sort((x, y) => (newer(y) - newer(x)) || String(x.name).localeCompare(String(y.name)));
+  $("updates").hidden = !due.length;
+  const list = $("updateList");
+  list.innerHTML = "";
+  if (!due.length) return;
+  const all = due.filter(a => newer(a) && a.official);
+  const built = all.filter(a => a.kind === "dart").length;
+  const button = $("updateAll");
+  button.hidden = all.length < 2;
+  button.disabled = state.busy;
+  button.onclick = () => install(all.map(a => a.id));
+  $("updatesText").textContent = [
+    t("web.addons.updatesSome", "{n, plural, one{# add-on has a newer version.} other{# add-ons have newer versions.}}", { n: due.length }),
+    built > 1 && all.length > 1
+      ? t("web.addons.updatesTogether", "With Update all, those built into the panel are rebuilt together, with one restart.")
+      : due.some(a => newer(a) && a.kind === "dart")
+      ? t("web.addons.updatesRebuild", "Updating one that is built into the panel takes a few minutes and ends in a restart.")
+      : null,
+  ].filter(Boolean).join(" ");
+  for (const a of due) {
+    const row = el("li");
+    const glyph = el("span", "glyph", a.glyph || "🧩");
+    glyph.setAttribute("aria-hidden", "true");
+    const about = el("div", "about");
+    about.append(el("div", "name", a.name || a.id), el("p", "facts", versionText(a)));
+    if (!a.official) about.appendChild(el("p", "other", "⚠ " + t("web.addons.untested", "Untested — from") + " " + a.source));
+    row.append(glyph, about);
+    if (newer(a)) {
+      const get = el("button", all.length > 1 ? "quiet" : "", t("web.addons.update", "Update"));
+      get.disabled = state.busy;
+      get.onclick = () => install([a.id]);
+      row.appendChild(get);
+    } else about.appendChild(el("p", "warn", whyNot(a)));
+    list.appendChild(row);
+  }
 }
 
 function drawLibraries() {
@@ -610,8 +954,14 @@ async function library(method, path, body) {
 }
 
 async function load(fresh, quiet) {
+  const q = fresh ? "?fresh=1" : "";
   try {
-    state.data = await getJson("/api/addons" + (fresh ? "?fresh=1" : ""));
+    // HomeCanvas itself is asked beside the catalogue; a panel that does
+    // not say is drawn without it.
+    [state.data, state.app] = await Promise.all([
+      getJson("/api/addons" + q),
+      getJson("/api/app" + q).catch(() => null),
+    ]);
   } catch (e) {
     say("bad", t("web.addons.couldNot", "The panel did not answer."));
     return;
@@ -626,11 +976,15 @@ $("search").oninput = (e) => { state.filter = e.target.value; draw(); };
 $("category").onchange = (e) => { state.category = e.target.value; draw(); };
 $("refresh").onclick = () => load(true);
 $("libraryName").oninput = $("libraryAgree").onchange = () => state.data && drawLibraries();
+$("branchAgree").onchange = () => state.app && drawVersions();
 $("libraryForm").onsubmit = (e) => {
   e.preventDefault();
   const repo = $("libraryName").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, "");
   if (repo && $("libraryAgree").checked) library("POST", "/api/addons/libraries", { repo });
 };
+// Sent here from the editor's widget search: the same words, already in.
+const asked = new URLSearchParams(location.search).get("q");
+if (asked) { state.filter = asked; $("search").value = asked; }
 // Words first, so the page is drawn in the panel's language.
 loadWords().then(() => load(false));
 </script>

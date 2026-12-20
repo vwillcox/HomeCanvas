@@ -141,13 +141,19 @@ run() {
 
 # ---- get the code ------------------------------------------------------------
 
-# Updates the copy in $1 to the latest version. The registry of widgets built
-# in is written again before every build, so a copy that has been built has
-# its own version of it — and git will not pull over that once an update
-# changes the file (as 2.0 does for every 1.x panel). It is put back as it
-# came first: the build writes it again anyway.
+# Updates the copy in $1 to the latest version. A build writes some files
+# again: the registry of widgets built in, the plugin lists under
+# linux/flutter, and pubspec.lock, which `flutter pub get` rewrites. So a copy
+# that has been built has its own versions of them, and git will not pull over
+# those once an update changes one (as 2.0 did the registry for every 1.x
+# panel). They are put back as they came first, as scripts/widget-build.sh
+# does before an update from the editor: the build writes them again anyway.
+# One at a time, so a path an older copy lacks doesn't stop the others.
 pull_latest() {
-  git -C "$1" checkout -q -- lib/dashboard/widgets/custom/custom_registry.dart 2>/dev/null || true
+  local f
+  for f in lib/dashboard/widgets/custom/custom_registry.dart linux/flutter pubspec.lock; do
+    git -C "$1" checkout -q -- "$f" 2>/dev/null || true
+  done
   git -C "$1" pull --ff-only "${@:2}"
 }
 

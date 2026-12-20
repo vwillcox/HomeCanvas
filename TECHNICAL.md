@@ -70,6 +70,34 @@ a widget type the panel already has — the types its `addon.json` lists —
 and the Add-ons page says when a downloaded add-on is not in the app, and
 why. The builder is asked for one as `name@owner/repository`.
 
+### Updating HomeCanvas itself
+
+The same builder switches the panel's own copy of HomeCanvas:
+`widget-build.sh update <branch>` fetches the newest of a branch, checks it
+out, rebuilds and restarts, and `widget-build.sh rollback` goes back to what
+ran before the last switch, noted in `rollback.json` in the builder's state
+folder with a copy of the settings beside it (`config.before-update.json`).
+A switch that does not build or start is undone. It runs from a copy of the
+script in the state folder, since the checkout it lives in is what changes.
+
+`lib/services/app_updates.dart` says what is on offer, read from
+`git ls-remote` and each branch's `pubspec.yaml` at most every five minutes:
+
+- On `main`, the stable version, a newer `main` is offered only once its
+  version is higher, so translations and fixes merged between releases do
+  not ask anyone to rebuild.
+- Every other branch on GitHub, except Weblate's (`weblate-*`), is a testing
+  version. On one, any new commit is an update, and a newer stable version
+  than the one it runs is offered too (`stableNewer`). Test builds carry a
+  letter (`2.1.2-a`), which `Addons.older` puts after the version before and
+  before their own release.
+- Only a copy git fetched can switch, and only with no changes or commits of
+  its own. What a build writes over (the widget registry, `linux/flutter`,
+  `pubspec.lock`) is put back first and is not counted as a change; the
+  installer's `pull_latest` does the same before `git pull`.
+- A testing branch without `lib/services/app_updates.dart` is refused, as
+  the panel could not come back from it; `main` is always allowed.
+
 ### Widgets are described, not wired in
 
 A widget is a Flutter widget plus a `DashboardWidgetType`: its name, glyph,
@@ -162,6 +190,8 @@ read add-ons' pages too, and nothing else.
 | `GET /api/preview` | the panel's live content, for the editor's chrome |
 | `POST /api/render` | a PNG of one widget, drawn by the app |
 | `GET /api/background.jpg` | the photo behind the dashboard now |
+| `GET /api/app` | the version the panel runs, what is on offer and why it can or cannot switch; `?fresh=1` asks GitHub again |
+| `POST /api/app/update`, `POST /api/app/rollback` | `{"branch": "main"}` switches to the newest of a branch; rollback goes back to what ran before |
 | `GET /notes`, `/api/notes` | the phone page for posting a note, and its API |
 | `GET /list`, `/api/list` | the shopping list page, and its API |
 | `GET /senders`, `/api/senders` | share-inbox senders; a token is whole only in the answer that makes it |
