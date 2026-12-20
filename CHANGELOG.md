@@ -60,6 +60,13 @@ and two and three fingers work anywhere on the panel.
   after signing in has a title, says "the panel" rather than "the kiosk",
   and is translated. In the editor, the panel's picture comes first, with
   the page numbers, Move and Delete page under it.
+- **Mute the Art Matrix by voice and in routines.** "Mute the Art Matrix"
+  (or Arty, or Artie), "silence Arty", "turn the Art Matrix sound off",
+  "unmute Arty"; a plain "mute" still goes to the music. Routines have a row
+  for the Art Matrix's sound: leave it alone, mute or unmute. It needs the
+  Art Matrix's firmware
+  [v1.0.0-custom4](https://github.com/vwillcox/artmatrix/releases/tag/v1.0.0-custom4)
+  or later; with an older one the panel says it can't be muted.
 - **The installer updates a panel whose build changed `pubspec.lock`.** It
   put back only the widget list before `git pull`, so an update that
   changed the lock would have stopped at "local changes"; it now puts back
