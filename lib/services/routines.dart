@@ -44,12 +44,37 @@ enum LightWhite {
   final int kelvin;
 }
 
+/// The time of year, for lights a routine sets only in some of it: "the
+/// lounge lights on, in winter". By the month, as the photos' seasons are —
+/// winter December to February — and the other way round south of the
+/// equator, where December is summer.
+enum Season {
+  spring,
+  summer,
+  autumn,
+  winter;
+
+  /// The season on [day], for a home [southern] of the equator or not.
+  static Season of(DateTime day, {bool southern = false}) =>
+      switch ((day.month + (southern ? 6 : 0)) % 12) {
+        3 || 4 || 5 => spring,
+        6 || 7 || 8 => summer,
+        9 || 10 || 11 => autumn,
+        _ => winter,
+      };
+}
+
 /// Lights a routine puts on, as it says: "the lounge lights to 80%, warm
 /// white". Through Home Assistant, by name — not through Assist, which can
 /// set a brightness but not a white.
 class RoutineLights {
-  RoutineLights({List<String>? targets, this.brightness, this.white})
-    : targets = targets ?? [];
+  RoutineLights({
+    List<String>? targets,
+    this.brightness,
+    this.white,
+    Set<Season>? seasons,
+  }) : targets = targets ?? [],
+       seasons = seasons ?? {};
 
   /// The lights: entity ids ("light.lounge_1"), and whole rooms as
   /// "area:" and Home Assistant's id for them ("area:living_room").
@@ -60,6 +85,13 @@ class RoutineLights {
 
   /// Null leaves the colour as it was.
   LightWhite? white;
+
+  /// When in the year they are set: "in winter". Empty is all year, as all
+  /// four would be. Out of season they are left as they are.
+  Set<Season> seasons;
+
+  /// Whether they are set in [season].
+  bool setIn(Season season) => seasons.isEmpty || seasons.contains(season);
 
   static const areaPrefix = 'area:';
 
@@ -85,6 +117,7 @@ class RoutineLights {
     targets: [...targets],
     brightness: brightness,
     white: white,
+    seasons: {...seasons},
   );
 
   static RoutineLights? fromJson(Object? j) {
@@ -95,10 +128,15 @@ class RoutineLights {
     ];
     if (targets.isEmpty) return null;
     final b = j['brightness'];
+    final seasons = {
+      for (final s in (j['seasons'] as List? ?? const []))
+        ?Season.values.where((v) => v.name == s).firstOrNull,
+    };
     return RoutineLights(
       targets: targets,
       brightness: b is num ? b.round().clamp(1, 100) : null,
       white: LightWhite.values.where((w) => w.name == j['white']).firstOrNull,
+      seasons: seasons.length == Season.values.length ? {} : seasons,
     );
   }
 
@@ -106,6 +144,12 @@ class RoutineLights {
     'targets': targets,
     'brightness': ?brightness,
     'white': ?white?.name,
+    // All year writes nothing, so lights saved before seasons read the same.
+    if (seasons.isNotEmpty && seasons.length < Season.values.length)
+      'seasons': [
+        for (final s in Season.values)
+          if (seasons.contains(s)) s.name,
+      ],
   };
 }
 

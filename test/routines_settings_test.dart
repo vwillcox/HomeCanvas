@@ -248,6 +248,40 @@ void main() {
     );
   });
 
+  testWidgets('lights set in winter only', (tester) async {
+    await show(tester);
+    await tester.tap(find.text('Bedtime'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add lights'));
+    await tester.tap(find.text('Add lights'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hallway').first);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    Finder chip(String s) => find.widgetWithText(FilterChip, s);
+    bool picked(String s) => tester.widget<FilterChip>(chip(s)).selected;
+    // All year to begin with: every season picked.
+    for (final s in ['Spring', 'Summer', 'Autumn', 'Winter']) {
+      expect(picked(s), isTrue, reason: s);
+    }
+    for (final s in ['Spring', 'Summer', 'Autumn']) {
+      await tester.ensureVisible(chip(s));
+      await tester.tap(chip(s));
+      await tester.pumpAndSettle();
+    }
+    // The last one stays: lights never set would be lights deleted.
+    await tester.tap(chip('Winter'));
+    await tester.pumpAndSettle();
+    expect(picked('Winter'), isTrue);
+    expect(picked('Summer'), isFalse);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(config.config.routines.first.lights.single.seasons, {Season.winter});
+    expect(config.saves, 1);
+  });
+
   testWidgets('cancelled, nothing changes', (tester) async {
     await show(tester);
     final before = config.config.routines.length;

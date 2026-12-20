@@ -655,6 +655,9 @@ void main() async {
   final house = HomeControl(
     service: homeAssistant.service,
     lightsOnBesides: homeAssistant.lightsOnBesides,
+    // The time of year at the place in Settings → Weather: south of the
+    // equator, winter is June to August.
+    season: () => Season.of(DateTime.now(), southern: (home()?.lat ?? 0) < 0),
     question: (q) async {
       if (!inbox().dndMuted) {
         await speech.speak(q.prompt, volume: inbox().speechOut);

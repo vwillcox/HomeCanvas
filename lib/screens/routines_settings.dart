@@ -682,11 +682,56 @@ class _HomeAssistantPartsState extends State<_HomeAssistantParts> {
                 const SizedBox(width: 8),
               ],
             ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 8),
+              child: Row(
+                children: [
+                  Text(tr('settings.routineSeasons', 'Seasons')),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final s in Season.values)
+                          FilterChip(
+                            label: Text(_season(s)),
+                            selected: l.setIn(s),
+                            onSelected: (on) =>
+                                setState(() => _setSeason(l, s, on)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+
+  /// [s] put in or taken out of [l]'s seasons. All four is all year, kept
+  /// as none; the last one stays, as lights never set are lights deleted.
+  static void _setSeason(RoutineLights l, Season s, bool on) {
+    final seasons = l.seasons.isEmpty ? {...Season.values} : {...l.seasons};
+    if (on) {
+      seasons.add(s);
+    } else {
+      seasons.remove(s);
+    }
+    if (seasons.isEmpty) return;
+    l.seasons = seasons.length == Season.values.length ? {} : seasons;
+  }
+
+  static String _season(Season s) => switch (s) {
+    Season.spring => tr('settings.routineSpring', 'Spring'),
+    Season.summer => tr('settings.routineSummer', 'Summer'),
+    Season.autumn => tr('settings.routineAutumn', 'Autumn'),
+    Season.winter => tr('settings.routineWinter', 'Winter'),
+  };
 
   static String _white(LightWhite w) => switch (w) {
     LightWhite.warm => tr('settings.routineWarmWhite', 'Warm white'),
