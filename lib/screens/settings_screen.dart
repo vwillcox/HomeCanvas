@@ -2958,8 +2958,8 @@ class _TvSettingsTile extends StatelessWidget {
   }
 }
 
-/// The Art Matrix: an LED display on the home network, switched on and off
-/// and dimmed by voice, and in a routine. See `ArtMatrixService`.
+/// The Art Matrix: an LED display on the home network, switched on and off,
+/// dimmed and muted by voice, and in a routine. See `ArtMatrixService`.
 class _ArtMatrixSettingsTile extends StatelessWidget {
   const _ArtMatrixSettingsTile();
 
@@ -3031,7 +3031,7 @@ class _ArtMatrixSettingsTile extends StatelessWidget {
           subtitle: Text(
             tr(
               'settings.artMatrixAbout',
-              'Switches the Art Matrix LED display on and off, and sets its brightness: “turn the Art Matrix off”, “Art Matrix brightness 40”. Also in routines.',
+              'Switches the Art Matrix LED display on and off, sets its brightness, and mutes its sound: “turn the Art Matrix off”, “Art Matrix brightness 40”, “mute the Art Matrix”. Also in routines.',
             ),
           ),
           isThreeLine: true,

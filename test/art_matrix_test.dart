@@ -9,12 +9,20 @@ import 'package:home_canvas/config/app_config.dart';
 import 'package:home_canvas/services/art_matrix_service.dart';
 
 /// The Art Matrix's HTTP side, as its firmware has it: `/display`, on and
-/// off and a brightness 1 to 100, answered with the display as it now is.
+/// off and a brightness 1 to 100, answered with the display as it now is;
+/// and `/sound`, muted or not, answered with the sound as it now is.
 /// Nothing here goes near a real one.
 class _Display implements HttpClientAdapter {
   final List<String> asked = [];
   var on = true;
   var brightness = 100;
+  var muted = false;
+
+  /// Kept while muted, and given back when unmuted.
+  var volume = 60;
+
+  /// Firmware from before `/sound`, which answers it "not found".
+  var hasSound = true;
 
   /// Nothing answering at all.
   var gone = false;
@@ -44,8 +52,20 @@ class _Display implements HttpClientAdapter {
     }
     if (other != null) return ResponseBody.fromString(other!, 200);
     if (refuse) return _text('Bad request', 400);
-    if (uri.path != '/display') return _text('Not found', 404);
     final q = uri.queryParameters;
+    if (uri.path == '/sound' && hasSound) {
+      if (q['mute'] case final m?) {
+        final want = switch (m) {
+          '1' => true,
+          '0' => false,
+          _ => null,
+        };
+        if (want == null) return _text('Bad mute', 400);
+        muted = want;
+      }
+      return _json({'muted': muted, 'volume': muted ? 0 : volume});
+    }
+    if (uri.path != '/display') return _text('Not found', 404);
     if (q['brightness'] case final b?) {
       final n = int.tryParse(b);
       if (n == null || n < 1 || n > 100) return _text('Bad brightness', 400);
@@ -61,17 +81,18 @@ class _Display implements HttpClientAdapter {
       if (want == null) return _text('Bad on', 400);
       on = want;
     }
-    final body = jsonEncode({'on': on, 'brightness': brightness});
-    return ResponseBody.fromString(
-      body,
-      200,
-      headers: {
-        Headers.contentTypeHeader: [
-          asText ? 'text/plain' : Headers.jsonContentType,
-        ],
-      },
-    );
+    return _json({'on': on, 'brightness': brightness});
   }
+
+  ResponseBody _json(Map<String, Object> answer) => ResponseBody.fromString(
+    jsonEncode(answer),
+    200,
+    headers: {
+      Headers.contentTypeHeader: [
+        asText ? 'text/plain' : Headers.jsonContentType,
+      ],
+    },
+  );
 
   static ResponseBody _text(String body, int status) => ResponseBody.fromString(
     body,
@@ -194,5 +215,66 @@ void main() {
   test('its answer read as JSON whatever it is labelled', () async {
     display.asText = true;
     expect(await service().setPower(false), ArtMatrixResult.done);
+    expect(await service().setMuted(true), ArtMatrixResult.done);
+  });
+
+  group('its sound', () {
+    test('muted and unmuted, at the address its name stands for', () async {
+      final art = service();
+      expect(await art.setMuted(true), ArtMatrixResult.done);
+      expect((display.muted, display.volume), (true, 60));
+      expect(await art.setMuted(false), ArtMatrixResult.done);
+      expect(display.muted, isFalse);
+      // The display left as it was.
+      expect((display.on, display.brightness), (true, 100));
+      expect(looked, ['arty.local', 'arty.local']);
+      expect(display.asked, [
+        'POST 192.168.1.60/sound?mute=1',
+        'POST 192.168.1.60/sound?mute=0',
+      ]);
+    });
+
+    test('an Art Matrix from before /sound: refused', () async {
+      display.hasSound = false;
+      expect(await service().setMuted(true), ArtMatrixResult.refused);
+      expect(await service().setMuted(false), ArtMatrixResult.refused);
+      // Its display still answers.
+      expect(await service().setPower(false), ArtMatrixResult.done);
+    });
+
+    test('an answer, but not muted as asked: refused', () async {
+      display.other = jsonEncode({'muted': false, 'volume': 60});
+      expect(await service().setMuted(true), ArtMatrixResult.refused);
+      display.other = jsonEncode({'muted': true, 'volume': 0});
+      expect(await service().setMuted(false), ArtMatrixResult.refused);
+      // The display's answer is not the sound's.
+      display.other = jsonEncode({'on': true, 'brightness': 100});
+      expect(await service().setMuted(true), ArtMatrixResult.refused);
+      display.other = '<html>Router login</html>';
+      expect(await service().setMuted(true), ArtMatrixResult.refused);
+      display
+        ..other = null
+        ..refuse = true;
+      expect(await service().setMuted(true), ArtMatrixResult.refused);
+    });
+
+    test('not on the home network, or not set up: nothing sent', () async {
+      found = [InternetAddress('203.0.113.7')];
+      expect(await service().setMuted(true), ArtMatrixResult.notLocal);
+      settings.host = '203.0.113.7';
+      expect(await service().setMuted(false), ArtMatrixResult.notLocal);
+      settings.enabled = false;
+      expect(await service().setMuted(true), ArtMatrixResult.notSetUp);
+      settings
+        ..enabled = true
+        ..host = '';
+      expect(await service().setMuted(true), ArtMatrixResult.notSetUp);
+      expect(display.asked, isEmpty);
+    });
+
+    test('nothing answering', () async {
+      display.gone = true;
+      expect(await service().setMuted(true), ArtMatrixResult.unreachable);
+    });
   });
 }

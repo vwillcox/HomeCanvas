@@ -132,6 +132,14 @@ class VoiceArtMatrixBrightness extends VoiceAction {
   final int level;
 }
 
+/// The Art Matrix's sound [muted], or unmuted to the volume it had: "mute
+/// the Art Matrix", "silence Arty", "turn the Art Matrix sound back on".
+/// Only ever with the Art Matrix named: "mute" on its own is the music's.
+class VoiceArtMatrixMute extends VoiceAction {
+  const VoiceArtMatrixMute(this.muted);
+  final bool muted;
+}
+
 /// One of the routines in the config, by what sets it off: "I'm going to
 /// bed".
 class VoiceRoutine extends VoiceAction {
@@ -531,6 +539,8 @@ class VoiceCommands {
     }
     final level = _artMatrixLevelOf(said);
     if (level != null) return level;
+    final mute = _artMatrixMuteOf(said);
+    if (mute != null) return mute;
     return _switchOf(said, switchables: switchables);
   }
 
@@ -718,6 +728,85 @@ class VoiceCommands {
       }
     }
     return VoiceArtMatrixBrightness(level.clamp(1, 100));
+  }
+
+  /// Words that ask for the Art Matrix's sound muted: "mute Arty", "silence
+  /// the Art Matrix", "Art Matrix, be quiet". Not "quieter", which is the
+  /// music turned down.
+  static const _muteSaid = {'mute', 'silence', 'quiet'};
+
+  /// Its sound, said so that "off" and "on" are the sound's and not the
+  /// display's: "turn the Art Matrix sound off", "Arty's sound back on".
+  static const _soundWords = {'sound', 'sounds', 'audio', 'noise'};
+
+  /// What may come with them, besides the asking and the filler: "turn the
+  /// Art Matrix's sound back on again", "make Arty be quiet".
+  static const _muteLoose = {'back', 'again', 'be', 'make', 'its', 'it'};
+
+  /// "Mute the Art Matrix", "unmute Arty", "turn the Art Matrix sound off",
+  /// "turn the Art Matrix's sound back on": its sound muted, or unmuted.
+  /// Only with the Art Matrix named and nothing else said — another thing,
+  /// a room, a number — so "mute" alone is still the music's and "mute the
+  /// TV" is Home Assistant's. "Off" and "on" only with its sound said:
+  /// "turn the Art Matrix off" is its display, for [_switchOf]. Null
+  /// otherwise.
+  static VoiceArtMatrixMute? _artMatrixMuteOf(List<String> said) {
+    said = _artMatrixJoined(said);
+    // "Un mute", as a recogniser may hear it.
+    said = [
+      for (var i = 0; i < said.length; i++)
+        if (said[i] == 'un' && i + 1 < said.length && said[i + 1] == 'mute')
+          'unmute'
+        else if (!(said[i] == 'mute' && i > 0 && said[i - 1] == 'un'))
+          said[i],
+    ];
+    if (!said.any(_artMatrixWords.contains)) return null;
+    // More than the sound asked for: "turn on the Art Matrix and its
+    // sound", "the Art Matrix on with sound" — the display too.
+    if (said.contains('and') || said.contains('with')) return null;
+    final mute = said.any(_muteSaid.contains);
+    final unmute = said.contains('unmute');
+    final off = said.contains('off');
+    final bool muted;
+    if (mute || unmute) {
+      // Both, or "mute off": no telling which is meant.
+      if (mute == unmute || off) return null;
+      muted = mute;
+    } else if (said.any(_soundWords.contains)) {
+      // "Turn the sound off on the Art Matrix": with "off", an "on" just
+      // before its name says where, not what.
+      bool where(int i) {
+        var next = i + 1;
+        while (next < said.length && said[next] == 'the') {
+          next++;
+        }
+        return off &&
+            next < said.length &&
+            _artMatrixWords.contains(said[next]);
+      }
+
+      final on = [
+        for (var i = 0; i < said.length; i++)
+          if (said[i] == 'on' && !where(i)) i,
+      ].isNotEmpty;
+      if (on == off) return null;
+      muted = off;
+    } else {
+      return null;
+    }
+    for (final w in said) {
+      if (!_artMatrixWords.contains(w) &&
+          !_muteSaid.contains(w) &&
+          w != 'unmute' &&
+          !_soundWords.contains(w) &&
+          w != 'off' &&
+          !_muteLoose.contains(w) &&
+          !_asking.contains(w) &&
+          !_filler.contains(w)) {
+        return null;
+      }
+    }
+    return VoiceArtMatrixMute(muted);
   }
 
   /// Numbers as said, for a level — as `PhotoQuery` has them for a year.

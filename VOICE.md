@@ -361,6 +361,8 @@ always does.
 | "turn the PC off", "switch on the computer", "turn the study PC on" | A computer running the HomeCanvas helper, with the **PC control** add-on: see below |
 | "turn the Art Matrix off", "Art Matrix on", "switch off the Art Matrix", "Arty off" | Switches the Art Matrix LED display in **Settings → Home → Art Matrix** on or off: see below |
 | "Art Matrix brightness 40", "set the Art Matrix to 40 percent", "Art Matrix to forty percent" | Sets the Art Matrix's brightness, 1 to 100, and puts it on |
+| "mute the Art Matrix", "silence Arty", "turn the Art Matrix sound off" | Mutes the sound the Art Matrix plays through its speaker |
+| "unmute the Art Matrix", "unmute Arty", "turn the Art Matrix sound back on" | Unmutes it, back to the volume it had |
 | "turn off the TV and the Art Matrix" | Both; the lights can go with them too |
 | "I'm going to bed", "goodnight", "night night", "bedtime" | The **Bedtime** routine: stops the music, radio and any video, says "Goodnight", switches the TV, the Art Matrix and every light off, then puts the panel's screen out |
 
@@ -382,7 +384,8 @@ goes to Assist unchanged, as before.
 phrases that set it off, one per line. The panel matches the whole of what
 you said, but small words don't matter: *"I am going to bed now"* is *"I'm
 going to bed"*, and *"good night"* is *"goodnight"*. A routine can switch the
-lights, the TV and the Art Matrix on or off, stop what's playing, put the screen out, and ask
+lights, the TV and the Art Matrix on or off, mute or unmute the Art Matrix,
+stop what's playing, put the screen out, and ask
 Home Assistant for more (*"turn off the purifier"*, *"activate PC mode"*), one
 request per line. Its reply is spoken unless Do Not Disturb is on. Only what
 went wrong is said aloud otherwise: *"The TV isn't answering."* A routine's
@@ -441,10 +444,10 @@ So *"turn the PC off"* on a computer that isn't asking gets *"The PC is
 already off."*, which also covers a computer that is asleep, or on but
 signed out.
 
-**The Art Matrix**, an LED display on the home network, is switched and
-dimmed through its own HTTP API. Turn on **Art Matrix by voice** under
-**Settings → Home → Art Matrix** and give its address: `arty.local`, or its
-IP address if the panel can't find it by name. Only an address on the home
+**The Art Matrix**, an LED display on the home network, is switched,
+dimmed and muted through its own HTTP API. Turn on **Art Matrix by voice**
+under **Settings → Home → Art Matrix** and give its address: `arty.local`,
+or its IP address if the panel can't find it by name. Only an address on the home
 network is used. Say *"the Art Matrix"* or *"Arty"*; *"art"* or *"matrix"*
 on its own isn't it, so *"turn the art off"* still goes to Home Assistant.
 With no Art Matrix set up, everything here goes to Home Assistant, as the
@@ -462,14 +465,25 @@ TV's requests do.
   *"at"* before it: *"Art Matrix 40"* alone goes to Home Assistant, as does
   anything else said with it, such as *"set the Art Matrix to 40 percent
   and the TV off"*.
-- Neither wakes the panel's screen, as with the TV and the lights. What
-  went wrong is said: *"The Art Matrix isn't answering."*, *"The Art Matrix
-  didn't take that."*
-- **In a routine**, *The Art Matrix* can be put on or off. The choice shows
-  once **Art Matrix by voice** is on, or in a routine that already has it.
-  A new **Bedtime** puts it off, but a Bedtime saved before the Art Matrix
-  came keeps its own steps: open it under **Settings → Screen → Routines**
-  and set *The Art Matrix* to *Off* if you want it. At bedtime an Art Matrix
+- **Mute** silences the sound it plays through its speaker, and
+  **unmute** brings back the volume it had: *"mute the Art Matrix"*,
+  *"silence Arty"*, *"Art Matrix quiet"*, *"turn the Art Matrix sound
+  off"*; *"unmute the Art Matrix"*, *"turn the Art Matrix's sound back
+  on"*. It has to be named: *"mute"* on its own is still the music's, and
+  *"mute the TV"* isn't the Art Matrix. Said with anything more, such as
+  another thing, *"and"*, a room or a number, it isn't taken for the Art
+  Matrix's sound. An Art Matrix whose firmware came before it had sound
+  control says *"This Art Matrix can't be muted."*
+- None of these wakes the panel's screen, as with the TV and the lights.
+  What went wrong is said: *"The Art Matrix isn't answering."*, *"The Art
+  Matrix didn't take that."*
+- **In a routine**, *The Art Matrix* can be put on or off, and *The Art
+  Matrix's sound* muted or unmuted: the display first, then the sound. The
+  choices show once **Art Matrix by voice** is on, or in a routine that
+  already has one of them. A new **Bedtime** puts it off, but doesn't mute
+  it; a Bedtime saved before the Art Matrix came keeps its own steps: open
+  it under **Settings → Screen → Routines** and set *The Art Matrix* to
+  *Off* if you want it. At bedtime an Art Matrix
   that doesn't answer is taken to be off already, and nothing is said.
 
 ## Asking Home Assistant

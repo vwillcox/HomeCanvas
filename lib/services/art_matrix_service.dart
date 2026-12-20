@@ -11,14 +11,15 @@ import 'local_network.dart';
 
 /// What became of a request to the Art Matrix.
 enum ArtMatrixResult {
-  /// It answered, and the display is as asked.
+  /// It answered, and the display, or its sound, is as asked.
   done,
 
   /// Nothing answered at its address, or its name could not be looked up.
   unreachable,
 
-  /// Something answered, but not with the display as asked: a value it
-  /// would not take, or not an Art Matrix at all.
+  /// Something answered, but not with the display, or its sound, as
+  /// asked: a value it would not take, an Art Matrix too old to have the
+  /// sound to mute, or not an Art Matrix at all.
   refused,
 
   /// Its address is not on the home network, so nothing was sent.
@@ -28,15 +29,19 @@ enum ArtMatrixResult {
   notSetUp,
 }
 
-/// Switches an Art Matrix LED display on and off, and sets its brightness,
-/// over the small HTTP API it has on the home network:
+/// Switches an Art Matrix LED display on and off, sets its brightness, and
+/// mutes the sound it plays through its speaker, over the small HTTP API it
+/// has on the home network:
 ///
 ///     POST /display?on=1                 on; on=0 is off
 ///     POST /display?brightness=40&on=1   kept by the display, and on
+///     POST /sound?mute=1                 muted; mute=0 is the volume it had
 ///
-/// Each is answered with the display as it now is: `{"on": true,
-/// "brightness": 40}`. Off darkens the panel and its lights and pauses the
-/// animations, but it stays on Wi-Fi, so it can be put on again from here.
+/// Each is answered with what it changed as it now is: `{"on": true,
+/// "brightness": 40}`, `{"muted": true, "volume": 0}`. Off darkens the panel
+/// and its lights and pauses the animations, but it stays on Wi-Fi, so it
+/// can be put on again from here. An Art Matrix whose firmware came before
+/// `/sound` answers it "not found": refused, as anything else it won't do.
 ///
 /// The name is looked up each time — `arty.local` by mDNS, so a new address
 /// from the router is followed — and only used when every address it stands
@@ -70,16 +75,32 @@ class ArtMatrixService {
 
   /// Puts the display on, or off.
   Future<ArtMatrixResult> setPower(bool on) =>
-      _display({'on': on ? '1' : '0'}, on: on);
+      _post('/display', {'on': on ? '1' : '0'}, answer: 'on', want: on);
 
   /// Sets the display to [level] percent, 1 to 100, which the Art Matrix
   /// keeps, and puts it on.
-  Future<ArtMatrixResult> setBrightness(int level) =>
-      _display({'brightness': '${level.clamp(1, 100)}', 'on': '1'}, on: true);
+  Future<ArtMatrixResult> setBrightness(int level) => _post(
+    '/display',
+    {'brightness': '${level.clamp(1, 100)}', 'on': '1'},
+    answer: 'on',
+    want: true,
+  );
 
-  Future<ArtMatrixResult> _display(
+  /// Mutes its sound, or unmutes it: back to the volume it had before.
+  Future<ArtMatrixResult> setMuted(bool muted) => _post(
+    '/sound',
+    {'mute': muted ? '1' : '0'},
+    answer: 'muted',
+    want: muted,
+  );
+
+  /// Posts [query] to [path], and is done when the answer's [answer] says
+  /// [want]: the Art Matrix as it now is, not merely a 200.
+  Future<ArtMatrixResult> _post(
+    String path,
     Map<String, String> query, {
-    required bool on,
+    required String answer,
+    required bool want,
   }) async {
     final s = _settings();
     if (!s.isConfigured) return ArtMatrixResult.notSetUp;
@@ -103,33 +124,35 @@ class ArtMatrixService {
       scheme: 'http',
       host: address.address,
       port: at.port,
-      path: '/display',
+      path: path,
       queryParameters: query,
     );
     try {
       final response = await _dio.postUri<Object?>(uri);
-      if (_onIn(response.data) == on) return ArtMatrixResult.done;
-      debugPrint('Art Matrix: asked $query, answered ${response.data}');
+      if (_flagIn(response.data, answer) == want) return ArtMatrixResult.done;
+      debugPrint('Art Matrix: asked $path $query, answered ${response.data}');
       return ArtMatrixResult.refused;
     } on DioException catch (e) {
+      // A bad value, or a path it does not have: firmware without /sound.
       if (e.type == DioExceptionType.badResponse) {
         debugPrint(
-          'Art Matrix: $query refused: '
+          'Art Matrix: $path $query refused: '
           '${e.response?.statusCode} ${e.response?.data}',
         );
         return ArtMatrixResult.refused;
       }
-      debugPrint('Art Matrix: $query: ${e.type.name} ${e.message ?? ''}');
+      debugPrint('Art Matrix: $path $query: ${e.type.name} ${e.message ?? ''}');
       return ArtMatrixResult.unreachable;
     } catch (e) {
-      debugPrint('Art Matrix: $query: $e');
+      debugPrint('Art Matrix: $path $query: $e');
       return ArtMatrixResult.unreachable;
     }
   }
 
-  /// Whether the display says it is on, in an answer as Dio has it: read
-  /// already, or still text if it came without a JSON content type.
-  static bool? _onIn(Object? data) {
+  /// What the Art Matrix says [key] is — "on", "muted" — in an answer as
+  /// Dio has it: read already, or still text if it came without a JSON
+  /// content type.
+  static bool? _flagIn(Object? data, String key) {
     if (data is String) {
       try {
         data = jsonDecode(data);
@@ -137,6 +160,6 @@ class ArtMatrixService {
         return null;
       }
     }
-    return data is Map && data['on'] is bool ? data['on'] as bool : null;
+    return data is Map && data[key] is bool ? data[key] as bool : null;
   }
 }

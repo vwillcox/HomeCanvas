@@ -1360,7 +1360,7 @@ session token rather than an API key.
 | [Glances](https://github.com/nicolargo/glances) | Servers | The v4 web API (`/api/4/…`), with v3 as a fallback; the `smart` plugin for disk health. |
 | UniFi Network | the Network widgets | The console's integration API with an `X-API-KEY`. |
 | Home Assistant | Home Assistant, Updates, the indoor sensor | REST API with a long-lived token. |
-| Art Matrix | Voice, routines | On the LAN, no auth: `POST /display?on=1` or `on=0`, and `POST /display?brightness=N&on=1` (1–100, kept by the display), each answered with `{"on": …, "brightness": …}`. The name (`arty.local`, by mDNS) is looked up each time, IPv4 only, and used only if every address is on the home network; the request goes to the address found. 3 s to connect, 5 s for the answer. |
+| Art Matrix | Voice, routines | On the LAN, no auth: `POST /display?on=1` or `on=0`, and `POST /display?brightness=N&on=1` (1–100, kept by the display), each answered with `{"on": …, "brightness": …}`; `POST /sound?mute=1` or `mute=0` (back to the volume it had), answered with `{"muted": …, "volume": …}`. Done only when the answer says what was asked, read as JSON whatever its content type; a 4xx is refused, which is what firmware from before `/sound` gives it (404). The name (`arty.local`, by mDNS) is looked up each time, IPv4 only, and used only if every address is on the home network; the request goes to the address found. 3 s to connect, 5 s for the answer. |
 | iTunes Search API | Bluetooth artwork | By artist and track, which matches far more reliably than album. |
 | [LRCLIB](https://lrclib.net) | Lyrics in the full player | `/api/get` by artist, title, album and length, then `/api/search`. No key. |
 
@@ -1449,7 +1449,7 @@ lib/
     share_inbox_service.dart   # the HTTP listener for shares
     sealed_share.dart          # X25519 + ChaCha20-Poly1305, key rotation
     tv_service.dart            # Hisense VIDAA over MQTT
-    art_matrix_service.dart    # the Art Matrix LED display, over HTTP
+    art_matrix_service.dart    # the Art Matrix LED display and its sound, over HTTP
     …                          # and one service per outside source:
                                # weather, trains, carbon, Govee, UniFi,
                                # Glances, Home Assistant, notes, chores…

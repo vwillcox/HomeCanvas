@@ -22,6 +22,11 @@ enum RoutineStep {
   artMatrixOff,
   artMatrixOn,
 
+  /// The Art Matrix's sound, muted or back to the volume it had. Saved by
+  /// name, as every step is, so a routine saved before these reads the same.
+  artMatrixMute,
+  artMatrixUnmute,
+
   /// Whatever is playing: Spotify or a phone's music, and the radio.
   musicOff,
 

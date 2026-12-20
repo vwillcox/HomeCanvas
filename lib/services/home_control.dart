@@ -28,6 +28,7 @@ class HomeControl {
     this.artMatrixReady = _never,
     this.artMatrix = _noArtMatrix,
     this.artMatrixBrightness = _noArtMatrixLevel,
+    this.artMatrixMute = _noArtMatrix,
     this.service = _noService,
     this.lightsOnBesides = _noLights,
     this.question = _noAnswer,
@@ -80,6 +81,10 @@ class HomeControl {
   /// Sets the Art Matrix's brightness, which puts it on too: see
   /// `ArtMatrixService.setBrightness`.
   final Future<ArtMatrixResult> Function(int level) artMatrixBrightness;
+
+  /// Mutes the Art Matrix's sound, or unmutes it: see
+  /// `ArtMatrixService.setMuted`.
+  final Future<ArtMatrixResult> Function(bool muted) artMatrixMute;
 
   /// Calls a Home Assistant service with its data as given — the lights to
   /// a brightness and a white — and says whether it was taken.
@@ -176,6 +181,30 @@ class HomeControl {
     if (problem != null) say(problem);
   }
 
+  /// Mutes the Art Matrix's sound, or unmutes it, and says what that is —
+  /// "Art Matrix muted" — or null when there is none set up here, for Home
+  /// Assistant to be asked instead.
+  String? setArtMatrixMuted(bool muted) {
+    if (!artMatrixReady()) return null;
+    unawaited(_artMatrixSound(muted));
+    return 'Art Matrix ${muted ? 'muted' : 'unmuted'}';
+  }
+
+  Future<void> _artMatrixSound(bool muted) async {
+    final problem = await _artMatrixMuted(muted, quietIfGone: false);
+    if (problem != null) say(problem);
+  }
+
+  /// The Art Matrix's sound muted or unmuted; what to say about it if it
+  /// went wrong. Refused is most likely an Art Matrix whose firmware has no
+  /// sound to mute, so that is what is said.
+  Future<String?> _artMatrixMuted(bool muted, {required bool quietIfGone}) =>
+      _artMatrix(
+        () => artMatrixMute(muted),
+        quietIfGone: quietIfGone,
+        refused: "This Art Matrix can't be ${muted ? 'muted' : 'unmuted'}.",
+      );
+
   /// Starts [routine], and says what to show for it: its reply, or its
   /// name when it has none.
   String runRoutine(HomeRoutine routine) {
@@ -196,8 +225,6 @@ class HomeControl {
     final tvOff = steps.contains(RoutineStep.tvOff);
     final lightsOn = steps.contains(RoutineStep.lightsOn);
     final lightsOff = steps.contains(RoutineStep.lightsOff);
-    final artMatrixOn = steps.contains(RoutineStep.artMatrixOn);
-    final artMatrixOff = steps.contains(RoutineStep.artMatrixOff);
     // The house's lights one after another, while the TV and the Art Matrix
     // go at once: all of them on or off first, then what is asked, then the
     // lights set. "The lights off" with "the bedside lamp at 10%" leaves
@@ -215,13 +242,10 @@ class HomeControl {
         // A set that cannot be reached when it is to go off very likely is
         // off already; nothing to say about it at bedtime.
         _tv(!tvOff, quietIfGone: tvOff),
-      // As the TV: off if both, and one not answering at bedtime is very
-      // likely unplugged, which is off enough.
-      if ((artMatrixOn || artMatrixOff) && artMatrixReady())
-        _artMatrix(() => artMatrix(!artMatrixOff), quietIfGone: artMatrixOff),
     ]);
+    final art = _artMatrixSteps(steps);
     final lit = house();
-    final problems = [...await others, ...await lit];
+    final problems = [...await others, ...await art, ...await lit];
     for (final p in problems.nonNulls) {
       say(p);
     }
@@ -236,6 +260,36 @@ class HomeControl {
       await Future<void>.delayed(screenDelay);
       await _guard('switch the screen off', screenOff);
     }
+  }
+
+  /// A routine's Art Matrix steps — its display, then its sound, one
+  /// request after the other — and what to say about them.
+  Future<List<String?>> _artMatrixSteps(Set<RoutineStep> steps) async {
+    if (!artMatrixReady()) return const [];
+    final on = steps.contains(RoutineStep.artMatrixOn);
+    final off = steps.contains(RoutineStep.artMatrixOff);
+    final mute = steps.contains(RoutineStep.artMatrixMute);
+    final unmute = steps.contains(RoutineStep.artMatrixUnmute);
+    // As the TV: off if both, and one not answering at bedtime is very
+    // likely unplugged, which is off enough. Muted if both, likewise, and
+    // one not answering then is quiet enough.
+    ArtMatrixResult? switched;
+    final display = on || off
+        ? await _artMatrix(
+            () async => switched = await artMatrix(!off),
+            quietIfGone: off,
+          )
+        : null;
+    // Not there for its display, not there for its sound: not asked again,
+    // nor said twice.
+    if (switched == ArtMatrixResult.unreachable ||
+        switched == ArtMatrixResult.notLocal) {
+      return [display];
+    }
+    return [
+      display,
+      if (mute || unmute) await _artMatrixMuted(mute, quietIfGone: mute),
+    ];
   }
 
   /// [HomeRoutine.lights] put on as they say, and with
@@ -327,11 +381,12 @@ class HomeControl {
     };
   }
 
-  /// The Art Matrix switched, or set to a brightness, by [ask]; what to say
-  /// about it if it went wrong.
+  /// The Art Matrix switched, set to a brightness, or muted, by [ask]; what
+  /// to say about it if it went wrong — [refused] if it would not take it.
   Future<String?> _artMatrix(
     Future<ArtMatrixResult> Function() ask, {
     required bool quietIfGone,
+    String refused = "The Art Matrix didn't take that.",
   }) async {
     final ArtMatrixResult result;
     try {
@@ -345,7 +400,7 @@ class HomeControl {
       ArtMatrixResult.done || ArtMatrixResult.notSetUp => null,
       ArtMatrixResult.unreachable when quietIfGone => null,
       ArtMatrixResult.unreachable => "The Art Matrix isn't answering.",
-      ArtMatrixResult.refused => "The Art Matrix didn't take that.",
+      ArtMatrixResult.refused => refused,
       ArtMatrixResult.notLocal =>
         "The Art Matrix's address isn't on your home network.",
     };
