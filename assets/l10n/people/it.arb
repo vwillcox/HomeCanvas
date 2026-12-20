@@ -32,5 +32,6 @@
   "brief.title": "La tua giornata",
   "brief.today": "Oggi",
   "brief.todayAhead": "Oggi · {count} mancanti",
-  "brief.tomorrow": "Domani"
+  "brief.tomorrow": "Domani",
+  "brief.highLow": "Massima {high}° · minima {low}°"
 }
