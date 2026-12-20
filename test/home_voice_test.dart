@@ -588,6 +588,116 @@ void main() {
     });
   });
 
+  group('the Art Matrix’s sound, by voice', () {
+    bool? muted(String heard) {
+      final a = _panel().resolve(heard);
+      return a is VoiceArtMatrixMute ? a.muted : null;
+    }
+
+    test('muted, said however', () {
+      for (final said in [
+        'hey canvas mute the art matrix',
+        'Hey Canvas, mute the Art Matrix.',
+        'hey canvas mute arty',
+        'hey canvas mute artie please',
+        'hey canvas silence the art matrix',
+        'hey canvas silence arty',
+        'hey canvas art matrix quiet',
+        'hey canvas make arty be quiet',
+        'hey canvas mute the art matrix sound',
+        'hey canvas turn the art matrix sound off',
+        "hey canvas turn off the art matrix's sound",
+        "hey canvas switch arty's sound off",
+        'hey canvas turn the sound off on the art matrix',
+        'hey canvas mute the sound on arty',
+        // Said after a pause, without the wake words.
+        'mute the art matrix',
+      ]) {
+        expect(muted(said), isTrue, reason: said);
+      }
+    });
+
+    test('unmuted, said however', () {
+      for (final said in [
+        'hey canvas unmute the art matrix',
+        'Hey Canvas, unmute Arty.',
+        'hey canvas un mute the art matrix',
+        'hey canvas unmute the art matrix sound',
+        'hey canvas turn the art matrix sound back on',
+        "hey canvas turn the art matrix's sound back on",
+        'hey canvas art matrix sound on',
+        'hey canvas turn on the art matrix sound',
+        'hey canvas turn on the sound on arty',
+        "hey canvas put arty's sound on again",
+        'unmute arty',
+      ]) {
+        expect(muted(said), isFalse, reason: said);
+      }
+    });
+
+    test('"mute" without it is the music’s, as it was', () {
+      for (final (said, ask) in [
+        ('hey canvas mute', VoiceMusicAsk.mute),
+        ('hey canvas mute it', VoiceMusicAsk.mute),
+        ('hey canvas mute the music', VoiceMusicAsk.mute),
+        ('hey canvas unmute', VoiceMusicAsk.unmute),
+        ('hey canvas unmute the music', VoiceMusicAsk.unmute),
+      ]) {
+        expect(
+          _panel().resolve(said),
+          isA<VoiceMusic>().having((m) => m.ask, 'ask', ask),
+          reason: said,
+        );
+      }
+    });
+
+    test('the TV muted is not it, nor anything more said with it', () {
+      for (final said in [
+        'hey canvas mute the tv',
+        'hey canvas mute the telly',
+        'hey canvas unmute the television',
+        'hey canvas turn the tv sound off',
+        'hey canvas mute the tv and the art matrix',
+        'hey canvas mute arty and the tv',
+        // "Art" or "matrix" alone, a room, or a number.
+        'hey canvas mute the art',
+        'hey canvas mute the matrix',
+        'hey canvas mute the bedroom art matrix',
+        'hey canvas mute the art matrix for 10 minutes',
+        // Both, or more than the sound.
+        'hey canvas mute and unmute the art matrix',
+        'hey canvas mute the art matrix off',
+        'hey canvas unmute the art matrix off',
+        'hey canvas turn the art matrix on with sound',
+        'hey canvas turn on the art matrix and its sound',
+        'hey canvas turn the art matrix sound on and off',
+        // Its sound, but not muted: louder, quieter, or nothing asked.
+        'hey canvas make the art matrix quieter',
+        'hey canvas turn the art matrix sound down',
+        'hey canvas turn the art matrix sound up',
+        'hey canvas art matrix volume 40',
+        'hey canvas art matrix sound',
+        'hey canvas is the art matrix muted',
+      ]) {
+        expect(muted(said), isNull, reason: said);
+        expect(_switched(said), isNull, reason: said);
+      }
+    });
+
+    test('its display, the TV and the lights are as they were', () {
+      expect(_switched('hey canvas turn the art matrix off'), 'artMatrix off');
+      expect(_switched('hey canvas arty on'), 'artMatrix on');
+      expect(_switched('hey canvas turn the tv off'), 'tv off');
+      expect(_switched('hey canvas lights out'), 'lights off');
+      expect(
+        _panel().resolve('hey canvas art matrix brightness 40'),
+        isA<VoiceArtMatrixBrightness>(),
+      );
+      expect(muted('hey canvas turn the art matrix off'), isNull);
+      expect(muted('hey canvas turn the art matrix on'), isNull);
+    });
+  });
+
   group('the Art Matrix in the config and in routines', () {
     test('nothing set up to begin with', () {
       final s = AppConfig.fromJson(const {}).artMatrix;
@@ -633,6 +743,63 @@ void main() {
       );
     });
 
+    test('its sound steps saved and read back by name', () {
+      final r = HomeRoutine(
+        name: 'Quiet',
+        steps: {
+          RoutineStep.artMatrixMute,
+          RoutineStep.tvOff,
+          RoutineStep.artMatrixOff,
+        },
+      );
+      final json = r.toJson();
+      expect(json['steps'], ['tvOff', 'artMatrixOff', 'artMatrixMute']);
+      final back = HomeRoutine.fromJson(
+        (jsonDecode(jsonEncode(json)) as Map).cast<String, dynamic>(),
+      );
+      expect(back.steps, {
+        RoutineStep.artMatrixMute,
+        RoutineStep.tvOff,
+        RoutineStep.artMatrixOff,
+      });
+      expect(
+        HomeRoutine.fromJson(const {
+          'name': 'Loud',
+          'steps': ['artMatrixUnmute', 'artMatrixOn'],
+        }).steps,
+        {RoutineStep.artMatrixUnmute, RoutineStep.artMatrixOn},
+      );
+    });
+
+    test('a routine saved before them reads, and is saved, as it was', () {
+      const saved = [
+        'lightsOff',
+        'tvOff',
+        'artMatrixOff',
+        'musicOff',
+        'screenOff',
+      ];
+      final config = AppConfig.fromJson(const {
+        'routines': [
+          {'name': 'Bedtime', 'steps': saved},
+        ],
+      });
+      final r = config.routines.single;
+      expect(r.steps, {
+        RoutineStep.lightsOff,
+        RoutineStep.tvOff,
+        RoutineStep.artMatrixOff,
+        RoutineStep.musicOff,
+        RoutineStep.screenOff,
+      });
+      expect(r.toJson()['steps'], saved);
+      // A new Bedtime still only puts it off.
+      expect(
+        HomeRoutine.bedtime().steps,
+        isNot(contains(RoutineStep.artMatrixMute)),
+      );
+    });
+
     test('a Bedtime saved before keeps its own steps, without it', () {
       final saved = AppConfig.fromJson(const {
         'routines': [
@@ -653,6 +820,7 @@ void main() {
     late List<String> did;
     late List<String> said;
     late ArtMatrixResult answer;
+    late ArtMatrixResult soundAnswer;
     late bool ready;
 
     HomeControl control() => HomeControl(
@@ -675,6 +843,10 @@ void main() {
         did.add('art matrix $level%');
         return answer;
       },
+      artMatrixMute: (muted) async {
+        did.add('art matrix ${muted ? 'muted' : 'unmuted'}');
+        return soundAnswer;
+      },
       screenDelay: Duration.zero,
     );
 
@@ -682,6 +854,7 @@ void main() {
       did = [];
       said = [];
       answer = ArtMatrixResult.done;
+      soundAnswer = ArtMatrixResult.done;
       ready = true;
     });
 
@@ -766,6 +939,118 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(did, ['art matrix on']);
       expect(said, ["The Art Matrix isn't answering."]);
+    });
+
+    test('muted and unmuted, shown at once and done after', () async {
+      final home = control();
+      expect(home.setArtMatrixMuted(true), 'Art Matrix muted');
+      expect(home.setArtMatrixMuted(false), 'Art Matrix unmuted');
+      await settle();
+      expect(did, ['art matrix muted', 'art matrix unmuted']);
+      expect(said, isEmpty);
+    });
+
+    test('from what was said to its sound muted', () async {
+      final home = control();
+      final mute =
+          _panel().resolve('hey canvas mute arty') as VoiceArtMatrixMute;
+      expect(home.setArtMatrixMuted(mute.muted), 'Art Matrix muted');
+      final unmute =
+          _panel().resolve('hey canvas turn the art matrix sound back on')
+              as VoiceArtMatrixMute;
+      expect(home.setArtMatrixMuted(unmute.muted), 'Art Matrix unmuted');
+      await settle();
+      expect(did, ['art matrix muted', 'art matrix unmuted']);
+    });
+
+    test('not set up: its sound left, and Home Assistant is asked', () async {
+      ready = false;
+      expect(control().setArtMatrixMuted(true), isNull);
+      await settle();
+      expect(did, isEmpty);
+    });
+
+    test('one that can’t be muted says so; the rest as before', () async {
+      soundAnswer = ArtMatrixResult.refused;
+      control().setArtMatrixMuted(true);
+      await settle();
+      control().setArtMatrixMuted(false);
+      await settle();
+      soundAnswer = ArtMatrixResult.unreachable;
+      control().setArtMatrixMuted(true);
+      await settle();
+      soundAnswer = ArtMatrixResult.notLocal;
+      control().setArtMatrixMuted(false);
+      await settle();
+      expect(said, [
+        "This Art Matrix can't be muted.",
+        "This Art Matrix can't be unmuted.",
+        "The Art Matrix isn't answering.",
+        "The Art Matrix's address isn't on your home network.",
+      ]);
+    });
+
+    test('a routine puts it off, then mutes it', () async {
+      control().runRoutine(
+        HomeRoutine(
+          name: 'Quiet',
+          steps: {RoutineStep.artMatrixMute, RoutineStep.artMatrixOff},
+          reply: 'Shh',
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(did, ['art matrix off', 'art matrix muted']);
+      expect(said, ['Shh']);
+    });
+
+    test('a routine unmutes it; one too old for it says so', () async {
+      soundAnswer = ArtMatrixResult.refused;
+      control().runRoutine(
+        HomeRoutine(name: 'Morning', steps: {RoutineStep.artMatrixUnmute}),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(did, ['art matrix unmuted']);
+      expect(said, ["This Art Matrix can't be unmuted."]);
+    });
+
+    test('muted if both are ticked; not answering then is not said', () async {
+      soundAnswer = ArtMatrixResult.unreachable;
+      control().runRoutine(
+        HomeRoutine(
+          name: 'Odd',
+          steps: {RoutineStep.artMatrixMute, RoutineStep.artMatrixUnmute},
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(did, ['art matrix muted']);
+      expect(said, isEmpty);
+    });
+
+    test('not there for its display: its sound not asked, said once', () async {
+      answer = ArtMatrixResult.unreachable;
+      soundAnswer = ArtMatrixResult.unreachable;
+      control().runRoutine(
+        HomeRoutine(
+          name: 'Morning',
+          steps: {RoutineStep.artMatrixOn, RoutineStep.artMatrixUnmute},
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(did, ['art matrix on']);
+      expect(said, ["The Art Matrix isn't answering."]);
+    });
+
+    test('a routine without an Art Matrix set up leaves it', () async {
+      ready = false;
+      control().runRoutine(
+        HomeRoutine(
+          name: 'Quiet',
+          steps: {RoutineStep.artMatrixOff, RoutineStep.artMatrixMute},
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(did, isEmpty);
+      expect(said, isEmpty);
     });
   });
 }

@@ -641,8 +641,8 @@ void main() async {
   // connects only when something wants it to.
   final tv = TvService(config);
 
-  // The Art Matrix LED display: on, off and its brightness by voice, over
-  // its own HTTP API on the home network.
+  // The Art Matrix LED display: on, off, its brightness and its sound muted
+  // by voice, over its own HTTP API on the home network.
   final artMatrix = ArtMatrixService(() => config.config.artMatrix);
 
   // "Turn the TV off", "lights on", "I'm going to bed". The lights go
@@ -680,6 +680,7 @@ void main() async {
     artMatrixReady: () => config.config.artMatrix.isConfigured,
     artMatrix: artMatrix.setPower,
     artMatrixBrightness: artMatrix.setBrightness,
+    artMatrixMute: artMatrix.setMuted,
     assistReady: () => homeAssistant.configured,
     // Done, or not: a refusal ("no device called…") is not the lights off.
     assist: (text) async {
@@ -1001,7 +1002,8 @@ String? runVoiceAction(
   // and a routine for bed is about to put the screen out.
   if (action is! VoiceSwitch &&
       action is! VoiceRoutine &&
-      action is! VoiceArtMatrixBrightness) {
+      action is! VoiceArtMatrixBrightness &&
+      action is! VoiceArtMatrixMute) {
     // Spoken to, so looked at: lit, and counted as use.
     unawaited(screen.wake());
     // The TV remote app, or a browser, may be in front of the kiosk.
@@ -1024,6 +1026,8 @@ String? runVoiceAction(
       return home.switchThings(things, on: on, others: others);
     case VoiceArtMatrixBrightness(:final level):
       return home.setArtMatrixBrightness(level);
+    case VoiceArtMatrixMute(:final muted):
+      return home.setArtMatrixMuted(muted);
     case VoiceRoutine(:final routine):
       return home.runRoutine(routine);
     case VoiceRadio(:final ask, :final station):

@@ -86,6 +86,14 @@ class RoutinesTile extends StatelessWidget {
       'settings.routineArtMatrixOn',
       'Art Matrix on',
     ),
+    RoutineStep.artMatrixMute => tr(
+      'settings.routineArtMatrixMute',
+      'Art Matrix muted',
+    ),
+    RoutineStep.artMatrixUnmute => tr(
+      'settings.routineArtMatrixUnmute',
+      'Art Matrix unmuted',
+    ),
     RoutineStep.musicOff => tr('settings.routineMusicOff', 'playing stopped'),
     RoutineStep.screenOff => tr('settings.routineScreenOff', 'screen off'),
   };
@@ -108,10 +116,18 @@ class RoutinesTile extends StatelessWidget {
       RoutineStep.artMatrixOn,
       RoutineStep.artMatrixOff,
     );
+    // Muted as "off", unmuted as "on".
+    var artMatrixSound = _Switch.of(
+      r.steps,
+      RoutineStep.artMatrixUnmute,
+      RoutineStep.artMatrixMute,
+    );
     // Only for a panel with one, or a routine that has it already: Bedtime
     // starts with it, set up or not.
     final showArtMatrix =
-        service.config.artMatrix.enabled || artMatrix != _Switch.leave;
+        service.config.artMatrix.enabled ||
+        artMatrix != _Switch.leave ||
+        artMatrixSound != _Switch.leave;
     var stopPlaying = r.steps.contains(RoutineStep.musicOff);
     var screenOff = r.steps.contains(RoutineStep.screenOff);
     // Copies, edited in the dialog and kept only on Save.
@@ -143,8 +159,9 @@ class RoutinesTile extends StatelessWidget {
       IconData icon,
       String label,
       _Switch value,
-      void Function(_Switch) set,
-    ) => ListTile(
+      void Function(_Switch) set, {
+      String Function(_Switch)? labelOf,
+    }) => ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
       title: Text(label),
@@ -153,7 +170,10 @@ class RoutinesTile extends StatelessWidget {
         underline: const SizedBox.shrink(),
         items: [
           for (final s in _Switch.values)
-            DropdownMenuItem(value: s, child: Text(s.label)),
+            DropdownMenuItem(
+              value: s,
+              child: Text(labelOf?.call(s) ?? s.label),
+            ),
         ],
         onChanged: (v) {
           if (v != null) set(v);
@@ -212,6 +232,17 @@ class RoutinesTile extends StatelessWidget {
                       tr('settings.routineArtMatrix', 'The Art Matrix'),
                       artMatrix,
                       (v) => setState(() => artMatrix = v),
+                    ),
+                  if (showArtMatrix)
+                    choice(
+                      Icons.volume_off_outlined,
+                      tr(
+                        'settings.routineArtMatrixSound',
+                        'The Art Matrix’s sound',
+                      ),
+                      artMatrixSound,
+                      (v) => setState(() => artMatrixSound = v),
+                      labelOf: (s) => s.soundLabel,
                     ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -336,6 +367,10 @@ class RoutinesTile extends StatelessWidget {
             ?lights.step(RoutineStep.lightsOn, RoutineStep.lightsOff),
             ?tv.step(RoutineStep.tvOn, RoutineStep.tvOff),
             ?artMatrix.step(RoutineStep.artMatrixOn, RoutineStep.artMatrixOff),
+            ?artMatrixSound.step(
+              RoutineStep.artMatrixUnmute,
+              RoutineStep.artMatrixMute,
+            ),
             if (stopPlaying) RoutineStep.musicOff,
             if (screenOff) RoutineStep.screenOff,
           };
@@ -347,7 +382,8 @@ class RoutinesTile extends StatelessWidget {
 
 enum _Outcome { save, delete }
 
-/// Off, on, or left as it is — for the TV and for the lights.
+/// Off, on, or left as it is — for the TV and for the lights; for the Art
+/// Matrix's sound, muted or unmuted.
 enum _Switch {
   leave,
   off,
@@ -370,6 +406,13 @@ enum _Switch {
     _Switch.leave => tr('settings.routineLeave', 'Leave alone'),
     _Switch.off => tr('settings.routineOff', 'Off'),
     _Switch.on => tr('settings.routineOn', 'On'),
+  };
+
+  /// As [label], for a sound: off is muted.
+  String get soundLabel => switch (this) {
+    _Switch.leave => label,
+    _Switch.off => tr('settings.routineMute', 'Mute'),
+    _Switch.on => tr('settings.routineUnmute', 'Unmute'),
   };
 }
 

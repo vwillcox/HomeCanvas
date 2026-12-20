@@ -664,8 +664,8 @@ class TvSettings {
   };
 }
 
-/// An Art Matrix LED display on the home network, switched on and off and
-/// dimmed by voice over its own HTTP API — see `ArtMatrixService`.
+/// An Art Matrix LED display on the home network, switched on and off,
+/// dimmed and muted by voice over its own HTTP API — see `ArtMatrixService`.
 class ArtMatrixSettings {
   bool enabled;
 

@@ -275,6 +275,11 @@ void main() {
       expect(heard('turn the heater and the tv off')?.things, {HomeThing.tv});
       expect(heard('turn arty off')?.things, {HomeThing.artMatrix});
       expect(heard('turn arty off')?.others, isEmpty);
+      // Nor its sound: muted, never switched.
+      expect(
+        commands.resolve('hey canvas mute arty'),
+        isA<VoiceArtMatrixMute>().having((m) => m.muted, 'muted', isTrue),
+      );
       expect(heard('turn the tv off')?.others, isEmpty);
       expect(heard('turn the bedroom heater on'), isNull);
     });

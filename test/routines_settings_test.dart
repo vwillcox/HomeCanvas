@@ -158,6 +158,62 @@ void main() {
     expect(find.textContaining('Art Matrix on'), findsOneWidget);
   });
 
+  testWidgets('the Art Matrix’s sound, muted by a routine', (tester) async {
+    await show(tester);
+    config.config.artMatrix.enabled = true;
+    await tester.tap(find.byTooltip('Add a routine'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Quiet');
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'The Art Matrix’s sound'),
+        matching: find.text('Leave alone'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mute').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(config.config.routines.last.steps, {RoutineStep.artMatrixMute});
+    expect(find.textContaining('Art Matrix muted'), findsOneWidget);
+  });
+
+  testWidgets('one saved unmuting it shows so, and keeps it when saved', (
+    tester,
+  ) async {
+    await show(tester);
+    config.config.routines.add(
+      HomeRoutine(
+        name: 'Morning',
+        phrases: ['Morning'],
+        steps: {RoutineStep.artMatrixOn, RoutineStep.artMatrixUnmute},
+      ),
+    );
+    await config.save();
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Art Matrix on, Art Matrix unmuted'),
+      findsOneWidget,
+    );
+    // No Art Matrix set up, but the routine has it.
+    await tester.tap(find.text('Morning').first);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'The Art Matrix’s sound'),
+        matching: find.text('Unmute'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(config.config.routines.last.steps, {
+      RoutineStep.artMatrixOn,
+      RoutineStep.artMatrixUnmute,
+    });
+  });
+
   testWidgets('without one, offered only where a routine has it already', (
     tester,
   ) async {
@@ -165,17 +221,30 @@ void main() {
     await tester.tap(find.byTooltip('Add a routine'));
     await tester.pumpAndSettle();
     expect(find.text('The Art Matrix'), findsNothing);
+    expect(find.text('The Art Matrix’s sound'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     // Bedtime starts with it off, and keeps it when saved.
     await tester.tap(find.text('Bedtime'));
     await tester.pumpAndSettle();
     expect(find.text('The Art Matrix'), findsOneWidget);
+    // Its sound beside it, left alone.
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'The Art Matrix’s sound'),
+        matching: find.text('Leave alone'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(
       config.config.routines.first.steps,
       contains(RoutineStep.artMatrixOff),
+    );
+    expect(
+      config.config.routines.first.steps,
+      isNot(contains(RoutineStep.artMatrixMute)),
     );
   });
 
