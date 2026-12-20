@@ -766,10 +766,19 @@ function drawApp() {
     return b;
   };
   if (a.testing) {
+    // The stable version has caught up (2.1.2 out on the test build
+    // 2.1.2-b): offered as an update, which is the way back too, so the
+    // warning carries no button of its own.
     row(a.gone
       ? t("web.addons.testingGone", "⚠ This panel runs the testing version {branch}, which is no longer there: it may have become part of the stable version, or been dropped. Go back to the stable version.", { branch: a.branch })
       : t("web.addons.testingNow", "⚠ This panel runs the testing version {branch}. Testing versions are unstable and still being tested: things may not work properly.", { branch: a.branch }),
-      "caution", a.canSwitch ? button(t("web.addons.toStable", "Back to the stable version"), "", toStable) : null);
+      "caution", a.canSwitch && !a.stableNewer ? button(t("web.addons.toStable", "Back to the stable version"), "", toStable) : null);
+    if (a.stableNewer) {
+      row(t("web.addons.appNewer", "HomeCanvas {latest} is out. This panel runs {version}.", { latest: a.latest, version: a.version }), "",
+        a.canSwitch ? button(t("web.addons.appUpdate", "Update the panel"), "", () => {
+          if (confirm(t("web.addons.confirmUpdate", "Update this panel to HomeCanvas {latest}? It rebuilds and restarts, which takes several minutes.", { latest: a.latest }))) switchApp(a.stable);
+        }) : null);
+    }
     if (a.update && !a.gone) {
       row(t("web.addons.testingNewer", "There are newer changes on {branch}.", { branch: a.branch }), "",
         a.canSwitch ? button(t("web.addons.update", "Update"), "quiet", () => {

@@ -46,8 +46,11 @@ void main() {
 
   tearDown(() => dir.deleteSync(recursive: true));
 
-  AppUpdates updates({String? root = '/home/pi/homecanvas'}) => AppUpdates(
-    appVersion: '2.1.1',
+  AppUpdates updates({
+    String? root = '/home/pi/homecanvas',
+    String appVersion = '2.1.1',
+  }) => AppUpdates(
+    appVersion: appVersion,
     code: CodeWidgets(
       root: root,
       sources: '${dir.path}/src',
@@ -132,6 +135,51 @@ void main() {
         git['rev-parse HEAD'] = (code: 0, out: e);
         s = await updates().status();
         expect(s['update'], isTrue);
+      },
+    );
+
+    test(
+      'a test build the stable version has caught up with is offered it',
+      () async {
+        git['symbolic-ref --short -q HEAD'] = (code: 0, out: 'try-sound');
+        git['rev-parse HEAD'] = (code: 0, out: b);
+        pubspecs['try-sound'] = 'version: 2.1.2-b+16\n';
+        Future<Map<String, dynamic>> on(String version) =>
+            updates(appVersion: version).status();
+
+        // Main still behind the test build: nothing to offer.
+        var s = await on('2.1.2-b');
+        expect(s['testing'], isTrue);
+        expect(s['stableNewer'], isFalse);
+
+        // 2.1.2 itself out.
+        pubspecs['main'] = 'version: 2.1.2+17\n';
+        s = await on('2.1.2-b');
+        expect(s['stableNewer'], isTrue);
+        expect(s['latest'], '2.1.2');
+        // Its own branch has nothing new: that is no update of its own.
+        expect(s['update'], isFalse);
+
+        // Also once the testing branch has gone, merged into main.
+        git['ls-remote --heads origin'] = (code: 0, out: '$e\trefs/heads/main');
+        s = await on('2.1.2-b');
+        expect(s['gone'], isTrue);
+        expect(s['stableNewer'], isTrue);
+
+        // A test build ahead of main (2.1.3-a on 2.1.2) is not offered it.
+        s = await on('2.1.3-a');
+        expect(s['stableNewer'], isFalse);
+      },
+    );
+
+    test(
+      'on main, a newer stable version is an update, not stableNewer',
+      () async {
+        git['ls-remote --heads origin'] = (code: 0, out: '$e\trefs/heads/main');
+        pubspecs['main'] = 'version: 2.2.0+15\n';
+        final s = await updates().status();
+        expect(s['update'], isTrue);
+        expect(s['stableNewer'], isFalse);
       },
     );
 

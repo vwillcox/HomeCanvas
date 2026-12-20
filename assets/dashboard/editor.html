@@ -2851,7 +2851,13 @@ async function loadVersion() {
   let a;
   try { a = await api.get("/api/app"); } catch (e) { return; }
   chip.hidden = !(a.testing || a.update);
-  if (a.testing) {
+  // A testing panel the stable version has caught up with hears of the new
+  // version first: updating to it is what there is to do.
+  if (a.stableNewer) {
+    chip.dataset.tone = "newer";
+    chip.textContent = t("web.editor.newerVersion", "HomeCanvas {latest} is out", { latest: a.latest });
+    chip.title = t("web.editor.newerVersionHint", "Update the panel on the Add-ons page.");
+  } else if (a.testing) {
     chip.dataset.tone = "testing";
     chip.textContent = t("web.editor.testingVersion", "Testing version: {branch}", { branch: a.branch });
     chip.title = t("web.editor.testingVersionHint", "This panel runs a testing version of HomeCanvas, which is unstable and still being tested. Change it on the Add-ons page.");

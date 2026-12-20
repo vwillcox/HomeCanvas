@@ -132,6 +132,14 @@ class AppUpdates {
     } else {
       update = upstream != null && upstream != local.commit;
     }
+    // A testing version the stable one has caught up with: 2.1.2 out on a
+    // panel that runs the test build 2.1.2-b. Offered as an update to main,
+    // as a stable panel is offered it.
+    final stableNewer =
+        local.git &&
+        branch != stable &&
+        latest != null &&
+        Addons.older(appVersion, latest);
     return {
       'version': appVersion,
       'git': local.git,
@@ -146,6 +154,7 @@ class AppUpdates {
       'latest': latest,
       'newest': current,
       'update': update,
+      'stableNewer': stableNewer,
       'branches': [
         for (final e in heads.entries)
           if (_offered(e.key)) {'name': e.key, 'commit': e.value},
