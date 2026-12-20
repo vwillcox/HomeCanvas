@@ -399,6 +399,12 @@ Home Assistant directly, by name, not as sentences to Assist.
   white (warm, neutral or cool). For example: Lounge 1 to 4 at 80%, warm
   white. Each setting is optional; leave one out and the lights keep what
   they had.
+- **Seasons.** Lights are set all year unless you untick some seasons: for
+  example Lounge 1 to 4 at 80% in winter only, for a *"good morning"*
+  routine. Seasons go by the month, with winter from December to February,
+  or June to August south of the equator (judged by the place in **Settings
+  → Weather**). Out of season the routine leaves those lights as they are,
+  even when it turns every other light off.
 - **Turn every other light off.** Every light Home Assistant shows that is
   on, except the ones set above. Hidden lights are left alone: a lamp's
   segments go off with the lamp, and a network switch's LED isn't a light.

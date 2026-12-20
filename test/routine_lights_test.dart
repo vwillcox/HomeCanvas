@@ -27,7 +27,49 @@ HomeRoutine _workMode() => HomeRoutine(
   ],
 );
 
+/// "Good morning": the lounge to 80%, in winter only.
+HomeRoutine _goodMorning() => HomeRoutine(
+  name: 'Good morning',
+  phrases: ['Good morning'],
+  lights: [
+    RoutineLights(
+      targets: ['light.lounge_1', 'light.lounge_2'],
+      brightness: 80,
+      seasons: {Season.winter},
+    ),
+  ],
+);
+
 void main() {
+  group('the time of year', () {
+    test('by the month: winter December to February', () {
+      Season on(int month) => Season.of(DateTime(2026, month, 15));
+      expect(
+        [for (var m = 1; m <= 12; m++) on(m)],
+        [
+          Season.winter, Season.winter, Season.spring, Season.spring, //
+          Season.spring, Season.summer, Season.summer, Season.summer,
+          Season.autumn, Season.autumn, Season.autumn, Season.winter,
+        ],
+      );
+      // The first and last days, not just the middle.
+      expect(Season.of(DateTime(2026, 12)), Season.winter);
+      expect(Season.of(DateTime(2027, 2, 28, 23, 59)), Season.winter);
+      expect(Season.of(DateTime(2027, 3)), Season.spring);
+    });
+
+    test('the other way round south of the equator', () {
+      Season on(int month) =>
+          Season.of(DateTime(2026, month, 15), southern: true);
+      expect(on(12), Season.summer);
+      expect(on(1), Season.summer);
+      expect(on(3), Season.autumn);
+      expect(on(6), Season.winter);
+      expect(on(8), Season.winter);
+      expect(on(9), Season.spring);
+    });
+  });
+
   group('kept in the config', () {
     test('lights, the rest off, and questions, as they were', () {
       final back = HomeRoutine.fromJson(_workMode().toJson());
@@ -42,6 +84,28 @@ void main() {
       expect(back.questions.single.prompt, 'Do you want the heater on or off?');
       expect(back.questions.single.entity, 'climate.heater');
       expect(back.questions.single.name, 'heater');
+    });
+
+    test('the seasons, as they were', () {
+      final j = _goodMorning().toJson();
+      expect((j['lights'] as List).single['seasons'], ['winter']);
+      final back = HomeRoutine.fromJson(j);
+      expect(back.lights.single.seasons, {Season.winter});
+      expect(back.lights.single.setIn(Season.winter), isTrue);
+      expect(back.lights.single.setIn(Season.summer), isFalse);
+    });
+
+    test('all year writes no seasons, and reads as all year', () {
+      final all = RoutineLights(targets: ['light.a']);
+      expect(all.toJson().containsKey('seasons'), isFalse);
+      expect(Season.values.every(all.setIn), isTrue);
+      // All four is all year, as none is.
+      final four = RoutineLights.fromJson({
+        'targets': ['light.a'],
+        'seasons': ['spring', 'summer', 'autumn', 'winter'],
+      })!;
+      expect(four.seasons, isEmpty);
+      expect(four.toJson().containsKey('seasons'), isFalse);
     });
 
     test('a routine without them writes none of them', () {
@@ -60,6 +124,7 @@ void main() {
             'targets': ['light.a'],
             'brightness': 250,
             'white': 'purple',
+            'seasons': ['monsoon'],
           },
           'not a map',
         ],
@@ -72,6 +137,7 @@ void main() {
       expect(r.lights.single.targets, ['light.a']);
       expect(r.lights.single.brightness, 100);
       expect(r.lights.single.white, isNull);
+      expect(r.lights.single.seasons, isEmpty);
       expect(r.questions.single.prompt, 'Fan on?');
     });
 
@@ -121,6 +187,7 @@ void main() {
     late bool? reply;
     late List<String>? lightsOn;
     late bool serviceWorks;
+    late Season season;
 
     HomeControl control() => HomeControl(
       tvReady: () => false,
@@ -149,6 +216,7 @@ void main() {
         did.add('asked: ${q.prompt}');
         return reply;
       },
+      season: () => season,
     );
 
     setUp(() {
@@ -157,6 +225,7 @@ void main() {
       reply = true;
       lightsOn = ['light.hallway', 'light.lamp'];
       serviceWorks = true;
+      season = Season.summer;
     });
 
     Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -221,6 +290,38 @@ void main() {
       expect(said, [
         "Home Assistant couldn't set all the lights.",
         "Home Assistant couldn't turn the heater on.",
+      ]);
+    });
+
+    test('lights for winter, in winter: set', () async {
+      season = Season.winter;
+      control().runRoutine(_goodMorning());
+      await settle();
+      expect(did, [
+        'light.turn_on {entity_id: [light.lounge_1, light.lounge_2], '
+            'brightness_pct: 80}',
+      ]);
+      expect(said, isEmpty);
+    });
+
+    test(
+      'lights for winter, in summer: nothing asked of Home Assistant',
+      () async {
+        control().runRoutine(_goodMorning());
+        await settle();
+        expect(did, isEmpty);
+        expect(said, isEmpty);
+      },
+    );
+
+    test('out of season they are not "every other light" either', () async {
+      lightsOn = ['light.hallway'];
+      final r = _goodMorning()..otherLightsOff = true;
+      control().runRoutine(r);
+      await settle();
+      expect(did, [
+        'on besides [light.lounge_1, light.lounge_2]',
+        'light.turn_off {entity_id: [light.hallway]}',
       ]);
     });
 

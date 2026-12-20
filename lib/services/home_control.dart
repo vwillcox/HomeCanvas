@@ -32,8 +32,11 @@ class HomeControl {
     this.service = _noService,
     this.lightsOnBesides = _noLights,
     this.question = _noAnswer,
+    this.season = _seasonNorth,
     this.screenDelay = const Duration(seconds: 5),
   });
+
+  static Season _seasonNorth() => Season.of(DateTime.now());
 
   static bool _never() => false;
   static Future<bool> _noService(String d, String s, Map<String, Object?> m) =>
@@ -102,6 +105,10 @@ class HomeControl {
   /// Asks [RoutineQuestion.prompt] out loud and waits for the answer, said
   /// or touched: true for on, false for off, null for none.
   final Future<bool?> Function(RoutineQuestion q) question;
+
+  /// The time of year at home, for lights a routine sets only in some of
+  /// it — see [RoutineLights.seasons].
+  final Season Function() season;
 
   /// How long the screen stays lit after a routine, so its reply is seen.
   final Duration screenDelay;
@@ -225,6 +232,12 @@ class HomeControl {
     final tvOff = steps.contains(RoutineStep.tvOff);
     final lightsOn = steps.contains(RoutineStep.lightsOn);
     final lightsOff = steps.contains(RoutineStep.lightsOff);
+    // "The lounge lights on, in winter" is nothing in summer.
+    final now = season();
+    final lights = [
+      for (final l in r.lights)
+        if (l.setIn(now)) l,
+    ];
     // The house's lights one after another, while the TV and the Art Matrix
     // go at once: all of them on or off first, then what is asked, then the
     // lights set. "The lights off" with "the bedside lamp at 10%" leaves
@@ -233,8 +246,8 @@ class HomeControl {
     Future<List<String?>> house() async => [
       if ((lightsOn || lightsOff) && assistReady()) await _lights(!lightsOff),
       if (r.ask.isNotEmpty && assistReady()) await _asks(r.ask),
-      if ((r.lights.isNotEmpty || r.otherLightsOff) && assistReady())
-        await _setLights(r),
+      if ((lights.isNotEmpty || r.otherLightsOff) && assistReady())
+        await _setLights(r, lights),
     ];
     final others = Future.wait([
       // Off, if both are ticked: the safer of the two to have done.
@@ -292,16 +305,17 @@ class HomeControl {
     ];
   }
 
-  /// [HomeRoutine.lights] put on as they say, and with
-  /// [HomeRoutine.otherLightsOff] every other light that is on put off;
-  /// what to say about it if it went wrong.
-  Future<String?> _setLights(HomeRoutine r) async {
+  /// [lights] — those of [HomeRoutine.lights] in season — put on as they
+  /// say, and with [HomeRoutine.otherLightsOff] every other light that is
+  /// on put off; what to say about it if it went wrong. The routine's lights
+  /// out of season are not "other": they are left as they are.
+  Future<String?> _setLights(HomeRoutine r, List<RoutineLights> lights) async {
     final keep = [for (final l in r.lights) ...l.targets];
     // Which are on is asked before any is switched: the routine's own
     // lights, just put on, are not to be put off again.
     final others = r.otherLightsOff ? await _try(lightsOnBesides(keep)) : null;
     final done = await Future.wait([
-      for (final l in r.lights)
+      for (final l in lights)
         if (l.targets.isNotEmpty)
           _try(service('light', 'turn_on', l.serviceData)),
       if (others != null && others.isNotEmpty)
