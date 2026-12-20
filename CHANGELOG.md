@@ -67,6 +67,13 @@ and two and three fingers work anywhere on the panel.
   Art Matrix's firmware
   [v1.0.0-custom4](https://github.com/vwillcox/artmatrix/releases/tag/v1.0.0-custom4)
   or later; with an older one the panel says it can't be muted.
+- **A routine's lights, only in some seasons.** Each lights card in
+  Settings → Routines has chips for the four seasons, all ticked to begin
+  with: untick some for "the lounge to 80%, in winter". Seasons go by the
+  month (winter December to February), the other way round south of the
+  equator, by the place in Settings → Weather. Out of season a routine
+  leaves those lights as they are, even when it turns every other light
+  off. Routines saved before are set all year.
 - **The installer updates a panel whose build changed `pubspec.lock`.** It
   put back only the widget list before `git pull`, so an update that
   changed the lock would have stopped at "local changes"; it now puts back
