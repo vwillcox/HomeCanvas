@@ -103,6 +103,14 @@
       "height": 3
     },
     {
+      "type": "dms1e4_pc_stats",
+      "name": "PC stats",
+      "description": "CPU and GPU usage and temperatures of a Windows PC on a home network over HTTPS. Install from https://github.com/dms1e4/PFMonitor: Windows service HomeCanvasPcStats, firewall rule for the panel IP only, optional third-party kernel driver PawnIO for CPU temp (separate, explicit consent, verified hash/version/signature; without it CPU temp n/a, cpu_temp_unavailable). Fits 2x2 up; 3x3 recommended.",
+      "category": "Home lab",
+      "width": 3,
+      "height": 3
+    },
+    {
       "type": "floatplane",
       "name": "Floatplane",
       "description": "The latest videos from the creators you subscribe to on Floatplane. Touch one to watch it on the panel.",
