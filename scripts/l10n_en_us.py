@@ -78,6 +78,28 @@ PHRASES = {
 
 
 def american(text: str) -> str:
+    """[text] in American spelling. Only its words change: a placeholder's
+    name, a plural's or select's head and its cases' names are the code's,
+    and stay as written. The words inside each case are changed like the
+    rest. The grammar is the app's own (`format` in lib/l10n/l10n.dart)."""
+    out = []
+    i = 0
+    while i < len(text):
+        open_ = text.find("{", i)
+        if open_ < 0:
+            out.append(_words(text[i:]))
+            break
+        out.append(_words(text[i:open_]))
+        close = _matching(text, open_)
+        if close < 0:  # as the app does: what it can't parse stays as written
+            out.append(text[open_:])
+            break
+        out.append("{" + _argument(text[open_ + 1:close]) + "}")
+        i = close + 1
+    return "".join(out)
+
+
+def _words(text: str) -> str:
     def swap(m: re.Match) -> str:
         word = m.group(0)
         us = SPELLING.get(word.lower())
@@ -90,6 +112,39 @@ def american(text: str) -> str:
         return us
 
     return re.sub(r"[A-Za-z]+", swap, text)
+
+
+def _matching(s: str, open_: int) -> int:
+    """The index of the brace closing the one at [open_], or -1."""
+    depth = 0
+    for i in range(open_, len(s)):
+        if s[i] == "{":
+            depth += 1
+        elif s[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _argument(body: str) -> str:
+    """The inside of `{…}`: `name`, or `name, plural|select, cases`."""
+    parts = body.split(",", 2)
+    if len(parts) < 3 or parts[1].strip() not in ("plural", "select", "selectordinal"):
+        return body
+    out = [parts[0], ",", parts[1], ","]
+    cases = parts[2]
+    i = 0
+    while i < len(cases):
+        open_ = cases.find("{", i)
+        close = _matching(cases, open_) if open_ >= 0 else -1
+        if close < 0:
+            out.append(cases[i:])
+            break
+        out.append(cases[i:open_])  # the case's name: one, =0, bus…
+        out.append("{" + american(cases[open_ + 1:close]) + "}")
+        i = close + 1
+    return "".join(out)
 
 
 def main() -> None:

@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import l10n_check as check  # noqa: E402
+import l10n_en_us as en_us  # noqa: E402
 import l10n_people as people  # noqa: E402
 
 SOURCE = {
@@ -110,6 +111,28 @@ class OneString(unittest.TestCase):
     def test_empty_and_braces(self):
         self.assertEqual(check.string_problems("  ", "Close"), ["empty"])
         self.assertIn("unbalanced braces", check.string_problems("Bonjour {name", "Hello {name}"))
+
+
+class AmericanSpelling(unittest.TestCase):
+    def test_words_change_and_placeholders_do_not(self):
+        self.assertEqual(
+            en_us.american("Sent {colour}. Another colour in {seconds} s."),
+            "Sent {colour}. Another color in {seconds} s.",
+        )
+        self.assertEqual(en_us.american("Asking for {colours}."), "Asking for {colours}.")
+
+    def test_inside_a_plural_or_select_only_the_cases_words_change(self):
+        self.assertEqual(
+            en_us.american("{colour, plural, one{# colour} other{# colours}}"),
+            "{colour, plural, one{# color} other{# colors}}",
+        )
+        self.assertEqual(
+            en_us.american("{kind, select, colour {a Colour} grey{{n} colours} other{Grey}}"),
+            "{kind, select, colour {a Color} grey{{n} colors} other{Gray}}",
+        )
+
+    def test_what_cannot_be_parsed_is_left_as_written(self):
+        self.assertEqual(en_us.american("Colour {colour"), "Color {colour")
 
 
 class Packs(Repo):
