@@ -908,7 +908,9 @@ void main() async {
 /// to the dashboard.
 void showRemindersPage(ConfigService config) {
   final settings = config.config.dashboard;
-  final tile = settings.widgets.where((w) => w.type == 'reminders').firstOrNull;
+  final tile = settings.everyWidget
+      .where((w) => w.type == 'reminders')
+      .firstOrNull;
   if (tile == null) return;
   DashboardScreen.requestedPage.value = tile.page;
   rootNavigatorKey.currentState?.popUntil((route) => route.isFirst);

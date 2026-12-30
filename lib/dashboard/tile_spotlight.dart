@@ -9,6 +9,7 @@ import '../screens/dashboard_screen.dart' show DashboardTile;
 import '../widgets/glass.dart';
 import 'dashboard_model.dart';
 import 'dashboard_theme.dart';
+import 'smart_slot.dart';
 import 'widget_registry.dart';
 
 /// A tile brought close: held on the dashboard, it lifts out of the grid and
@@ -184,7 +185,9 @@ class TileSpotlightState extends State<TileSpotlight>
   @override
   Widget build(BuildContext context) {
     final theme = widget.theme;
-    final type = WidgetRegistry.find(widget.config.type);
+    // A smart slot goes by what it is showing.
+    final config = SlotChooser.showingIn(widget.config) ?? widget.config;
+    final type = WidgetRegistry.find(config.type);
     return LayoutBuilder(
       builder: (context, c) {
         final stage = TileSpotlight.stageIn(c.biggest);
@@ -265,7 +268,7 @@ class TileSpotlightState extends State<TileSpotlight>
                       end: Offset.zero,
                     ).animate(_around),
                     child: ScreenHeader(
-                      title: type?.localName ?? widget.config.type,
+                      title: type?.localName ?? config.type,
                       onBack: close,
                       backTooltip: tr('dashboard.putBack', 'Put it back'),
                       iconColour: theme.textPrimary,

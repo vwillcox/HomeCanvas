@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:home_canvas/dashboard/dashboard_theme.dart';
+import 'package:home_canvas/dashboard/smart_slot.dart';
 import 'package:home_canvas/dashboard/widget_registry.dart';
 import 'package:home_canvas/dashboard/widgets/widgets.dart';
 
@@ -36,7 +37,12 @@ void main() {
     ];
     final widgets =
         WidgetRegistry.all
-            .where((t) => t.category != WidgetCategory.custom)
+            .where(
+              (t) =>
+                  t.category != WidgetCategory.custom &&
+                  // Nothing by itself: it is filled in the editor.
+                  t.type != smartSlotType,
+            )
             .toList()
           ..sort((a, b) => a.type.compareTo(b.type));
     // Glass, then the catalogue's themes by name.

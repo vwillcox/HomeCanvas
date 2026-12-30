@@ -220,6 +220,29 @@ surprise; pausing is stopping the animation, and a paused dot breathes so a
 held page reads as held rather than stuck. Any touch on a page restarts its
 time, and the page stays put while the full music player is open.
 
+### Several widgets in one place
+
+A **smart slot** (`smart_slot.dart`) is one widget on the grid whose options
+hold others: each an id, a type, its options and a `when`. It is the one widget
+that is the app's own rather than an add-on. `SlotChooser` picks the first whose
+condition is true. One higher up takes over at once; falling back to one lower
+down waits out `linger` seconds, unless that one has only just started — music
+stopped in one place and put on in another. What it remembers is kept by the
+slot's id, apart from the widget, so a tile brought close carries on from where
+it was.
+
+`DashboardTile` draws the one chosen exactly as if it were on the grid itself,
+in the slot's place and font, so the frame, the shrink and a console's lettering
+are its own. The slot asks Home Assistant for its states every six seconds while
+it can be seen, and only if a condition needs them: a player that is not on
+screen cannot notice its own music starting. When Home Assistant stops
+answering, its conditions are false.
+
+Anything that looks through the dashboard for a kind of widget — the bins'
+reminders, voice, the add-ons an update must bring — goes through
+`DashboardSettings.everyWidget`, which has a slot's widgets in it, rather than
+`widgets`.
+
 ### Every page at once
 
 `PageOverview` (`lib/dashboard/page_overview.dart`) puts every page showing
@@ -1467,6 +1490,7 @@ lib/
     widget_registry.dart       # DashboardWidgetType, options, groups
     dashboard_model.dart       # the saved dashboard: widgets, pages, look
     schedule.dart              # hours for pages and widgets
+    smart_slot.dart            # several widgets in one place, and which shows
     page_overview.dart         # every page at once, to choose from
     tile_renderer.dart         # draws a widget off-screen for the editor
     photo_backdrop.dart        # photos behind the dashboard

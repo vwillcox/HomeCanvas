@@ -262,7 +262,8 @@ What the catalogue starts with:
 | Home lab | Servers (with SMART disk health), Services, Certificates, Updates |
 
 Seventeen [themes](THEMES.md) — dark and light, glassy, glossy and flat, and LCARS, dressing the whole kiosk — plus a JSON template for your own, twenty-one fonts, per-widget sizing,
-pages and widgets that show only at certain hours, and an optional background
+pages and widgets that show only at certain hours, a smart slot that shows
+the player while music is on and your photos when it isn't, and an optional background
 of your own photos behind the tiles.
 
 **Gestures** — two and three fingers anywhere on the panel. Two fingers

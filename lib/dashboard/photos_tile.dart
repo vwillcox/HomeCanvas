@@ -23,7 +23,7 @@ bool offerAlbumsTile(
   required bool immichConnected,
 }) {
   if (settings.albumsOffered) return false;
-  if (settings.widgets.any((w) => w.type == albumsWidgetType)) {
+  if (settings.everyWidget.any((w) => w.type == albumsWidgetType)) {
     settings.albumsOffered = true;
     return true;
   }

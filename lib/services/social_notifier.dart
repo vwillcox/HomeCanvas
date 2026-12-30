@@ -125,7 +125,7 @@ class SocialNotifier {
   Map<String, ({Object account, bool all})> _watched() {
     final settings = _config.config.dashboard;
     final out = <String, ({Object account, bool all})>{};
-    for (final DashboardWidgetConfig w in settings.widgets) {
+    for (final DashboardWidgetConfig w in settings.everyWidget) {
       final notify = '${w.options['notify'] ?? 'off'}';
       if (notify != 'mentions' && notify != 'all') continue;
       final Object? account = switch (w.type) {

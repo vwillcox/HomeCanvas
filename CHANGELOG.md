@@ -16,6 +16,14 @@ Android apps on the panel, for the Android apps add-on.
   Android asks on the panel before one goes.
 - **Add-ons' pages can take changes** (`host.addChanges`), from a browser
   signed in to the editor and from the panel's own pages only.
+- **Smart slot: several widgets sharing one place.** Give it an ordered list
+  and it shows the first whose condition is true: the Music Assistant player
+  while that is playing, Now playing while Spotify is, a photo album the rest
+  of the time. Conditions are Music Assistant, Spotify or a phone playing, a
+  Home Assistant entity being (or not being) in a state, certain hours, or
+  always. It changes as soon as something starts, and waits a minute (or as
+  long as you set) after it stops, so a gap between songs doesn't change it.
+  Each widget has its own settings, in the editor under the slot's.
 - **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
   a window of their own. Not yet tried on a panel.
 - The PC stats add-on's words can be translated, and American spelling no

@@ -197,7 +197,7 @@ class VoiceCommands {
   }) => VoiceCommands(
     pageCount: settings.pageCount,
     pages: settings.pages,
-    widgets: settings.widgets,
+    widgets: settings.everyWidget,
     now: now,
     wake: wake,
     routines: routines,

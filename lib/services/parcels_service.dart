@@ -301,7 +301,7 @@ class ParcelsService extends ChangeNotifier {
     if (given != null) return given;
     final dashboard = _config?.config.dashboard;
     if (dashboard == null) return const ParcelSettings();
-    final tile = dashboard.widgets
+    final tile = dashboard.everyWidget
         .where((w) => w.type == 'parcels')
         .firstOrNull;
     return tile == null
