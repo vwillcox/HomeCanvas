@@ -53,12 +53,20 @@ abstract class AddonHost {
   /// Pages of its own on the panel's web address, for a browser on the home
   /// network to read: everything under `/addon/<id>/` is handed to [pages],
   /// with the rest of the path after that ("" for its front page). Only
-  /// reading: GET and HEAD, never a change. They are there while the
+  /// reading: GET and HEAD, never a change (see [addChanges]). They are there while the
   /// dashboard editor is switched on, on the editor's terms: the home
   /// network only, nothing from elsewhere let read them, and only by a
   /// browser signed in to the editor — or a paired device sending its token
   /// as a bearer token, for a script with no browser.
   void addPages(AddonPages pages);
+
+  /// What those pages may change: a POST to `/addon/<id>/<rest>` is handed
+  /// to [changes], as [addPages]' reads are. Stricter than reading: only a
+  /// browser signed in to the editor, and only from a page on the panel's
+  /// own address — never a paired device's token, nor a page from
+  /// elsewhere. The add-on reads the body itself, however long it is, so it
+  /// is the one to put a limit on it.
+  void addChanges(AddonPages changes);
 
   /// Where those pages are, for sending to a phone or computer:
   /// "http://192.168.1.20/addon/note_taker/". Null while the editor is

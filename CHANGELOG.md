@@ -10,6 +10,12 @@ Android apps on the panel, for the Android apps add-on.
   Hyprland such apps have a workspace of their own, so the dashboard stays
   full screen behind them. They need Waydroid on the panel, and the button
   needs gtk-layer-shell.
+- **Getting Android apps, without Google Play.** The add-on has a page, opened
+  from the editor's device: one button puts the F-Droid shop on the panel, and
+  an APK can be sent from a phone or computer. Apps can be removed there too;
+  Android asks on the panel before one goes.
+- **Add-ons' pages can take changes** (`host.addChanges`), from a browser
+  signed in to the editor and from the panel's own pages only.
 - **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
   a window of their own. Not yet tried on a panel.
 - The PC stats add-on's words can be translated, and American spelling no

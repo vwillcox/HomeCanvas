@@ -23,6 +23,16 @@ void main() {
           }),
           'broken': (h) => h.addPages((_, _) async => throw StateError('x')),
           'quiet': (h) {},
+          'taker': (h) => h
+            ..addPages((request, rest) async {
+              await request.response.close();
+              return true;
+            })
+            ..addChanges((request, rest) async {
+              request.response.write('changed "$rest"');
+              await request.response.close();
+              return true;
+            }),
         },
       );
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -66,6 +76,16 @@ void main() {
     expect((await ask('/addon/note_taker/', method: 'POST')).$1, 405);
     expect((await ask('/addon/note_taker/', method: 'DELETE')).$1, 405);
     expect((await ask('/addon/note_taker/', method: 'HEAD')).$1, 200);
+  });
+
+  test('a change reaches only an add-on that takes them, as a POST', () async {
+    expect(
+      await ask('/addon/taker/thing', method: 'POST'),
+      (200, 'changed "thing"'),
+    );
+    expect((await ask('/addon/taker/thing', method: 'PUT')).$1, 405);
+    expect((await ask('/addon/taker/thing', method: 'DELETE')).$1, 405);
+    expect((await ask('/addon/quiet/thing', method: 'POST')).$1, 404);
   });
 
   test('one that throws is answered for it', () async {

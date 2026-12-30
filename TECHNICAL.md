@@ -175,7 +175,9 @@ request makes the page ask for a code over itself (`assets/dashboard/session.js`
 and send the request again once signed in. An add-on's page asked for by a
 browser that is not signed in is answered with `signed_out.html`, which signs
 in and comes back to it; a paired device's token, sent as a bearer token, may
-read add-ons' pages too, and nothing else.
+read add-ons' pages too, and nothing else. A POST to one, for an add-on that
+takes changes (`addChanges`), needs a signed-in browser and an `Origin` that is
+this server; one with no `Origin` is refused as well.
 
 | Request | Does |
 |---|---|

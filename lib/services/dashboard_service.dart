@@ -779,8 +779,17 @@ class DashboardService extends ChangeNotifier {
         return await _serveFont(request, path.substring('/fonts/'.length));
       }
 
-      // An add-on's own pages: reading only, on the same terms as the rest,
-      // or a paired device's token — see [_pairedDeviceReading].
+      // An add-on's own pages: read on the same terms as the rest, or with
+      // a paired device's token — see [_pairedDeviceReading]. A change has
+      // to say it comes from a page here: a browser always sends an Origin
+      // with one, so unlike elsewhere none at all is refused too.
+      if (path.startsWith('/addon/') &&
+          request.method != 'GET' &&
+          request.method != 'HEAD' &&
+          (request.headers.value('origin') == null ||
+              !_fromThisSite(request))) {
+        return await _status(request, HttpStatus.forbidden);
+      }
       if (path.startsWith('/addon/') &&
           (await addonPages?.call(request) ?? false)) {
         return;
