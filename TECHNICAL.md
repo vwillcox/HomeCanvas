@@ -1079,6 +1079,29 @@ follows the system's setting shows dark; one with only a switch of its own,
 as DPD's, stays as it is. Without labwc or Firefox the frame shows the
 parcel's story, and its page opens in a window of its own as before.
 
+### Android apps, and the way back from them
+
+Android apps come from [Waydroid](https://waydro.id) as windows of their own
+(app_id `waydroid.<package>`), opened by the Android apps add-on. They cover
+the kiosk, which cannot draw over them. `GuestScreen`
+(`lib/services/guest_screen.dart`) puts one in front and keeps a **Dashboard**
+button above it, half way down the right edge:
+
+- **The button** is `deploy/dashboard_button.py`, a layer-shell surface on the
+  overlay layer, which stays above full-screen windows. It prints a line when
+  touched and the kiosk does the rest. It ends when its input closes, so never
+  outlives the kiosk. Needs GTK 3 and gtk-layer-shell with their Python
+  bindings (Raspberry Pi OS: `python3-gi gir1.2-gtk-3.0
+  gir1.2-gtklayershell-0.1`; Arch: `python-gobject gtk3 gtk-layer-shell`).
+  Without them there is no button, and the log says why.
+- **When it shows**: from an app being put in front until the dashboard is
+  back, whichever way that came about. On Hyprland it also returns when an
+  Android app does. Touching it leaves Android running.
+- **On Hyprland** Android apps are sent, full screen, to a workspace called
+  `android`. A new window on the kiosk's own takes it out of full screen.
+  Android stopping goes back to the kiosk if that workspace is on screen.
+- **Elsewhere** windows are found and focused with `wlrctl`.
+
 ### Reading notes aloud
 
 Text only. A photo has nothing to read, and a link spoken aloud is a stream of
@@ -1528,6 +1551,7 @@ Built with [Flutter](https://flutter.dev) (BSD-3-Clause,
 | [labwc](https://labwc.github.io) | The Wayland compositor the kiosk runs under | GPL-2.0 |
 | [wlrctl](https://git.sr.ht/~brocellous/wlrctl) | Focusing windows for the TV Remote button | MIT |
 | [GTK 3](https://www.gtk.org) | Flutter's Linux embedder window | LGPL-2.1+ |
+| [gtk-layer-shell](https://github.com/wmww/gtk-layer-shell) | The Dashboard button over Android apps | LGPL-3.0+ / MIT |
 
 ### Fonts
 
