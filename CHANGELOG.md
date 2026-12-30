@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.1 — unreleased
+## 2.2.0 — unreleased
 
 Android apps on the panel, for the Android apps add-on.
 
