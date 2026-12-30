@@ -1051,6 +1051,13 @@ toolbars of its own, laid exactly over the hole the frame leaves for it:
   it was first is kept as `rc.xml.before-homecanvas-side`. Without a user
   `rc.xml` it is created only if labwc runs with `-m` (merging the system's),
   as Raspberry Pi OS starts it.
+- **On Hyprland** (`HyprlandWindow`) the same is asked with `hyprctl eval`:
+  a window rule for app_id `homecanvas-tile` as it opens, then move, resize
+  and raise as the hole moves, without restarting Firefox. Nothing is written
+  to its configuration. It floats on the kiosk's workspace rather than being
+  pinned, which would put it over every other one, and is hidden by moving it
+  to a special workspace, as Hyprland does not minimise. It needs Hyprland's
+  Lua configuration.
 - **Steering it.** Firefox is started with `--remote-debugging-port 0` and the
   tile's buttons reach it through WebDriver BiDi (`BidiClient`): `navigate`
   for another parcel in the same window, `traverseHistory` for Back,

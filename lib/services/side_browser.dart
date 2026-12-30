@@ -5,6 +5,7 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 
+import 'hyprland_window.dart';
 import 'kiosk_browser.dart';
 
 /// A web page shown inside a tile, as though it were part of it.
@@ -21,7 +22,8 @@ import 'kiosk_browser.dart';
 ///
 /// Wayland gives a program no say in where its windows go, so the placing is
 /// a labwc window rule, written into `rc.xml` for the hole's position and
-/// size and re-read by labwc when that changes. Anywhere else — no labwc, no
+/// size and re-read by labwc when that changes. Hyprland is told directly
+/// instead ([HyprlandWindow]). Anywhere else — neither of them, or no
 /// Firefox — [available] is false, and the page opens the old way instead,
 /// in a window of its own.
 class SideBrowser extends ChangeNotifier {
@@ -31,6 +33,13 @@ class SideBrowser extends ChangeNotifier {
 
   /// The window's Wayland app_id, which the window rule matches on.
   static const String appId = 'homecanvas-side';
+
+  /// The same on Hyprland. A name of its own, because lcarsOS has a helper
+  /// that places `homecanvas-side` from labwc's rule, and pins it.
+  static const String hyprlandAppId = 'homecanvas-tile';
+
+  /// Set once this is known to be Hyprland.
+  HyprlandWindow? _hyprland;
 
   static const String _profile = 'side-page';
 
@@ -70,9 +79,16 @@ class SideBrowser extends ChangeNotifier {
   Future<bool> available() async {
     final asked = availableOverride;
     if (asked != null) return asked;
-    if (!Platform.isLinux || _labwcPid == null) return false;
+    if (!Platform.isLinux) return false;
     if (await KioskBrowser.resolve() != 'firefox') return false;
-    return await _rcFile() != null;
+    if (_labwcPid != null) return await _rcFile() != null;
+    if (_hyprland == null && await HyprlandWindow.available()) {
+      _hyprland = HyprlandWindow(
+        hyprlandAppId,
+        kioskAppId: KioskBrowser.kioskAppId,
+      );
+    }
+    return _hyprland != null;
   }
 
   /// Shows [url] over [rect], for [owner].
@@ -87,6 +103,17 @@ class SideBrowser extends ChangeNotifier {
         final r = snap(rect);
         if (r.width < 240 || r.height < 160) return false;
         _owner = owner;
+
+        // Hyprland moves the window it has; labwc's rule is only read as a
+        // window opens, so there it starts afresh below.
+        if (_proc != null && _rect != r && _hyprland != null) {
+          if (await _place(r)) {
+            _rect = r;
+            _hidden = false;
+            notifyListeners();
+            if (url == _url) return true;
+          }
+        }
 
         if (_proc != null && _rect == r) {
           final bidi = _bidi ?? await _bidiReady;
@@ -128,7 +155,7 @@ class SideBrowser extends ChangeNotifier {
               '--profile',
               dir,
               '--name',
-              appId,
+              _hyprland == null ? appId : hyprlandAppId,
               // Any free port: Firefox says which on stderr.
               '--remote-debugging-port',
               '0',
@@ -194,6 +221,11 @@ class SideBrowser extends ChangeNotifier {
     if (_proc == null || _hidden) return;
     _hidden = true;
     notifyListeners();
+    final hyprland = _hyprland;
+    if (hyprland != null) {
+      await hyprland.hide();
+      return;
+    }
     await _wlrctl(['toplevel', 'minimize', 'app_id:$appId']);
   }
 
@@ -204,6 +236,11 @@ class SideBrowser extends ChangeNotifier {
     if (_proc == null || !_hidden) return;
     _hidden = false;
     notifyListeners();
+    final r = _rect;
+    if (_hyprland != null && r != null) {
+      await _place(r);
+      return;
+    }
     await _wlrctl(['toplevel', 'focus', 'app_id:$appId']);
   }
 
@@ -405,6 +442,15 @@ user_pref("remote.prefs.recommended", false);
 
   /// Writes the rule for [r] and has labwc read it, if it has changed.
   Future<bool> _place(Rect r) async {
+    final hyprland = _hyprland;
+    if (hyprland != null) {
+      return hyprland.place((
+        x: r.left.round(),
+        y: r.top.round(),
+        w: r.width.round(),
+        h: r.height.round(),
+      ));
+    }
     final file = await _rcFile();
     final pid = _labwcPid;
     if (file == null || pid == null) return false;

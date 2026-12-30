@@ -1009,7 +1009,7 @@ class _ParcelStory extends StatelessWidget {
 /// page of the dashboard, another screen — and never goes by itself. While
 /// something is drawn over the tile (a dialog, a shared item's card, the
 /// page overview) it steps out of the way and comes back after; if the tile
-/// moves, it follows. Without labwc and Firefox, the page opens in a window
+/// moves, it follows. Without labwc or Hyprland, and Firefox, it opens in a window
 /// of its own as it does elsewhere.
 class _ParcelDesk extends StatefulWidget {
   const _ParcelDesk({
