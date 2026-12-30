@@ -247,6 +247,7 @@
   "greeting.short.evening": "Abend",
   "greeting.short.morning": "Morgen",
   "greeting.short.night": "Nacht",
+  "guest.dashboard": "Dashboard",
   "home.aToZ": "A–Z",
   "home.albums": "Alben",
   "home.cancelSelection": "Auswahl abbrechen",

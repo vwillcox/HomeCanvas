@@ -247,6 +247,7 @@
   "greeting.short.evening": "Kväll",
   "greeting.short.morning": "Morgon",
   "greeting.short.night": "Natt",
+  "guest.dashboard": "Instrumentpanel",
   "home.aToZ": "A–Ö",
   "home.albums": "Album",
   "home.cancelSelection": "Avbryt markering",

@@ -247,6 +247,7 @@
   "greeting.short.evening": "Bonsoir",
   "greeting.short.morning": "Bonjour",
   "greeting.short.night": "Bonne nuit",
+  "guest.dashboard": "Tableau de bord",
   "home.aToZ": "A–Z",
   "home.albums": "Albums",
   "home.cancelSelection": "Annuler la sélection",

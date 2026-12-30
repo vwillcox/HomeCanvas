@@ -247,6 +247,7 @@
   "greeting.short.evening": "Aften",
   "greeting.short.morning": "Morgen",
   "greeting.short.night": "Nat",
+  "guest.dashboard": "Dashboard",
   "home.aToZ": "A–Å",
   "home.albums": "Albummer",
   "home.cancelSelection": "Annuller markering",
