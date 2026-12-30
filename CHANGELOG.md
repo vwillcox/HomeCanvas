@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.2.1 — unreleased
+
+Android apps on the panel, for the Android apps add-on.
+
+- **A Dashboard button over Android apps.** An Android app opened from the
+  dashboard fills the screen, with a small button halfway down its right
+  edge: a touch brings the dashboard back and leaves the app as it was. On
+  Hyprland such apps have a workspace of their own, so the dashboard stays
+  full screen behind them. They need Waydroid on the panel, and the button
+  needs gtk-layer-shell.
+- **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
+  a window of their own. Not yet tried on a panel.
+- The PC stats add-on's words can be translated, and American spelling no
+  longer changes the names of placeholders.
+
 ## 2.1.2 — 2026-12-20
 
 The panel updates itself from the editor, the editor finds widgets by name,
