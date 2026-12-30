@@ -517,13 +517,17 @@
   .subcard.folded .summary span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .subcard.folded .summary b { font-weight: 600; font-size: 14px; }
   .subcard.folded .summary span { font-size: 12px; color: var(--muted); }
-  /* A slot's: what it is and when it shows matter more than one tidy line. */
-  .subcard.folded .summary.wraps b, .subcard.folded .summary.wraps span { white-space: normal; }
   .subcard.folded button { min-height: 34px; padding: 0 12px; font-size: 13px; }
   /* Rows of a list are dragged by their grip to change their order. */
   .subcard button.grip { background: transparent; border: none; color: var(--muted); cursor: grab;
                          touch-action: none; font-size: 18px; min-height: 34px; padding: 0 6px; line-height: 1; }
   .subcard button.grip:hover, .subcard button.grip:focus-visible { color: var(--accent); }
+  .slotTop { display: flex; align-items: center; gap: 6px; padding-top: 8px; }
+  .slotTop b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+  .slotTop .place { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+  .slotTop button.move { min-height: 34px; width: 34px; padding: 0; font-size: 16px; }
+  .slotTop button.move:disabled { opacity: .3; }
   .subcard.lifted { opacity: .55; outline: 2px dashed var(--accent); }
   .subcard.before { box-shadow: 0 -3px 0 var(--accent); }
   .subcard.after { box-shadow: 0 3px 0 var(--accent); }
@@ -2200,6 +2204,9 @@ function listField(w, o) {
    grid. */
 const SLOT = "smart_slot";
 
+/* What a widget is most likely wanted for, to start it off with. */
+const SLOT_USUALLY = { ha_media_player: "music_assistant", spotify: "spotify" };
+
 /* Which of a slot's widgets the canvas pictures: the one last opened for
    editing, while it is. Otherwise the one the panel would be showing. */
 const slotPictured = {};
@@ -2236,18 +2243,6 @@ function slotConditions() {
     ha_state: t("web.editor.slotHomeAssistant", "Something in Home Assistant is on, or in another state"),
     time: t("web.editor.slotTime", "It is a certain time"),
   };
-}
-
-function describeCondition(when) {
-  if (when.kind === "time") return describeSchedule(when);
-  if (when.kind === "ha_state" && when.entity) {
-    const names = (state.schema.lists || {}).haEntities || {};
-    const values = { name: names[when.entity] || when.entity, state: when.state || "on" };
-    return when.not
-      ? t("web.editor.slotEntityIsNot", "{name} is not {state}", values)
-      : t("web.editor.slotEntityIs", "{name} is {state}", values);
-  }
-  return slotConditions()[when.kind] || when.kind;
 }
 
 function slotField(w, o) {
@@ -2287,8 +2282,8 @@ function slotField(w, o) {
     const when = row.when;
     const wt = typeOf(row.type);
     const card = document.createElement("div");
-    card.className = "subcard";
-    const grip = rows.length > 1 ? [rowGrip(w, o, rows, index, card, host)] : [];
+    card.className = "subcard slotRow";
+    const open = panelState.has(rowKey(w, o, index));
     // Below one that is always shown, it would never have its turn.
     const never = always >= 0 && index > always;
     const neverText = t("web.editor.slotNever", "Never shown: the one above always is");
@@ -2303,64 +2298,42 @@ function slotField(w, o) {
       render();
     };
 
-    if (!panelState.has(rowKey(w, o, index))) {
-      card.classList.add("folded");
-      const summary = document.createElement("div");
-      summary.className = "summary wraps";
-      const title = document.createElement("b");
-      title.textContent = wt ? wt.glyph + " " + wt.name
-        : row.type || t("web.editor.notFilledInYet", "Not filled in yet");
-      const sub = document.createElement("span");
-      sub.textContent = never ? "⚠︎ " + neverText : describeCondition(when);
-      summary.append(title, sub);
-      const edit = document.createElement("button");
-      edit.textContent = t("web.editor.edit", "Edit");
-      summary.onclick = edit.onclick = () => {
-        slotPictured[w.id] = row.id;
-        setRowOpen(w, o, index, true);
-        render();
+    // Its place in the order, what it is, and the ways to move it.
+    const top = document.createElement("div");
+    top.className = "slotTop";
+    const place = document.createElement("span");
+    place.className = "place";
+    place.textContent = index + 1;
+    const title = document.createElement("b");
+    title.textContent = wt ? wt.glyph + " " + wt.name
+      : row.type ? t("web.editor.notFound", "{value} (not found)", { value: row.type })
+      : t("web.editor.notFilledInYet", "Not filled in yet");
+    top.append(place, title);
+    if (rows.length > 1) {
+      const mover = (to, sign, name, which) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "move " + which;
+        b.textContent = sign;
+        b.title = name;
+        b.setAttribute("aria-label", name);
+        b.disabled = to < 0 || to >= rows.length;
+        b.onclick = () => {
+          moveRow(w, o, rows, index, to);
+          // Still on the row just moved, to press again; at the end of the
+          // list, on its other button.
+          const moved = document.querySelectorAll('[data-list="' + w.id + ":" + o.key + '"] > .slotRow')[to];
+          const next = moved && (moved.querySelector("." + which + ":enabled") || moved.querySelector(".move:enabled"));
+          if (next) next.focus();
+        };
+        return b;
       };
-      card.append(...grip, summary, edit, remove);
-      host.appendChild(card);
-      return;
+      top.append(
+        mover(index - 1, "↑", t("web.editor.slotUp", "Move up"), "up"),
+        mover(index + 1, "↓", t("web.editor.slotDown", "Move down"), "down"),
+        rowGrip(w, o, rows, index, card, host));
     }
-
-    // Which widget, grouped as the palette is.
-    const typeSel = choice({ "": t("web.editor.choose", "Choose…") }, "");
-    const groups = new Map();
-    for (const one of state.schema.widgetTypes) {
-      if (one.type === SLOT) continue;
-      const name = one.categoryName || one.category;
-      if (!groups.has(name)) groups.set(name, []);
-      groups.get(name).push(one);
-    }
-    for (const [name, types] of groups) {
-      const group = document.createElement("optgroup");
-      group.label = name;
-      for (const one of types) {
-        const opt = document.createElement("option");
-        opt.value = one.type; opt.textContent = one.glyph + " " + one.name;
-        group.appendChild(opt);
-      }
-      typeSel.appendChild(group);
-    }
-    // One whose add-on has been taken off is kept and shown as it is.
-    if (row.type && !wt) {
-      const opt = document.createElement("option");
-      opt.value = row.type;
-      opt.textContent = t("web.editor.notFound", "{value} (not found)", { value: row.type });
-      typeSel.appendChild(opt);
-    }
-    typeSel.value = row.type || "";
-    typeSel.onchange = () => {
-      const chosen = typeOf(typeSel.value);
-      row.type = typeSel.value;
-      row.options = chosen ? defaultOptions(chosen) : {};
-      slotPictured[w.id] = row.id;
-      markDirty();
-      render();
-    };
-    labelled(card, t("web.editor.slotWidget", "Widget"), typeSel);
+    card.appendChild(top);
 
     const kinds = slotConditions();
     if (!(when.kind in kinds)) kinds[when.kind] = when.kind;
@@ -2426,7 +2399,7 @@ function slotField(w, o) {
       labelled(card, t("web.editor.onTheseDays", "On these days"), days);
     }
 
-    if (wt && wt.options.length) {
+    if (open && wt) {
       const rule = document.createElement("hr");
       rule.className = "divider";
       card.appendChild(rule);
@@ -2435,26 +2408,63 @@ function slotField(w, o) {
 
     const actions = document.createElement("div");
     actions.style.cssText = "display:flex;gap:8px;margin-top:10px;align-items:center";
-    const done = document.createElement("button");
-    done.textContent = t("web.editor.done", "Done");
-    done.onclick = () => {
-      if (slotPictured[w.id] === row.id) delete slotPictured[w.id];
-      setRowOpen(w, o, index, false);
-      render();
-    };
-    actions.append(...grip, done, remove);
+    if (wt && wt.options.length) {
+      const settings = document.createElement("button");
+      settings.textContent = open ? t("web.editor.done", "Done") : t("web.editor.slotSettings", "Its settings");
+      settings.onclick = () => {
+        if (!open) slotPictured[w.id] = row.id;
+        else if (slotPictured[w.id] === row.id) delete slotPictured[w.id];
+        setRowOpen(w, o, index, !open);
+        render();
+      };
+      actions.appendChild(settings);
+    }
+    actions.appendChild(remove);
     card.appendChild(actions);
     host.appendChild(card);
   });
 
-  const add = document.createElement("button");
-  add.textContent = "＋ " + t("web.editor.slotAdd", "Add a widget");
+  // Picking one adds it, grouped as the palette is.
+  const add = document.createElement("select");
   add.style.marginTop = "10px";
-  add.onclick = () => {
-    const row = { id: newWidgetId(), type: "", options: {}, when: { kind: "always" } };
-    slotPictured[w.id] = row.id;
-    setRowOpen(w, o, rows.length, true);
-    rows.push(row);
+  add.setAttribute("aria-label", t("web.editor.slotAdd", "Add a widget…"));
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = "＋ " + t("web.editor.slotAdd", "Add a widget…");
+  add.appendChild(first);
+  const groups = new Map();
+  for (const one of state.schema.widgetTypes) {
+    if (one.type === SLOT) continue;
+    const name = one.categoryName || one.category;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(one);
+  }
+  for (const [name, types] of groups) {
+    const group = document.createElement("optgroup");
+    group.label = name;
+    for (const one of types.sort((a, b) => a.name.localeCompare(b.name))) {
+      const opt = document.createElement("option");
+      opt.value = one.type; opt.textContent = one.glyph + " " + one.name;
+      group.appendChild(opt);
+    }
+    add.appendChild(group);
+  }
+  add.onchange = () => {
+    const chosen = typeOf(add.value);
+    if (!chosen) return;
+    const kind = SLOT_USUALLY[chosen.type] || "always";
+    // Ahead of one that is always shown at the end, or it would never have
+    // its turn.
+    const last = rows[rows.length - 1];
+    const at = kind !== "always" && last && (!last.when || last.when.kind === "always")
+      ? rows.length - 1 : rows.length;
+    if (at < rows.length) {
+      setRowOpen(w, o, rows.length, panelState.has(rowKey(w, o, at)));
+      setRowOpen(w, o, at, false);
+    }
+    rows.splice(at, 0, {
+      id: newWidgetId(), type: chosen.type, options: defaultOptions(chosen), when: { kind },
+    });
     markDirty();
     render();
   };

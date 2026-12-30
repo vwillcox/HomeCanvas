@@ -11,7 +11,8 @@ with changes that aren't in the stable version yet.
 ## 1. Smart slot: several widgets sharing one place
 
 - Add **Smart slot** from the editor, under Photos, music & TV, and give it
-  widgets in order. It shows the first whose condition is true: a Music
+  widgets: pick each from the drop-down, and order them with the arrows or by
+  dragging. It shows the first whose condition is true: a Music
   Assistant player while that plays, Now playing while Spotify does, and a
   photo album the rest of the time.
 - Conditions: Music Assistant, Spotify or a phone playing; a Home Assistant

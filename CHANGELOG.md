@@ -23,7 +23,8 @@ Android apps on the panel, for the Android apps add-on.
   Home Assistant entity being (or not being) in a state, certain hours, or
   always. It changes as soon as something starts, and waits a minute (or as
   long as you set) after it stops, so a gap between songs doesn't change it.
-  Each widget has its own settings, in the editor under the slot's.
+  Pick its widgets from a list and put them in order with the arrows or by
+  dragging; each has its own settings.
 - **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
   a window of their own. Not yet tried on a panel.
 - The PC stats add-on's words can be translated, and American spelling no
