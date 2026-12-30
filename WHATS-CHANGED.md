@@ -1,0 +1,40 @@
+# What's changed in test build 2.2.0-a
+
+This is the **`testing`** branch, **test build 2.2.0-a**: HomeCanvas 2.1.2
+with changes that aren't in the stable version yet.
+
+> **A testing version is unstable and still being tested.** It may not
+> build, may not work properly, may change your settings in ways the stable
+> version doesn't expect, and may change or disappear. Keep to the stable
+> version (`main`) on a panel the household relies on.
+
+## 1. Smart slot: several widgets sharing one place
+
+- Add **Smart slot** from the editor, under Photos, music & TV, and give it
+  widgets in order. It shows the first whose condition is true: a Music
+  Assistant player while that plays, Now playing while Spotify does, and a
+  photo album the rest of the time.
+- Conditions: Music Assistant, Spotify or a phone playing; a Home Assistant
+  entity being, or not being, in a state; certain hours; or nothing above it
+  showing.
+- It changes as soon as the panel sees something start, and waits a minute
+  after it stops before changing back. The wait can be set.
+- **To try:** gaps between songs, stopping one player and starting another,
+  holding the tile to bring it close, and the LCARS theme.
+
+## 2. Android apps on the panel
+
+- An Android app opened from the Android apps add-on fills the screen, with a
+  small Dashboard button at its right edge to come back.
+- The add-on's page puts the F-Droid shop on the panel and takes APKs sent
+  from a phone or computer. It needs Waydroid on the panel.
+- Add-ons' own pages can take changes, from a browser signed in to the editor.
+
+## 3. Parcel pages over their tile on Hyprland
+
+- As on labwc, rather than in a window of their own.
+
+## 4. Smaller things
+
+- The PC stats add-on's words can be translated, and American spelling no
+  longer changes the names of placeholders.
