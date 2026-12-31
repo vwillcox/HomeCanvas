@@ -5,12 +5,15 @@ Run from the repository root:  python3 -m unittest deploy/test_voice_listener.py
 No microphone and no recogniser needed: Hearing is fed how loud each moment
 was, and `woken` the words a recogniser made.
 """
+import contextlib
+import io
 import os
 import struct
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
+import tiny_asr  # noqa: E402
 import voice_listener as vl  # noqa: E402
 
 LOUD, QUIET = 2000.0, 15.0
@@ -149,6 +152,47 @@ class Answers(unittest.TestCase):
 
         self.assertEqual(said(vl.Hearing.SHORTEST), [])
         self.assertEqual(len(said(2)), 1)
+
+
+class Recognisers(unittest.TestCase):
+    """Which are loaded, and in what order, with stand-ins for them."""
+
+    def test_tinyasr_first_told_the_wake_words_then_moonshine(self):
+        got = vl.load_recognisers(
+            "hey jarvis",
+            tiny_asr=lambda models, expect: ("tinyasr", models, expect),
+            moonshine=lambda model: ("moonshine", model),
+        )
+        self.assertEqual(
+            got, [("tinyasr", vl.MODELS, "hey jarvis"), ("moonshine", vl.MOONSHINE)]
+        )
+
+    def test_without_tinyasr_the_two_moonshines(self):
+        def missing(models, expect):
+            raise OSError("no such file")
+
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            got = vl.load_recognisers(tiny_asr=missing, moonshine=lambda model: model)
+        self.assertEqual(got, [vl.MOONSHINE, vl.MOONSHINE_SMALL])
+        self.assertIn("no such file", said.getvalue())
+
+    def test_without_moonshine_it_says_so(self):
+        def missing(model):
+            raise OSError("no model")
+
+        with self.assertRaises(OSError):
+            vl.load_recognisers(tiny_asr=lambda models, expect: "t", moonshine=missing)
+
+    def test_there_is_a_library_for_a_pi_and_for_a_pc(self):
+        for machine in ("aarch64", "x86_64"):
+            path = os.path.join(tiny_asr.FOLDER, machine, "libtinyasr.so")
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(4), b"\x7fELF", path)
+
+    @unittest.skipUnless(os.path.exists(tiny_asr.library()), "no tinyasr for this machine")
+    def test_a_missing_model_is_said_and_not_a_crash(self):
+        with self.assertRaises(RuntimeError):
+            tiny_asr.TinyAsr("/nowhere")
 
 
 class Loudness(unittest.TestCase):

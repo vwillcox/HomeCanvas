@@ -668,14 +668,19 @@ class VoiceCommands {
   /// "artmatrix".
   static List<String> _artMatrixJoined(List<String> said) {
     bool matrix(String w) => w == 'matrix' || w == 'matrixs';
+    bool art(String w) => _artHeard.contains(w);
     return [
       for (var i = 0; i < said.length; i++)
-        if (said[i] == 'art' && i + 1 < said.length && matrix(said[i + 1]))
+        if (art(said[i]) && i + 1 < said.length && matrix(said[i + 1]))
           'artmatrix'
-        else if (!(matrix(said[i]) && i > 0 && said[i - 1] == 'art'))
+        else if (!(matrix(said[i]) && i > 0 && art(said[i - 1])))
           said[i],
     ];
   }
+
+  /// "Art", and what it was heard as before "matrix" at the panel: "the R
+  /// matrix", "the old matrix", "the arm matrix".
+  static const _artHeard = {'art', 'r', 'arm', 'old'};
 
   /// Words that say a level is wanted, not some other number.
   static const _levelSaid = {

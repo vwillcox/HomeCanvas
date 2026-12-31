@@ -477,6 +477,9 @@ void main() {
         'hey canvas power the art-matrix off',
         'hey canvas turn arty off',
         'hey canvas turn off Artie',
+        // As heard at the panel.
+        'Hey Canvas, turn the R matrix off.',
+        'Hey, canvas, turn the old matrix off.',
         // Said after a pause, without the wake words.
         'turn the art matrix off',
       ]) {

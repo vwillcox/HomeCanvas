@@ -1578,6 +1578,7 @@ Built with [Flutter](https://flutter.dev) (BSD-3-Clause,
 | [wlrctl](https://git.sr.ht/~brocellous/wlrctl) | Focusing windows for the TV Remote button | MIT |
 | [GTK 3](https://www.gtk.org) | Flutter's Linux embedder window | LGPL-2.1+ |
 | [gtk-layer-shell](https://github.com/wmww/gtk-layer-shell) | The Dashboard button over Android apps | LGPL-3.0+ / MIT |
+| [tinyasr](https://github.com/dkaraush/tinyasr) | Hears what is said to voice control; its library is in `deploy/tinyasr` | Apache-2.0 |
 
 ### Fonts
 

@@ -25,6 +25,16 @@ Android apps on the panel, for the Android apps add-on.
   long as you set) after it stops, so a gap between songs doesn't change it.
   Pick its widgets from a list and put them in order with the arrows or by
   dragging; each has its own settings.
+- **Voice control hears better, above all from across the room.** A new
+  recogniser, tinyasr, is told your wake word and listens out for it. Of
+  nineteen commands said at a panel it heard "hey canvas" in all of them,
+  where the old pair heard sixteen. Moonshine's larger model still gives a
+  second opinion on the command. It's all still on the panel, and uses less
+  memory. A panel already set up for voice needs `bash
+  ~/homecanvas/scripts/setup-voice.sh` run once to get it; until then it goes
+  on as before.
+- "The R matrix", "the old matrix" and "the arm matrix" are taken for the Art
+  Matrix, as that is how it has been misheard.
 - **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
   a window of their own. Not yet tried on a panel.
 - The PC stats add-on's words can be translated, and American spelling no

@@ -35,7 +35,19 @@ with changes that aren't in the stable version yet.
 
 - As on labwc, rather than in a window of their own.
 
-## 4. Smaller things
+## 4. Voice control hears better
+
+- A new recogniser, tinyasr, listens out for your wake word, with Moonshine's
+  larger model for a second opinion.
+- **It needs setting up once** on a panel that already has voice control: run
+  `bash ~/homecanvas/scripts/setup-voice.sh` on it, then switch voice control
+  off and on. Until then it goes on as before.
+- **To try:** "hey canvas" from across the room and with music on; whether it
+  wakes when nobody spoke to it; and a wake word of your own.
+
+## 5. Smaller things
+
+- "The R matrix" and "the old matrix" are taken for the Art Matrix.
 
 - The PC stats add-on's words can be translated, and American spelling no
   longer changes the names of placeholders.

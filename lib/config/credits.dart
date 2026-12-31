@@ -150,6 +150,12 @@ const List<Credit> kSystemLibraries = [
     licence: 'MIT',
     url: 'https://pipewire.org',
   ),
+  Credit(
+    name: 'tinyasr',
+    purpose: 'Hears what is said to voice control, on the panel itself',
+    licence: 'Apache-2.0',
+    url: 'https://github.com/dkaraush/tinyasr',
+  ),
 ];
 
 /// Network services the app talks to.

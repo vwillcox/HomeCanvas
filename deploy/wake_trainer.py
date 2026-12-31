@@ -20,7 +20,8 @@ Each thing to say is a line of JSON on standard output:
 
 It runs until it is stopped. `--from FILE` hears a raw recording (16 kHz
 16-bit mono) instead of the room, and stops at its end; `--target` picks a
-microphone other than the default.
+microphone other than the default. `--expect` is the phrase being taught, for
+the recogniser that can be told one: the listener tells it too.
 """
 
 import argparse
@@ -39,10 +40,11 @@ def say(event, **more):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--from", dest="file", help="hear a raw recording instead")
+    parser.add_argument("--expect", default="", help="the wake phrase being taught")
     parser.add_argument("--target", help="the microphone, by PipeWire id or name")
     args = parser.parse_args()
     try:
-        recognisers = vl.load_recognisers()
+        recognisers = vl.load_recognisers(expect=args.expect)
         mic = open(args.file, "rb") if args.file else vl.microphone(args.target)
     except Exception as exc:  # noqa: BLE001 - said, for the wizard to show
         say("error", message=str(exc))

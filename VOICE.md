@@ -9,8 +9,8 @@ shown and spoken.
 
 Everything is heard and understood **on the Pi**. The microphone is read
 locally, the speech is turned into words by
-[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running two small
-Moonshine recognisers, and the sound is held in memory for a few seconds and
+two small recognisers, [tinyasr](https://github.com/dkaraush/tinyasr) and
+Moonshine (run by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)), and the sound is held in memory for a few seconds and
 then thrown away. Nothing is sent anywhere, with one exception: a request the
 panel can't handle goes to *your* Home Assistant, as text. With voice control
 switched off there is no listener running and nothing holding the microphone
@@ -36,7 +36,7 @@ open.
   a webcam with one. The listener follows PipeWire's *default* input,
   whichever that is at the time, so check it with `wpctl status` (the input
   marked `*` under *Sources*) and change it with `wpctl set-default <id>`.
-- About **300 MB** of disk for the speech engine and its two models, and a
+- About **400 MB** of disk for the speech engine and its two models, and a
   little CPU. Recognition only runs once something has been said, not
   continuously. The note taker uses two more small models (about 30 MB),
   which are set up along with them.
@@ -70,11 +70,13 @@ mkdir -p $V/models && cd $V
 python3 -m venv venv
 venv/bin/pip install sherpa-onnx numpy
 
-# The two recognisers
+# The recognisers: tinyasr's model, which HomeCanvas has the library for
+# (the script checks these against their checksums), and Moonshine
+T=https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models
+curl -fsSL $T/en-ru-uk.tzf.gz | gunzip > models/tinyasr-en-ru-uk.tzf
+curl -fsSL $T/silero_vad.onnx.gz | gunzip > models/tinyasr-silero-vad.onnx
 R=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models
-for m in base tiny; do
-  curl -fsSL $R/sherpa-onnx-moonshine-$m-en-int8.tar.bz2 | tar xj -C models
-done
+curl -fsSL $R/sherpa-onnx-moonshine-base-en-int8.tar.bz2 | tar xj -C models
 
 # The note taker's two: a speech finder, and voiceprints for who said what
 curl -fsSL -o models/silero_vad.onnx $R/silero_vad.onnx
@@ -89,15 +91,26 @@ That leaves:
 ~/.local/share/homecanvas/voice/
 ├── venv/                                     python with sherpa-onnx
 └── models/
+    ├── tinyasr-en-ru-uk.tzf                 set to hear English
+    ├── tinyasr-silero-vad.onnx              tinyasr's own speech finder
     ├── sherpa-onnx-moonshine-base-en-int8/
-    ├── sherpa-onnx-moonshine-tiny-en-int8/
     ├── silero_vad.onnx                       the note taker's speech finder
     └── 3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx    and voiceprints
 ```
 
-Both models run on everything said. Neither hears "canvas" every time, but
-they miss it at different times: of twelve "hey canvas" recorded at the
-panel, one heard nine and the other ten, and between them eleven.
+Both run on everything said, because they mishear different things. tinyasr
+is told your wake word, so it listens out for it: of nineteen commands said at
+the panel, near and far, it heard "hey canvas" in all nineteen, where the two
+Moonshine models used before it heard sixteen. What it makes of the command is
+tried first, and Moonshine's version second.
+
+**Set up before tinyasr came?** Voice control goes on working with the two
+Moonshine models it has. To add tinyasr, run `bash
+~/homecanvas/scripts/setup-voice.sh` and switch voice control off and on. The
+small Moonshine model isn't used after that, and its folder,
+`sherpa-onnx-moonshine-tiny-en-int8`, can be deleted. It is still what's used
+on a machine tinyasr has no library for (it has them for 64-bit Raspberry Pi
+and PC, with glibc 2.34 or newer).
 
 To check it hears you, run this, say *"hey canvas, next page"*, and press
 Ctrl-C:

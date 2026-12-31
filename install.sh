@@ -719,7 +719,7 @@ fi
 # asks it among the rest and sets it up itself.
 if [ "$ENGINE" = 0 ]; then
   say "Voice control: say “hey canvas, next page” to the panel. Heard on this"
-  say "machine, nothing sent anywhere. Needs a microphone and about 300 MB."
+  say "machine, nothing sent anywhere. Needs a microphone and about 400 MB."
   if ask "Set up voice control?" n; then
     run "Setting up voice control (a few minutes)" bash "$APP_DIR/scripts/setup-voice.sh" ||
       warn "Couldn't — see $LOG. Try again later: bash $APP_DIR/install.sh --voice"
