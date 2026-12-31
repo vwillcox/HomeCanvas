@@ -70,7 +70,14 @@ with changes that aren't in the stable version yet.
 - "The smart TV" and "the Hisense" are the TV in Settings.
 - **To try:** each input, and one of them with the TV off to begin with.
 
-## 8. Smaller things
+## 8. Apps on a Google TV, by voice
+
+- "Open HBO Max", "put YouTube on the TV": opened on a Google TV or Android TV
+  through Home Assistant, with the television switched on and put on the right
+  input first. It's set up in the panel's config file: see VOICE.md.
+- **To try:** each app, and one of them with everything off to begin with.
+
+## 9. Smaller things
 
 - "The R matrix" and "the old matrix" are taken for the Art Matrix.
 

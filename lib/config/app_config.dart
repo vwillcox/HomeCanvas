@@ -624,6 +624,46 @@ class UnifiSettings {
   };
 }
 
+/// The apps on the streaming box plugged into the television, opened by
+/// voice — "open HBO Max" — through the box's remote in Home Assistant.
+class TvAppSettings {
+  /// The box's remote in Home Assistant: "remote.google_tv". Empty for none.
+  final String remote;
+
+  /// The television's input the box is on, by its id: "HDMI1". Empty to leave
+  /// the television as it is.
+  final String input;
+
+  /// Each app's package name, by what it is called out loud. One app can be
+  /// here under several names.
+  final Map<String, String> names;
+
+  const TvAppSettings({
+    this.remote = '',
+    this.input = '',
+    this.names = const {},
+  });
+
+  bool get isConfigured => remote.isNotEmpty && names.isNotEmpty;
+
+  factory TvAppSettings.fromJson(Map<String, dynamic> j) => TvAppSettings(
+    remote: j['remote'] as String? ?? '',
+    input: j['input'] as String? ?? '',
+    names: {
+      if (j['names'] case final Map names)
+        for (final MapEntry(:key, :value) in names.entries)
+          if ('$key'.trim().isNotEmpty && value is String && value.isNotEmpty)
+            '$key': value,
+    },
+  );
+
+  Map<String, dynamic> toJson() => {
+    'remote': remote,
+    'input': input,
+    'names': names,
+  };
+}
+
 class TvSettings {
   bool enabled;
 
@@ -640,11 +680,15 @@ class TvSettings {
   /// `TvService.learnMac` — so there is nothing to type in.
   String mac;
 
+  /// The apps on the box plugged into it.
+  TvAppSettings apps;
+
   TvSettings({
     this.enabled = false,
     this.host = '192.168.1.100',
     this.uuid = '7a:8d:88:86:27:93',
     this.mac = '',
+    this.apps = const TvAppSettings(),
   });
 
   bool get isConfigured => enabled && host.isNotEmpty && uuid.isNotEmpty;
@@ -654,6 +698,9 @@ class TvSettings {
     host: j['host'] as String? ?? '192.168.1.100',
     uuid: j['uuid'] as String? ?? '7a:8d:88:86:27:93',
     mac: j['mac'] as String? ?? '',
+    apps: j['apps'] is Map
+        ? TvAppSettings.fromJson((j['apps'] as Map).cast<String, dynamic>())
+        : const TvAppSettings(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -661,6 +708,7 @@ class TvSettings {
     'host': host,
     'uuid': uuid,
     'mac': mac,
+    'apps': apps.toJson(),
   };
 }
 

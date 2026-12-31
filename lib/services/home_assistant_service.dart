@@ -454,6 +454,24 @@ class HomeAssistantService extends ChangeNotifier {
     }
   }
 
+  /// [entity]'s state and attributes, asked for now rather than as of the
+  /// last [refresh]. Null when it could not be asked.
+  Future<({String state, Map attributes})?> stateNow(String entity) async {
+    if (!configured) return null;
+    try {
+      final r = await _dio.get('$_base/api/states/$entity', options: _auth);
+      final d = r.data is String ? jsonDecode(r.data as String) : r.data;
+      if (d is! Map) return null;
+      return (
+        state: '${d['state'] ?? ''}',
+        attributes: d['attributes'] is Map ? d['attributes'] as Map : const {},
+      );
+    } catch (e) {
+      debugPrint('Home Assistant: $entity: $e');
+      return null;
+    }
+  }
+
   /// The lights that are on, but for [keep] — entity ids, and whole areas as
   /// "area:" and the area's id. Hidden ones are left out: they are parts of
   /// another light (a lamp's segments), or not lights to anyone (a network

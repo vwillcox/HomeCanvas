@@ -28,6 +28,19 @@ final _inputs = TvSource.listIn(
   ]),
 );
 
+const _apps = {
+  'HBO Max': 'com.wbd.stream',
+  'HBO': 'com.wbd.stream',
+  'YouTube': 'com.google.android.youtube.tv',
+  'AllMedia': 'com.example.allmedia',
+  'MyTV': 'com.example.mytv',
+};
+
+String? _app(String heard) {
+  final a = _panel().resolve('hey canvas $heard');
+  return a is VoiceTvApp ? a.name : null;
+}
+
 String? _input(String heard) {
   final a = _panel().resolve('hey canvas $heard');
   return a is VoiceTvInput ? a.input.id : null;
@@ -35,6 +48,8 @@ String? _input(String heard) {
 
 VoiceCommands _panel({List<HomeRoutine>? routines}) => VoiceCommands(
   tvInputs: _inputs,
+  tvApps: _apps,
+  tvBox: 'Bedroom TV',
   pageCount: 2,
   pages: const [
     DashboardPage(name: 'Main'),
@@ -263,6 +278,114 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(said, ["The TV didn't change input."]);
       expect(control(ready: false).switchTvInput(two), isNull);
+    });
+  });
+
+  group('apps on the box plugged into the TV', () {
+    test('asked for however', () {
+      for (final (said, want) in [
+        ('open HBO Max', 'HBO Max'),
+        ('put H.B.O. Max on', 'HBO Max'),
+        ('watch hbo', 'HBO'),
+        ('switch the tv to hbo max', 'HBO Max'),
+        ('open the hbo max app on the bedroom tv please', 'HBO Max'),
+        ('put YouTube on the TV', 'YouTube'),
+        ('open youtube on my tv', 'YouTube'),
+        ('play youtube on the google tv', 'YouTube'),
+        ('open all media', 'AllMedia'),
+        ('watch AllMedia on the smart tv', 'AllMedia'),
+        ('open my TV', 'MyTV'),
+        ('launch MyTV', 'MyTV'),
+        ('open the my tv app on the tv', 'MyTV'),
+      ]) {
+        expect(_app(said), want, reason: said);
+      }
+    });
+
+    test('what is not one is what it was', () {
+      for (final said in [
+        'open youtube', // the panel's own
+        'turn my tv on',
+        'turn my tv off',
+        'open my tv remote',
+        'turn hbo max off',
+        'hbo max',
+        'put hdmi 2 on the tv',
+        'play some music on the bedroom tv',
+      ]) {
+        expect(_app(said), isNull, reason: said);
+      }
+      expect(_switched('hey canvas turn my tv on'), 'tv on');
+      expect(_switched('hey canvas turn my tv off'), 'tv off');
+      expect(_input('put hdmi 2 on the tv'), 'HDMI2');
+    });
+
+    test('the TV first, then the app; what went wrong is said', () async {
+      final did = <String>[], said = <String>[];
+      var tv = TvSwitch.done;
+      var opens = true;
+      final home = HomeControl(
+        tvReady: () => true,
+        tv: (_) async => TvSwitch.done,
+        tvInputs: () => _inputs,
+        tvInput: (id) async {
+          did.add(id);
+          return tv;
+        },
+        tvApps: () => const TvAppSettings(
+          remote: 'remote.box',
+          input: 'HDMI1',
+          names: _apps,
+        ),
+        openApp: (remote, app) async {
+          did.add('$remote $app');
+          return opens;
+        },
+        assistReady: () => true,
+        assist: (_) async => null,
+        stopPlaying: () async {},
+        screenOff: () async {},
+        say: said.add,
+      );
+      expect(home.tvBox, 'Bedroom TV');
+      Future<void> open() async {
+        did.clear();
+        said.clear();
+        expect(home.openTvApp('HBO', 'x.y'), 'HBO on the TV');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+
+      await open();
+      expect(did, ['HDMI1', 'remote.box x.y']);
+      expect(said, isEmpty);
+      opens = false;
+      await open();
+      expect(said, ["HBO didn't open on the TV."]);
+      tv = TvSwitch.unreachable;
+      await open();
+      expect(did, ['HDMI1']);
+      expect(said, ["The TV isn't answering."]);
+    });
+
+    test('kept in the config, and none in one without them', () {
+      final tv = TvSettings.fromJson(
+        jsonDecode(
+              jsonEncode(
+                TvSettings(
+                  apps: const TvAppSettings(
+                    remote: 'remote.box',
+                    input: 'HDMI1',
+                    names: _apps,
+                  ),
+                ),
+              ),
+            )
+            as Map<String, dynamic>,
+      );
+      expect(tv.apps.remote, 'remote.box');
+      expect(tv.apps.input, 'HDMI1');
+      expect(tv.apps.names, _apps);
+      expect(TvSettings.fromJson(const {}).apps.isConfigured, isFalse);
     });
   });
 

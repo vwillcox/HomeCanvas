@@ -93,6 +93,7 @@ import 'services/spotify_service.dart';
 import 'services/lan_speedtest_service.dart';
 import 'services/speedtest_service.dart';
 import 'services/tts_service.dart';
+import 'services/tv_app_launcher.dart';
 import 'services/tv_service.dart';
 import 'services/unifi_service.dart';
 import 'services/weather_service.dart';
@@ -674,6 +675,21 @@ void main() async {
     tv: tv.setPower,
     tvInputs: () => tv.knownInputs,
     tvInput: tv.setInput,
+    tvApps: () => config.config.tv.apps,
+    openApp: TvAppLauncher(
+      read: (remote) async {
+        final s = await homeAssistant.stateNow(remote);
+        if (s == null) return null;
+        return (
+          state: s.state,
+          app: '${s.attributes['current_activity'] ?? ''}',
+        );
+      },
+      turnOn: (remote, app) => homeAssistant.service('remote', 'turn_on', {
+        'entity_id': remote,
+        'activity': ?app,
+      }),
+    ).open,
     artMatrixReady: () => config.config.artMatrix.isConfigured,
     artMatrix: artMatrix.setPower,
     artMatrixBrightness: artMatrix.setBrightness,
@@ -1037,6 +1053,8 @@ VoiceCommands voiceCommandsFor(
   routines: config.config.routines,
   switchables: home.switchables(),
   tvInputs: home.tvInputs(),
+  tvApps: home.tvApps().isConfigured ? home.tvApps().names : const {},
+  tvBox: home.tvBox,
   players: players,
 );
 
@@ -1061,6 +1079,7 @@ String? runVoiceAction(
   // and a routine for bed is about to put the screen out.
   if (action is! VoiceSwitch &&
       action is! VoiceTvInput &&
+      action is! VoiceTvApp &&
       action is! VoiceRoutine &&
       action is! VoiceArtMatrixBrightness &&
       action is! VoiceArtMatrixMute) {
@@ -1084,6 +1103,8 @@ String? runVoiceAction(
   switch (action) {
     case VoiceSwitch(:final things, :final on, :final others):
       return home.switchThings(things, on: on, others: others);
+    case VoiceTvApp(:final name, :final app):
+      return home.openTvApp(name, app);
     case VoiceTvInput(:final input):
       return home.switchTvInput(input);
     case VoiceArtMatrixBrightness(:final level):

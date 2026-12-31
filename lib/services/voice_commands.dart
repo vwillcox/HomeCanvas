@@ -147,6 +147,14 @@ class VoiceSwitch extends VoiceAction {
   final Map<String, String?> others;
 }
 
+/// Open an app on the box plugged into the television: [app] is its package
+/// name, [name] what it was called.
+class VoiceTvApp extends VoiceAction {
+  const VoiceTvApp(this.name, this.app);
+  final String name;
+  final String app;
+}
+
 /// Put the television on [input], switching it on first if it is off.
 class VoiceTvInput extends VoiceAction {
   const VoiceTvInput(this.input);
@@ -233,6 +241,8 @@ class VoiceCommands {
     this.switchables = const [],
     this.players = const [],
     this.tvInputs = const [],
+    this.tvApps = const {},
+    this.tvBox = '',
   }) : wake = wake ?? WakeWord(),
        _nameOf = nameOf ?? ((type) => WidgetRegistry.find(type)?.name),
        _now = now ?? DateTime.now();
@@ -245,6 +255,8 @@ class VoiceCommands {
     List<Switchable> switchables = const [],
     List<MusicName> players = const [],
     List<TvSource> tvInputs = const [],
+    Map<String, String> tvApps = const {},
+    String tvBox = '',
   }) => VoiceCommands(
     pageCount: settings.pageCount,
     pages: settings.pages,
@@ -255,6 +267,8 @@ class VoiceCommands {
     switchables: switchables,
     players: players,
     tvInputs: tvInputs,
+    tvApps: tvApps,
+    tvBox: tvBox,
   );
 
   final int pageCount;
@@ -273,6 +287,13 @@ class VoiceCommands {
   /// The television's inputs, for "switch the TV to HDMI 2" to name: none
   /// without a television in Settings.
   final List<TvSource> tvInputs;
+
+  /// The apps on the box plugged into the television, by what they are
+  /// called: see `TvAppSettings.names`.
+  final Map<String, String> tvApps;
+
+  /// What the television calls that box: "Bedroom TV".
+  final String tvBox;
 
   /// The words that wake the panel, to be passed over in what was said.
   final WakeWord wake;
@@ -604,7 +625,8 @@ class VoiceCommands {
     final mute = _artMatrixMuteOf(said);
     if (mute != null) return mute;
     said = _tvNamed(said);
-    return _tvInputOf(said) ??
+    return _tvAppOf(said) ??
+        _tvInputOf(said) ??
         _switchOf(said, switchables: switchables) ??
         _tellOf(said);
   }
@@ -714,6 +736,72 @@ class VoiceCommands {
       )
       .replaceAll(RegExp(r'\ba v\b'), 'av')
       .split(' ');
+
+  /// Words that open an app, and nothing else here.
+  static const _appOpening = {'open', 'launch', 'load', 'run', 'app'};
+
+  /// What else may ask for one: "watch HBO Max", "put HBO Max on".
+  static const _appAsking = {
+    'watch',
+    'play',
+    'start',
+    'put',
+    'turn',
+    'switch',
+    'go',
+    'show',
+    'bring',
+  };
+
+  /// "Open HBO Max", "put YouTube on the TV", "watch All Media on the
+  /// bedroom TV": one of [tvApps]. Names are compared run together, as a
+  /// recogniser may part them: "all media", "H B O Max".
+  ///
+  /// YouTube needs the TV said with it, as the panel plays that itself. An
+  /// app called "My TV" needs "open" or "app": "turn my TV on" is the
+  /// television. Null for anything else said with one.
+  VoiceTvApp? _tvAppOf(List<String> said) {
+    if (tvApps.isEmpty) return null;
+    final box = {...words(tvBox), 'google'};
+    bool loose(String w) =>
+        _asking.contains(w) ||
+        _filler.contains(w) ||
+        _tvWords.contains(w) ||
+        _appOpening.contains(w) ||
+        _appAsking.contains(w) ||
+        const {'up', 'in', 'onto'}.contains(w) ||
+        box.contains(w);
+    (VoiceTvApp, int)? best;
+    for (final MapEntry(key: name, value: app) in tvApps.entries) {
+      final want = words(name).join();
+      if (want.isEmpty) continue;
+      final tvLike =
+          _tvNamed(
+            words(name),
+          ).every((w) => _tvWords.contains(w) || _filler.contains(w)) ||
+          RegExp(r'^my(tv|telly|television)$').hasMatch(want);
+      for (var i = 0; i < said.length; i++) {
+        for (var end = i + 1; end <= said.length; end++) {
+          final got = said.sublist(i, end).join();
+          if (got.length > want.length) break;
+          if (got != want) continue;
+          final rest = [...said.take(i), ...said.skip(end)];
+          if (!rest.every(loose)) continue;
+          final onTv = rest.any(_tvWords.contains);
+          final opening = rest.any(_appOpening.contains);
+          final ok = tvLike
+              ? opening
+              : onTv ||
+                    (want != 'youtube' &&
+                        (opening || rest.any(_appAsking.contains)));
+          if (ok && (best == null || want.length > best.$2)) {
+            best = (VoiceTvApp(name, app), want.length);
+          }
+        }
+      }
+    }
+    return best?.$1;
+  }
 
   static const _inputWords = {'input', 'inputs', 'source', 'sources'};
 

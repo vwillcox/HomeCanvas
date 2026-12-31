@@ -411,6 +411,7 @@ has no forecast.
 |---|---|
 | "turn the TV on", "TV off", "switch off the telly" | Switches the television in **Settings → TV** on or off |
 | "switch the TV to HDMI 2", "HDMI one", "change the input to the PlayStation", "watch live TV" | Puts the TV on that input, switching it on first if it's off |
+| "open HBO Max", "put YouTube on the TV" | Opens that app on the Google TV or Android TV plugged into the television: see below |
 | "change the TV input" | The dashboard's TV remote, full screen, to pick one |
 | "turn the lights off", "lights on", "lights out" | Every light Home Assistant's Assist can see |
 | "turn the TV and the lights off" | Both |
@@ -436,6 +437,31 @@ remote's inputs once. A device's name needs the TV or the input said with it:
 *"switch the TV to the PlayStation"*. *"Turn the bedroom TV on"* still goes to
 Home Assistant, even if the set calls one of its inputs that. If the set
 doesn't change, the panel says *"The TV didn't change input."*
+
+**Apps on a Google TV or Android TV** plugged into it are opened through Home
+Assistant's *Android TV Remote* integration. The television is switched on and
+put on the box's input first, and the box is woken if it's asleep. There's no
+page for this in Settings yet: with HomeCanvas stopped, add `apps` under `tv`
+in `~/.config/homecanvas/config.json`:
+
+```json
+"apps": {
+  "remote": "remote.google_tv",
+  "input": "HDMI1",
+  "names": {
+    "HBO Max": "com.wbd.stream",
+    "HBO": "com.wbd.stream",
+    "YouTube": "com.google.android.youtube.tv"
+  }
+}
+```
+
+`remote` is the box's remote in Home Assistant, `input` the television's input
+it's on, and `names` what you call each app, with its package name. To find
+one, open the app and look at the remote's `current_activity` in Home
+Assistant (**Developer tools → States**). YouTube needs *"on the TV"*, because
+the panel plays YouTube itself. An app that doesn't come up is said: *"HBO Max
+didn't open on the TV."*
 
 **The lights** go to Home Assistant's Assist as *"turn off all the lights"*.
 That's every light exposed to it (**Settings → Voice assistants → Expose**),

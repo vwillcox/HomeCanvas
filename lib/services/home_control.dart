@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../addons/addon_host.dart' show Switchable;
+import '../config/app_config.dart' show TvAppSettings;
 import 'art_matrix_service.dart' show ArtMatrixResult;
 import 'routines.dart';
 import 'tv_service.dart' show TvSwitch;
@@ -27,6 +28,8 @@ class HomeControl {
     required this.say,
     this.tvInputs = _noInputs,
     this.tvInput = _noInput,
+    this.tvApps = _noApps,
+    this.openApp = _noApp,
     this.switchables = _noSwitchables,
     this.artMatrixReady = _never,
     this.artMatrix = _noArtMatrix,
@@ -49,6 +52,8 @@ class HomeControl {
   static Future<bool?> _noAnswer(RoutineQuestion q) => Future.value(null);
   static List<TvSource> _noInputs() => const [];
   static Future<TvSwitch> _noInput(String id) async => TvSwitch.notSetUp;
+  static TvAppSettings _noApps() => const TvAppSettings();
+  static Future<bool> _noApp(String remote, String app) async => false;
   static List<Switchable> _noSwitchables() => const [];
   static Future<ArtMatrixResult> _noArtMatrix(bool on) async =>
       ArtMatrixResult.notSetUp;
@@ -66,6 +71,19 @@ class HomeControl {
 
   /// Puts the television on an input, by its id: see `TvService.setInput`.
   final Future<TvSwitch> Function(String id) tvInput;
+
+  /// The apps on the box plugged into the television.
+  final TvAppSettings Function() tvApps;
+
+  /// Opens an app on that box: see `TvAppLauncher.open`.
+  final Future<bool> Function(String remote, String app) openApp;
+
+  /// What the television calls the box [tvApps] are on: "Bedroom TV".
+  String get tvBox {
+    final input = tvApps().input;
+    if (input.isEmpty) return '';
+    return tvInputs().where((i) => i.id == input).firstOrNull?.deviceName ?? '';
+  }
 
   /// Whether Home Assistant is set up: the lights, and a routine's own
   /// requests, go through its Assist.
@@ -199,6 +217,28 @@ class HomeControl {
       (m) => 'HDMI ${m[1]}',
     );
     return 'TV on $name${device.isEmpty ? '' : ', $device'}';
+  }
+
+  /// Opens [app] on the box plugged into the television, with the television
+  /// on and showing it first, and says what that is — "HBO Max on the TV" —
+  /// or null when there is no such box here.
+  String? openTvApp(String name, String app) {
+    final apps = tvApps();
+    if (!apps.isConfigured || !assistReady()) return null;
+    unawaited(() async {
+      if (apps.input.isNotEmpty && tvReady()) {
+        final problem = await _tvAsked(
+          'to ${apps.input} for $name',
+          () => tvInput(apps.input),
+          quietIfGone: false,
+        );
+        if (problem != null) return say(problem);
+      }
+      final opened = await _try(openApp(apps.remote, app));
+      debugPrint('Home: $name on the TV: ${opened == true}');
+      if (opened != true) say("$name didn't open on the TV.");
+    }());
+    return '$name on the TV';
   }
 
   /// Sets the Art Matrix to [level] percent, 1 to 100, which puts it on as
