@@ -53,7 +53,8 @@ class HomeControl {
   static List<TvSource> _noInputs() => const [];
   static Future<TvSwitch> _noInput(String id) async => TvSwitch.notSetUp;
   static TvAppSettings _noApps() => const TvAppSettings();
-  static Future<bool> _noApp(String remote, String app) async => false;
+  static Future<bool> _noApp(String remote, String app, String link) async =>
+      false;
   static List<Switchable> _noSwitchables() => const [];
   static Future<ArtMatrixResult> _noArtMatrix(bool on) async =>
       ArtMatrixResult.notSetUp;
@@ -76,7 +77,7 @@ class HomeControl {
   final TvAppSettings Function() tvApps;
 
   /// Opens an app on that box: see `TvAppLauncher.open`.
-  final Future<bool> Function(String remote, String app) openApp;
+  final Future<bool> Function(String remote, String app, String link) openApp;
 
   /// What the television calls the box [tvApps] are on: "Bedroom TV".
   String get tvBox {
@@ -234,7 +235,7 @@ class HomeControl {
         );
         if (problem != null) return say(problem);
       }
-      final opened = await _try(openApp(apps.remote, app));
+      final opened = await _try(openApp(apps.remote, app, apps.linkFor(app)));
       debugPrint('Home: $name on the TV: ${opened == true}');
       if (opened != true) say("$name didn't open on the TV.");
     }());

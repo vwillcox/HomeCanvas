@@ -336,9 +336,10 @@ void main() {
           remote: 'remote.box',
           input: 'HDMI1',
           names: _apps,
+          links: {'x.y': 'xy://'},
         ),
-        openApp: (remote, app) async {
-          did.add('$remote $app');
+        openApp: (remote, app, link) async {
+          did.add('$remote $app $link');
           return opens;
         },
         assistReady: () => true,
@@ -356,7 +357,7 @@ void main() {
       }
 
       await open();
-      expect(did, ['HDMI1', 'remote.box x.y']);
+      expect(did, ['HDMI1', 'remote.box x.y xy://']);
       expect(said, isEmpty);
       opens = false;
       await open();
@@ -376,6 +377,7 @@ void main() {
                     remote: 'remote.box',
                     input: 'HDMI1',
                     names: _apps,
+                    links: {'com.example.mytv': 'HOME'},
                   ),
                 ),
               ),
@@ -385,6 +387,10 @@ void main() {
       expect(tv.apps.remote, 'remote.box');
       expect(tv.apps.input, 'HDMI1');
       expect(tv.apps.names, _apps);
+      // Its own link, one that is known, or the name for want of either.
+      expect(tv.apps.linkFor('com.example.mytv'), TvAppSettings.home);
+      expect(tv.apps.linkFor('com.wbd.stream'), 'https://play.hbomax.com');
+      expect(tv.apps.linkFor('com.example.other'), 'com.example.other');
       expect(TvSettings.fromJson(const {}).apps.isConfigured, isFalse);
     });
   });

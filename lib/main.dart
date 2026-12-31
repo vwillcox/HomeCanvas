@@ -685,9 +685,13 @@ void main() async {
           app: '${s.attributes['current_activity'] ?? ''}',
         );
       },
-      turnOn: (remote, app) => homeAssistant.service('remote', 'turn_on', {
+      turnOn: (remote, link) => homeAssistant.service('remote', 'turn_on', {
         'entity_id': remote,
-        'activity': ?app,
+        'activity': ?link,
+      }),
+      pressHome: (remote) => homeAssistant.service('remote', 'send_command', {
+        'entity_id': remote,
+        'command': 'HOME',
       }),
     ).open,
     artMatrixReady: () => config.config.artMatrix.isConfigured,

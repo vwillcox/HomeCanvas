@@ -451,7 +451,11 @@ in `~/.config/homecanvas/config.json`:
   "names": {
     "HBO Max": "com.wbd.stream",
     "HBO": "com.wbd.stream",
-    "YouTube": "com.google.android.youtube.tv"
+    "YouTube": "com.google.android.youtube.tv",
+    "Example": "com.example.tv"
+  },
+  "links": {
+    "com.example.tv": "example://"
   }
 }
 ```
@@ -459,7 +463,14 @@ in `~/.config/homecanvas/config.json`:
 `remote` is the box's remote in Home Assistant, `input` the television's input
 it's on, and `names` what you call each app, with its package name. To find
 one, open the app and look at the remote's `current_activity` in Home
-Assistant (**Developer tools → States**). YouTube needs *"on the TV"*, because
+Assistant (**Developer tools → States**).
+
+A Google TV Streamer doesn't open an app by its package name, only by a link
+the app answers to. The panel knows those for HBO Max and YouTube; give any
+other's under `links`, by its package name. For an app that is the box's home
+screen, put `HOME`, which presses the Home button.
+
+YouTube needs *"on the TV"*, because
 the panel plays YouTube itself. An app that doesn't come up is said: *"HBO Max
 didn't open on the TV."*
 
