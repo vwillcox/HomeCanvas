@@ -39,6 +39,8 @@ Android apps on the panel, for the Android apps add-on.
 - **Apps on a Google TV by voice.** "Open HBO Max", "put YouTube on the TV":
   through Home Assistant, with the TV on and on the right input first. The apps
   are named in the panel's config file; VOICE.md says how.
+- **A routine can switch the PC.** Put "turn the PC off" among what it also
+  asks for, with the PC control add-on.
 - **"Pause", "play" and "resume" go to whatever played last**: the radio,
   Spotify, Bluetooth, or Music Assistant's speakers. Or name one: "play some
   music on Music Assistant", "play StreamingSoundtracks", "pause Spotify".

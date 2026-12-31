@@ -8,6 +8,7 @@ import 'package:home_canvas/addons/addon_settings.dart';
 import 'package:home_canvas/addons/addon_starter.dart';
 import 'package:home_canvas/dashboard/dashboard_model.dart';
 import 'package:home_canvas/services/home_control.dart';
+import 'package:home_canvas/services/routines.dart';
 import 'package:home_canvas/services/tv_service.dart';
 import 'package:home_canvas/services/voice_commands.dart';
 
@@ -252,6 +253,47 @@ void main() {
       );
       await settle();
       expect(said, ['The heater is unplugged.', "Couldn't reach the fan."]);
+    });
+
+    test('asked of it in a routine, and the rest of Home Assistant', () async {
+      final pc = _Thing('pc', label: 'PC', words: {'pc'});
+      things = [pc];
+      final asked = <String>[];
+      HomeControl home({bool assist = true}) => HomeControl(
+        tvReady: () => true,
+        tv: (on) async => TvSwitch.done,
+        assistReady: () => assist,
+        assist: (text) async {
+          asked.add(text);
+          return 'Done';
+        },
+        stopPlaying: () async {},
+        screenOff: () async {},
+        say: said.add,
+        switchables: () => things,
+        screenDelay: Duration.zero,
+      );
+      final film = HomeRoutine(
+        name: 'Film day',
+        ask: ['turn the PC off', 'turn off the purifier', 'turn the TV on'],
+      );
+      home().runRoutine(film);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(pc.switched, [(false, null)]);
+      // The TV is a step of its own, never switched twice at once.
+      expect(asked, ['turn off the purifier', 'turn the TV on']);
+      // Without Home Assistant, still the PC.
+      asked.clear();
+      home(assist: false).runRoutine(film);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(pc.switched.length, 2);
+      expect(asked, isEmpty);
+      expect(said, isEmpty);
+      // With no PC to switch, Home Assistant is asked, as it always was.
+      things = [];
+      home().runRoutine(film);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(asked.first, 'turn the PC off');
     });
 
     test('words of its own, heard with "on" or "off"', () {

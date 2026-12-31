@@ -488,7 +488,8 @@ going to bed"*, and *"good night"* is *"goodnight"*. A routine can switch the
 lights, the TV and the Art Matrix on or off, mute or unmute the Art Matrix,
 stop what's playing, put the screen out, and ask
 Home Assistant for more (*"turn off the purifier"*, *"activate PC mode"*), one
-request per line. Its reply is spoken unless Do Not Disturb is on. Only what
+request per line. *"Turn the PC off"* works there too, with the **PC control**
+add-on. Its reply is spoken unless Do Not Disturb is on. Only what
 went wrong is said aloud otherwise: *"The TV isn't answering."* A routine's
 phrase wins over the panel's own, so a *"good morning"* routine replaces
 **Your day** for those words.

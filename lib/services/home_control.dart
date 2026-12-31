@@ -8,7 +8,7 @@ import 'art_matrix_service.dart' show ArtMatrixResult;
 import 'routines.dart';
 import 'tv_service.dart' show TvSwitch;
 import 'vidaa_client.dart' show TvSource;
-import 'voice_commands.dart' show HomeThing;
+import 'voice_commands.dart' show HomeThing, VoiceCommands, VoiceSwitch;
 
 /// Does what "turn the TV off", "lights on" and "I'm going to bed" ask for:
 /// the television through `TvService`, the lights through Home Assistant's
@@ -317,7 +317,7 @@ class HomeControl {
     // out. In the order given too, a scene then a light in it.
     Future<List<String?>> house() async => [
       if ((lightsOn || lightsOff) && assistReady()) await _lights(!lightsOff),
-      if (r.ask.isNotEmpty && assistReady()) await _asks(r.ask),
+      if (r.ask.isNotEmpty) await _asks(r.ask),
       if ((lights.isNotEmpty || r.otherLightsOff) && assistReady())
         await _setLights(r, lights),
     ];
@@ -526,9 +526,27 @@ class HomeControl {
     }
   }
 
+  /// Whether [text] — "turn the PC off" — is for something an add-on
+  /// switches, which Home Assistant knows nothing of; if so, it is done.
+  /// Not the TV or the lights: they are steps of their own, done at the same
+  /// time, and two asking the TV would press its power key twice.
+  bool _addonAsked(String text) {
+    final action = VoiceCommands(
+      pageCount: 0,
+      pages: const [],
+      widgets: const [],
+      switchables: switchables(),
+    ).resolve(text, guessPages: false);
+    if (action is! VoiceSwitch || action.things.isNotEmpty) return false;
+    final done = switchThings(const {}, on: action.on, others: action.others);
+    if (done != null) debugPrint('Home: "$text": $done');
+    return done != null;
+  }
+
   Future<String?> _asks(List<String> asks) async {
     final missed = <String>[];
     for (final text in asks) {
+      if (_addonAsked(text) || !assistReady()) continue;
       try {
         final answer = await assist(text);
         debugPrint('Home: "$text": $answer');
