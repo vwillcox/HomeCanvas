@@ -32,6 +32,20 @@ class NewsSource {
     only: words(row['only']),
   );
 
+  /// The feeds a News tile's [options] list; a tile from before it took
+  /// several has the one address.
+  static List<NewsSource> listedIn(Map<String, dynamic> options) {
+    final rows = options['sources'];
+    final sources = [
+      if (rows is List)
+        for (final r in rows)
+          if (r is Map) fromRow(r),
+    ].where((s) => s.url.isNotEmpty).toList();
+    if (sources.isNotEmpty) return sources;
+    final one = '${options['url'] ?? ''}'.trim();
+    return one.isEmpty ? const [] : [NewsSource(url: one)];
+  }
+
   /// "Colchester, Wivenhoe; Tiptree" as its parts.
   static List<String> words(Object? v) => [
     if (v != null)

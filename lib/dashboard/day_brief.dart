@@ -289,33 +289,7 @@ class DayBrief {
     ];
     final w = weather;
     if (w != null) {
-      final unit = w.unit.contains('F') ? 'Fahrenheit' : 'degrees';
-      out.add(
-        [
-          tr('brief.say.now', 'It’s {temp} {unit} and {sky}.', {
-            'temp': w.temperature.round(),
-            'unit': unit,
-            'sky': w.description.toLowerCase(),
-          }),
-          tr('brief.say.highLow', 'A high of {high}, and a low of {low}.', {
-            'high': w.tempMax.round(),
-            'low': w.tempMin.round(),
-          }),
-          switch (rainWindow(w, now)) {
-            final r? when r.to.day != r.from.day || r.to.hour == 0 => tr(
-              'brief.say.rainFrom',
-              'Rain is likely from {time}.',
-              {'time': saidTime(r.from)},
-            ),
-            final r? => tr(
-              'brief.say.rainBetween',
-              'Rain is likely between {from} and {to}.',
-              {'from': saidTime(r.from), 'to': saidTime(r.to)},
-            ),
-            null => tr('brief.say.dry', 'It should stay dry.'),
-          },
-        ].join(' '),
-      );
+      out.add(sayWeather(w, now));
     }
 
     final ahead = [
@@ -346,6 +320,35 @@ class DayBrief {
     }
     return out;
   }
+
+  /// The weather now and for the rest of today, as said aloud.
+  static String sayWeather(Weather w, DateTime now) => [
+    tr('brief.say.now', 'It’s {temp} {unit} and {sky}.', {
+      'temp': w.temperature.round(),
+      'unit': saidUnit(w),
+      'sky': w.description.toLowerCase(),
+    }),
+    tr('brief.say.highLow', 'A high of {high}, and a low of {low}.', {
+      'high': w.tempMax.round(),
+      'low': w.tempMin.round(),
+    }),
+    switch (rainWindow(w, now)) {
+      final r? when r.to.day != r.from.day || r.to.hour == 0 => tr(
+        'brief.say.rainFrom',
+        'Rain is likely from {time}.',
+        {'time': saidTime(r.from)},
+      ),
+      final r? => tr(
+        'brief.say.rainBetween',
+        'Rain is likely between {from} and {to}.',
+        {'from': saidTime(r.from), 'to': saidTime(r.to)},
+      ),
+      null => tr('brief.say.dry', 'It should stay dry.'),
+    },
+  ].join(' ');
+
+  static String saidUnit(Weather w) =>
+      w.unit.contains('F') ? 'Fahrenheit' : 'degrees';
 
   static String _say(BriefItem i) {
     final at = i.at;

@@ -33,6 +33,11 @@ Android apps on the panel, for the Android apps add-on.
   memory. A panel already set up for voice needs `bash
   ~/homecanvas/scripts/setup-voice.sh` run once to get it; until then it goes
   on as before.
+- **Ask for the weather, the temperature or the headlines, and hear them.**
+  "What's the weather tomorrow?", "how cold is it?", "read me the tech
+  headlines": the panel says it out loud, with the music paused, and "stop"
+  stops it. "Show the weather" still turns to its page. These used to go to
+  Home Assistant, which is still asked when the panel has no answer.
 - "The R matrix", "the old matrix" and "the arm matrix" are taken for the Art
   Matrix, as that is how it has been misheard.
 - **Parcel pages over their tile on Hyprland**, as on labwc, rather than in

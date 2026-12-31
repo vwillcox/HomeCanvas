@@ -88,6 +88,7 @@ import 'widgets/konami_overlay.dart';
 import 'services/screen_state.dart';
 import 'services/share_inbox_service.dart';
 import 'services/social_notifier.dart';
+import 'services/spoken_answers.dart';
 import 'services/spotify_service.dart';
 import 'services/lan_speedtest_service.dart';
 import 'services/speedtest_service.dart';
@@ -949,6 +950,63 @@ NavigatorState? _toDashboard(ConfigService config) {
   return navigator;
 }
 
+/// Says the weather, the temperature or the headlines out loud, with the
+/// music paused for it. Null when the panel has none to say — no place set
+/// for the weather, no News tile — so Home Assistant is asked instead.
+String? _tell(
+  BuildContext context,
+  ConfigService config,
+  TellTopic topic, {
+  int day = 0,
+  String about = '',
+}) {
+  final reader = context.read<ArticleReader>();
+  void say(String title, List<String> paragraphs) => unawaited(
+    reader.say(
+      title: title,
+      paragraphs: paragraphs,
+      volume: () => config.config.shareInbox.speechOut,
+    ),
+  );
+  if (topic == TellTopic.headlines) {
+    final from = newsFeeds(config.config.dashboard.everyWidget, about: about);
+    if (from.isEmpty) return null;
+    final feeds = context.read<FeedService>();
+    unawaited(() async {
+      var top = topHeadlines(from, feeds.feed);
+      if (top.isEmpty) {
+        // Nothing read yet: the tile's page has not been up since the
+        // panel started.
+        await feeds
+            .refresh({for (final f in from) f.source.url})
+            .timeout(const Duration(seconds: 10), onTimeout: () => const []);
+        top = topHeadlines(from, feeds.feed);
+      }
+      say(tr('spoken.headlinesTitle', 'Headlines'), [
+        if (top.isEmpty)
+          tr('spoken.noHeadlines', 'There are no headlines just now.')
+        else
+          tr('spoken.headlines', 'Here are the headlines.'),
+        ...top,
+      ]);
+    }());
+    return 'headlines';
+  }
+  final weather = context.read<WeatherService>().weather;
+  if (weather == null) return null;
+  final indoor = context.read<IndoorSensorService>();
+  // "How hot will it be tomorrow" is that day's forecast.
+  final words = topic == TellTopic.temperature && day == 0
+      ? sayTemperature(
+          weather,
+          indoorC: indoor.available ? indoor.temperatureC : null,
+        )
+      : sayWeatherFor(weather, DateTime.now(), day: day);
+  if (words == null) return null;
+  say(tr('settings.weather', 'Weather'), [words]);
+  return topic == TellTopic.temperature ? 'temperature' : 'weather';
+}
+
 /// Does what was said to the panel — [heard], as words — and says what that
 /// was, or null when it asked for nothing the panel knows. The listener
 /// only hears; `VoiceCommands` decides what was meant.
@@ -1052,6 +1110,14 @@ String? runVoiceAction(
         case VoiceRadioAsk.previous:
           return stepRadio(-1);
       }
+    case VoiceTell(:final topic, :final day, :final about):
+      return _tell(context, config, topic, day: day, about: about);
+    // Being read to, "stop" is that: the music is already paused for it, and
+    // comes back.
+    case VoiceMusic(ask: VoiceMusicAsk.pause)
+        when context.read<ArticleReader>().active:
+      unawaited(context.read<ArticleReader>().stop());
+      return 'stopped reading';
     // While the radio plays, "stop", "louder" and "next" are its.
     case VoiceMusic(:final ask) when radio.playing:
       switch (ask) {

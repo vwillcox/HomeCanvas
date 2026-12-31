@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Níl aon rud le seinm",
   "gestures.voiceOff": "Tá rialú gutha múchta",
   "settings.multiFingerGestures": "Gothaí il-mhéar",
-  "settings.multiFingerGesturesHelp": "Dhá mhéar trasna don ghile, suas agus síos don phríomh-airde fuaime, tapáil chun seinm nó sos. Trí mhéar síos chun an scáileán a mhúchadh, suas chun éisteacht, trasna chun an rian a athrú."
+  "settings.multiFingerGesturesHelp": "Dhá mhéar trasna don ghile, suas agus síos don phríomh-airde fuaime, tapáil chun seinm nó sos. Trí mhéar síos chun an scáileán a mhúchadh, suas chun éisteacht, trasna chun an rian a athrú.",
+  "spoken.dayWeather": "{day}: {sky}.",
+  "spoken.feelsLike": "Mothaíonn sé cosúil le {temp}.",
+  "spoken.headlines": "Seo na ceannlínte.",
+  "spoken.headlinesTitle": "Ceannlínte",
+  "spoken.inside": "Istigh, tá sé {temp}.",
+  "spoken.noHeadlines": "Níl aon cheannlínte ann faoi láthair.",
+  "spoken.outside": "Tá sé {temp} {unit} amuigh.",
+  "spoken.rainChance": "Tá seans {chance} faoin gcéad go mbeidh báisteach ann.",
+  "spoken.tomorrow": "Amárach"
 }

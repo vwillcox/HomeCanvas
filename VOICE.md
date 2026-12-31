@@ -22,6 +22,7 @@ open.
 - [Your own wake word](#your-own-wake-word)
 - [How to talk to it](#how-to-talk-to-it)
 - [What you can say](#what-you-can-say)
+- [Told out loud](#told-out-loud)
 - [The TV, the lights and routines](#the-tv-the-lights-and-routines)
 - [Asking Home Assistant](#asking-home-assistant)
 - [Trying it without speaking](#trying-it-without-speaking)
@@ -364,6 +365,30 @@ always does.
 | "camera" / "hide the camera" | Shows or hides the camera overlay, if one is set up |
 | "back", "close", "close that", "exit" | Closes whatever is open, like the back button |
 
+## Told out loud
+
+Ask, and the panel says it. Ask it to *show* you something, and it turns to
+it instead.
+
+| Say | Hears back |
+|---|---|
+| "what's the weather", "weather", "will it rain today" | The weather now, today's high and low, and when rain is likely |
+| "what's the weather tomorrow", "what's Saturday's weather" | That day's, up to six days ahead |
+| "what's the temperature", "temp", "how cold is it" | How warm it is outside, what it feels like, and inside too with an indoor sensor set up |
+| "headlines", "read me the news", "what's in the news" | The top five headlines from your News tiles |
+| "read me the tech headlines" | The same from one topic, by its name in the News tile |
+| "stop" | Stops the reading |
+
+The music is paused for it and carries on after. It's said at the **Speech**
+volume, quieter at night, and not at all while Do Not Disturb is on. The
+weather is for the place in **Settings → Weather**.
+
+*"Show the weather"* and *"show the headlines"* still turn to those pages,
+*"news"* on its own to the News page, and *"weather forecast"* on its own
+opens the full-screen forecast. The temperature somewhere else, *"indoors"* or
+*"in the bedroom"*, is asked of Home Assistant. So is the weather if the panel
+has no forecast, and the headlines if it has no News tile.
+
 ## The TV, the lights and routines
 
 | Say | Does |
@@ -533,7 +558,8 @@ it knows is never rewritten.
 
 Questions (*what, how, is, who, when, tell…*) and switching words (*off,
 set, dim, brighten, lock, unlock, add, turn … on*) **always** go to Home
-Assistant, never to a page. So *"what's the weather"* asks Assist, while
+Assistant, never to a page, unless the panel [answers them
+itself](#told-out-loud). So *"what's the pollen like"* asks Assist, while
 *"show the weather"* turns to the weather widget. A common mishearing of "turn" at
 the start ("term the lamp off") is corrected before it's sent.
 

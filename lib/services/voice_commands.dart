@@ -2,6 +2,7 @@ import '../addons/addon_host.dart';
 import '../dashboard/dashboard_model.dart';
 import '../dashboard/schedule.dart';
 import '../dashboard/widget_registry.dart';
+import 'news_mix.dart';
 import 'radio_stations.dart';
 import 'routines.dart';
 import 'wake_word.dart';
@@ -145,6 +146,24 @@ class VoiceArtMatrixMute extends VoiceAction {
 class VoiceRoutine extends VoiceAction {
   const VoiceRoutine(this.routine);
   final HomeRoutine routine;
+}
+
+/// What the panel can tell you out loud: see [VoiceTell].
+enum TellTopic { weather, temperature, headlines }
+
+/// Something asked about, to be answered out loud: "what's the weather",
+/// "read me the headlines", "how cold is it". Asked to *show* it, it is the
+/// page or the forecast instead.
+class VoiceTell extends VoiceAction {
+  const VoiceTell(this.topic, {this.day = 0, this.about = ''});
+  final TellTopic topic;
+
+  /// How many days ahead: 0 for today, 1 for tomorrow.
+  final int day;
+
+  /// The News tile's topic the headlines are to be from, as it is named
+  /// there; empty for all of them.
+  final String about;
 }
 
 /// Up, up, down, down, left, right, left, right, B, A.
@@ -541,8 +560,90 @@ class VoiceCommands {
     if (level != null) return level;
     final mute = _artMatrixMuteOf(said);
     if (mute != null) return mute;
-    return _switchOf(said, switchables: switchables);
+    return _switchOf(said, switchables: switchables) ?? _tellOf(said);
   }
+
+  static const _tellWords = {
+    'weather': TellTopic.weather, 'forecast': TellTopic.weather, //
+    'rain': TellTopic.weather, 'raining': TellTopic.weather,
+    'temperature': TellTopic.temperature, 'temp': TellTopic.temperature,
+    'hot': TellTopic.temperature, 'cold': TellTopic.temperature,
+    'warm': TellTopic.temperature,
+    'headlines': TellTopic.headlines, 'headline': TellTopic.headlines,
+    'news': TellTopic.headlines,
+  };
+
+  /// Those that ask by themselves, with nothing said around them. "News" and
+  /// "forecast" alone go to where those are shown, as they always have.
+  static const _tellAlone = {'weather', 'temperature', 'temp', 'headlines'};
+
+  /// What asks for it to be told, not shown.
+  static const _tellAsking = {
+    'what', 'whats', 'how', 'hows', 'is', 'will', 'tell', 'read', 'say', //
+    'give', 'hear', 'any',
+  };
+
+  /// What may come with it and changes nothing. Anything else said — a room,
+  /// "indoors", another town — makes it Home Assistant's to answer.
+  static const _tellLoose = {
+    ..._tellAsking, 'like', 'it', 'its', 'be', 'going', 'gonna', 'out', //
+    'outside', 'aloud', 'loud', 'today', 'todays', 'tonight', 'this',
+    'morning', 'afternoon', 'evening', 'current', 'currently', 'right',
+    'latest', 'main', 'top', 'in', 'are', 'there', 'let', 'about', 'do',
+    'looking', 'at', 'moment', 'from', 'get',
+  };
+
+  static const _weekdays = [
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', //
+    'sunday',
+  ];
+
+  /// The weather, the temperature or the headlines, asked for in [said] and
+  /// nothing else with it.
+  VoiceTell? _tellOf(List<String> said) {
+    TellTopic? topic;
+    var alone = false;
+    var asking = false;
+    var day = 0;
+    final rest = <String>[];
+    for (final w in said) {
+      final about = _tellWords[w];
+      final weekday = _weekdays.indexOf(w.replaceFirst(RegExp(r's$'), ''));
+      if (about != null) {
+        // "News headlines", "weather forecast"; but not two things.
+        if (topic != null && topic != about) return null;
+        topic = about;
+        alone = alone || _tellAlone.contains(w);
+      } else if (w == 'tomorrow' || w == 'tomorrows') {
+        day = 1;
+      } else if (weekday >= 0) {
+        day = (weekday + 1 - _now.weekday) % 7;
+      } else if (_tellLoose.contains(w)) {
+        asking = asking || _tellAsking.contains(w);
+      } else if (!_filler.contains(w)) {
+        rest.add(w);
+      }
+    }
+    if (topic == null) return null;
+    // "Weather forecast" on its own is the full-screen one, by its name.
+    if (!asking && (!alone || said.contains('forecast'))) return null;
+    if (rest.isEmpty) return VoiceTell(topic, day: day);
+    if (topic != TellTopic.headlines) return null;
+    // "The tech headlines": a topic of the News tile's, by its name.
+    for (final name in _newsTopics()) {
+      if (words(name).join(' ') == rest.join(' ')) {
+        return VoiceTell(topic, about: name);
+      }
+    }
+    return null;
+  }
+
+  Iterable<String> _newsTopics() => {
+    for (final w in widgets)
+      if (w.type == 'news')
+        for (final s in NewsSource.listedIn(w.options))
+          if (s.topic.isNotEmpty) s.topic,
+  };
 
   static const _tvWords = {'tv', 'television', 'telly', 'tele', 'telley'};
   static const _lightWords = {'light', 'lights'};

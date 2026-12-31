@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Rien à lire",
   "gestures.voiceOff": "La commande vocale est désactivée",
   "settings.multiFingerGestures": "Gestes à plusieurs doigts",
-  "settings.multiFingerGesturesHelp": "Deux doigts en travers pour la luminosité, de haut en bas pour le volume général, un toucher pour lire ou mettre en pause. Trois doigts vers le bas pour éteindre l'écran, vers le haut pour écouter, en travers pour changer de piste."
+  "settings.multiFingerGesturesHelp": "Deux doigts en travers pour la luminosité, de haut en bas pour le volume général, un toucher pour lire ou mettre en pause. Trois doigts vers le bas pour éteindre l'écran, vers le haut pour écouter, en travers pour changer de piste.",
+  "spoken.dayWeather": "{day} : {sky}.",
+  "spoken.feelsLike": "La température ressentie est de {temp}.",
+  "spoken.headlines": "Voici les gros titres.",
+  "spoken.headlinesTitle": "Gros titres",
+  "spoken.inside": "À l’intérieur, il fait {temp}.",
+  "spoken.noHeadlines": "Il n’y a pas de gros titres pour le moment.",
+  "spoken.outside": "Il fait {temp} {unit} dehors.",
+  "spoken.rainChance": "Le risque de pluie est de {chance} pour cent.",
+  "spoken.tomorrow": "Demain"
 }

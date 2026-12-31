@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Nie ma czego odtworzyć",
   "gestures.voiceOff": "Sterowanie głosem jest wyłączone",
   "settings.multiFingerGestures": "Gesty wieloma palcami",
-  "settings.multiFingerGesturesHelp": "Dwa palce w poprzek zmieniają jasność, w górę i w dół główną głośność, a stuknięcie odtwarza lub wstrzymuje. Trzy palce w dół wyłączają ekran, w górę włączają słuchanie, w poprzek zmieniają utwór."
+  "settings.multiFingerGesturesHelp": "Dwa palce w poprzek zmieniają jasność, w górę i w dół główną głośność, a stuknięcie odtwarza lub wstrzymuje. Trzy palce w dół wyłączają ekran, w górę włączają słuchanie, w poprzek zmieniają utwór.",
+  "spoken.dayWeather": "{day}: {sky}.",
+  "spoken.feelsLike": "Odczuwalna temperatura to {temp}.",
+  "spoken.headlines": "Oto nagłówki.",
+  "spoken.headlinesTitle": "Nagłówki",
+  "spoken.inside": "W środku jest {temp}.",
+  "spoken.noHeadlines": "W tej chwili nie ma nagłówków.",
+  "spoken.outside": "Na zewnątrz jest {temp} {unit}.",
+  "spoken.rainChance": "Szansa na deszcz wynosi {chance} procent.",
+  "spoken.tomorrow": "Jutro"
 }

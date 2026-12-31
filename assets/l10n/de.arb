@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Nichts zum Abspielen",
   "gestures.voiceOff": "Sprachsteuerung ist aus",
   "settings.multiFingerGestures": "Mehrfinger-Gesten",
-  "settings.multiFingerGesturesHelp": "Zwei Finger quer für die Helligkeit, hoch und runter für die Hauptlautstärke, ein Tippen zum Abspielen oder Pausieren. Drei Finger nach unten, um den Bildschirm auszuschalten, nach oben, um zuzuhören, quer, um den Titel zu wechseln."
+  "settings.multiFingerGesturesHelp": "Zwei Finger quer für die Helligkeit, hoch und runter für die Hauptlautstärke, ein Tippen zum Abspielen oder Pausieren. Drei Finger nach unten, um den Bildschirm auszuschalten, nach oben, um zuzuhören, quer, um den Titel zu wechseln.",
+  "spoken.dayWeather": "{day}: {sky}.",
+  "spoken.feelsLike": "Gefühlt sind es {temp}.",
+  "spoken.headlines": "Hier sind die Schlagzeilen.",
+  "spoken.headlinesTitle": "Schlagzeilen",
+  "spoken.inside": "Drinnen sind es {temp}.",
+  "spoken.noHeadlines": "Im Moment gibt es keine Schlagzeilen.",
+  "spoken.outside": "Draußen sind es {temp} {unit}.",
+  "spoken.rainChance": "Die Regenwahrscheinlichkeit liegt bei {chance} Prozent.",
+  "spoken.tomorrow": "Morgen"
 }

@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Nada que reproducir",
   "gestures.voiceOff": "El control por voz está desactivado",
   "settings.multiFingerGestures": "Gestos con varios dedos",
-  "settings.multiFingerGesturesHelp": "Dos dedos de lado a lado para el brillo, arriba y abajo para el volumen general, un toque para reproducir o pausar. Tres dedos hacia abajo para apagar la pantalla, hacia arriba para escuchar, de lado a lado para cambiar de pista."
+  "settings.multiFingerGesturesHelp": "Dos dedos de lado a lado para el brillo, arriba y abajo para el volumen general, un toque para reproducir o pausar. Tres dedos hacia abajo para apagar la pantalla, hacia arriba para escuchar, de lado a lado para cambiar de pista.",
+  "spoken.dayWeather": "{day}: {sky}.",
+  "spoken.feelsLike": "La sensación es de {temp}.",
+  "spoken.headlines": "Estos son los titulares.",
+  "spoken.headlinesTitle": "Titulares",
+  "spoken.inside": "Dentro hay {temp}.",
+  "spoken.noHeadlines": "Ahora mismo no hay titulares.",
+  "spoken.outside": "Fuera hay {temp} {unit}.",
+  "spoken.rainChance": "La probabilidad de lluvia es del {chance} por ciento.",
+  "spoken.tomorrow": "Mañana"
 }

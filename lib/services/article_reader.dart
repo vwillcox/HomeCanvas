@@ -132,6 +132,9 @@ class ArticleReader extends ChangeNotifier {
   /// change in Settings is heard straight away.
   final double Function() volume;
 
+  /// [volume] for what is being read now, when it has one of its own.
+  double Function()? _volume;
+
   /// Called as reading begins and after it ends, however it ends — for
   /// pausing the music and bringing it back.
   final VoidCallback? onStart;
@@ -196,6 +199,7 @@ class ArticleReader extends ChangeNotifier {
     final run = ++_run;
     if (taking) await output.stop();
     _title = plainText(title);
+    _volume = null;
     _author = null;
     _voice = null;
     _cloud = cloud;
@@ -256,15 +260,18 @@ class ArticleReader extends ChangeNotifier {
 
   /// Reads [paragraphs] the panel put together itself — the day's brief —
   /// as an article is read: the music paused, the reading bar up under
-  /// [title], in the main voice.
+  /// [title], in the main voice. An answer to something asked is said at
+  /// the speech [volume], which is quieter at night, not an article's.
   Future<void> say({
     required String title,
     required List<String> paragraphs,
+    double Function()? volume,
   }) async {
     final taking = _started;
     final run = ++_run;
     if (taking) await output.stop();
     _title = plainText(title);
+    _volume = volume;
     _author = null;
     _voice = null;
     _cloud = null;
@@ -314,7 +321,7 @@ class ArticleReader extends ChangeNotifier {
           break;
         }
         if (file != null) {
-          await output.play(file, volume());
+          await output.play(file, (_volume ?? volume)());
           _discard(file);
         }
         if (run != _run) break;

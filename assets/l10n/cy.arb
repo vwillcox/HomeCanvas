@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Dim byd i'w chwarae",
   "gestures.voiceOff": "Mae rheoli â llais i ffwrdd",
   "settings.multiFingerGestures": "Ystumiau aml-fys",
-  "settings.multiFingerGesturesHelp": "Dau fys ar draws ar gyfer disgleirdeb, i fyny ac i lawr ar gyfer y brif lefel sain, tap i chwarae neu oedi. Tri bys i lawr i ddiffodd y sgrin, i fyny i wrando, ar draws i newid trac."
+  "settings.multiFingerGesturesHelp": "Dau fys ar draws ar gyfer disgleirdeb, i fyny ac i lawr ar gyfer y brif lefel sain, tap i chwarae neu oedi. Tri bys i lawr i ddiffodd y sgrin, i fyny i wrando, ar draws i newid trac.",
+  "spoken.dayWeather": "{day}: {sky}.",
+  "spoken.feelsLike": "Mae’n teimlo fel {temp}.",
+  "spoken.headlines": "Dyma’r penawdau.",
+  "spoken.headlinesTitle": "Penawdau",
+  "spoken.inside": "Y tu mewn, mae’n {temp}.",
+  "spoken.noHeadlines": "Does dim penawdau ar hyn o bryd.",
+  "spoken.outside": "Mae’n {temp} {unit} y tu allan.",
+  "spoken.rainChance": "Y siawns o law yw {chance} y cant.",
+  "spoken.tomorrow": "Yfory"
 }

@@ -45,7 +45,14 @@ with changes that aren't in the stable version yet.
 - **To try:** "hey canvas" from across the room and with music on; whether it
   wakes when nobody spoke to it; and a wake word of your own.
 
-## 5. Smaller things
+## 5. The weather, the temperature and the headlines, out loud
+
+- Ask "what's the weather" (or tomorrow's, or Saturday's), "what's the
+  temperature" or "read me the headlines", and the panel says it.
+- **To try:** with music on, which should pause and come back; "stop" while
+  it is reading; and one topic of your News tile, "read me the tech headlines".
+
+## 6. Smaller things
 
 - "The R matrix" and "the old matrix" are taken for the Art Matrix.
 

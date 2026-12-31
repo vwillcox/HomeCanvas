@@ -3078,5 +3078,14 @@
   "gestures.nothingToPlay": "Inget att spela",
   "gestures.voiceOff": "Röststyrning är av",
   "settings.multiFingerGestures": "Flerfingergester",
-  "settings.multiFingerGesturesHelp": "Två fingrar i sidled för ljusstyrka, upp och ner för huvudvolymen, ett tryck för att spela eller pausa. Tre fingrar nedåt för att släcka skärmen, uppåt för att lyssna, i sidled för att byta spår."
+  "settings.multiFingerGesturesHelp": "Två fingrar i sidled för ljusstyrka, upp och ner för huvudvolymen, ett tryck för att spela eller pausa. Tre fingrar nedåt för att släcka skärmen, uppåt för att lyssna, i sidled för att byta spår.",
+  "spoken.dayWeather": "{day}: {sky}.",
+  "spoken.feelsLike": "Det känns som {temp}.",
+  "spoken.headlines": "Här är rubrikerna.",
+  "spoken.headlinesTitle": "Rubriker",
+  "spoken.inside": "Inomhus är det {temp}.",
+  "spoken.noHeadlines": "Det finns inga rubriker just nu.",
+  "spoken.outside": "Det är {temp} {unit} ute.",
+  "spoken.rainChance": "Risken för regn är {chance} procent.",
+  "spoken.tomorrow": "I morgon"
 }
