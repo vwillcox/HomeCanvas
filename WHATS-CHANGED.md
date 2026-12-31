@@ -1,6 +1,6 @@
-# What's changed in test build 2.2.0-a
+# What's changed in test build 2.2.0-b
 
-This is the **`testing`** branch, **test build 2.2.0-a**: HomeCanvas 2.1.2
+This is the **`testing`** branch, **test build 2.2.0-b**: HomeCanvas 2.1.2
 with changes that aren't in the stable version yet.
 
 > **A testing version is unstable and still being tested.** It may not
