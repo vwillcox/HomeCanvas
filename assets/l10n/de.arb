@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Es läuft nichts",
   "gestures.nothingToPlay": "Nichts zum Abspielen",
   "gestures.voiceOff": "Sprachsteuerung ist aus",
+  "music.cannot": "{player} antwortet gerade nicht.",
+  "music.phone": "Das Handy",
   "settings.multiFingerGestures": "Mehrfinger-Gesten",
   "settings.multiFingerGesturesHelp": "Zwei Finger quer für die Helligkeit, hoch und runter für die Hauptlautstärke, ein Tippen zum Abspielen oder Pausieren. Drei Finger nach unten, um den Bildschirm auszuschalten, nach oben, um zuzuhören, quer, um den Titel zu wechseln.",
   "spoken.dayWeather": "{day}: {sky}.",

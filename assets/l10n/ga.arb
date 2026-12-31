@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Níl aon rud á sheinm",
   "gestures.nothingToPlay": "Níl aon rud le seinm",
   "gestures.voiceOff": "Tá rialú gutha múchta",
+  "music.cannot": "Níl {player} ag freagairt faoi láthair.",
+  "music.phone": "An fón",
   "settings.multiFingerGestures": "Gothaí il-mhéar",
   "settings.multiFingerGesturesHelp": "Dhá mhéar trasna don ghile, suas agus síos don phríomh-airde fuaime, tapáil chun seinm nó sos. Trí mhéar síos chun an scáileán a mhúchadh, suas chun éisteacht, trasna chun an rian a athrú.",
   "spoken.dayWeather": "{day}: {sky}.",

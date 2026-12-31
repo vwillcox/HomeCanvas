@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Niente in riproduzione",
   "gestures.nothingToPlay": "Niente da riprodurre",
   "gestures.voiceOff": "Il controllo vocale è disattivato",
+  "music.cannot": "{player} non risponde al momento.",
+  "music.phone": "Il telefono",
   "settings.multiFingerGestures": "Gesti a più dita",
   "settings.multiFingerGesturesHelp": "Due dita in orizzontale per la luminosità, in su e in giù per il volume generale, un tocco per riprodurre o mettere in pausa. Tre dita verso il basso per spegnere lo schermo, verso l'alto per ascoltare, in orizzontale per cambiare brano.",
   "spoken.dayWeather": "{day}: {sky}.",

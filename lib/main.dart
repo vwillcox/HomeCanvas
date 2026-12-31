@@ -60,6 +60,7 @@ import 'services/kiosk_browser.dart';
 import 'services/kiosk_control_service.dart';
 import 'services/kitchen.dart';
 import 'services/floatplane_site.dart';
+import 'services/music_players.dart';
 import 'services/nebula_site.dart';
 import 'services/video_link.dart';
 import 'services/video_player_service.dart';
@@ -68,7 +69,6 @@ import 'services/yt_dlp.dart';
 import 'services/camera_service.dart';
 import 'services/article_reader.dart';
 import 'services/config_service.dart';
-import 'services/playback_source.dart';
 import 'services/dashboard_service.dart';
 import 'services/feed_service.dart';
 import 'services/immich_service.dart';
@@ -171,15 +171,15 @@ void main() async {
     bluetoothPlaying = playing;
   });
 
+  // Everything that plays music, for a command to go to whichever played
+  // last. Made below, once Home Assistant's are there to be asked.
+  late final MusicPlayers music;
+
   // Internet radio for the Radio widget. Music already playing is paused
   // rather than talked over.
   final radio = RadioService(
     file: p.join(AppPaths.config, 'radio.json'),
-    onStart: () {
-      for (final PlaybackSource p in [spotify, nowPlaying]) {
-        if (p.available && p.now.isPlaying) unawaited(p.playPause());
-      }
-    },
+    onStart: () => unawaited(music.quietForRadio()),
   );
   unawaited(radio.load());
 
@@ -209,9 +209,7 @@ void main() async {
 
   // Reads a news article aloud, pausing whatever is playing while it does
   // and carrying it on afterwards — only if it was playing to begin with.
-  PlaybackSource? pausedForReading;
-  // The radio has no pause, so it is stopped and tuned in again after.
-  RadioStation? radioForReading;
+  Future<List<MusicPlayer>>? pausedForReading;
   final reader = ArticleReader(
     output: PiperSpeechOutput(speech),
     voiceFor: speech.voiceFor,
@@ -219,29 +217,10 @@ void main() async {
     // Nothing while Do Not Disturb is on — read at, not paused: turning it
     // off mid-article brings the voice straight back.
     volume: () => config.config.shareInbox.readerOut,
-    onStart: () {
-      if (radio.playing) {
-        radioForReading = radio.station;
-        unawaited(radio.stop());
-        return;
-      }
-      for (final PlaybackSource p in [spotify, nowPlaying]) {
-        if (p.available && p.now.isPlaying) {
-          pausedForReading = p;
-          unawaited(p.playPause());
-          return;
-        }
-      }
-    },
+    onStart: () => pausedForReading = music.quiet(),
     onEnd: () {
-      final station = radioForReading;
-      radioForReading = null;
-      if (station != null) unawaited(radio.play(station));
-      final p = pausedForReading;
+      unawaited(pausedForReading?.then(music.carryOn));
       pausedForReading = null;
-      if (p != null && p.available && !p.now.isPlaying) {
-        unawaited(p.playPause());
-      }
     },
   );
 
@@ -352,9 +331,7 @@ void main() async {
   final player = VideoPlayerService(config, ytDlp, sites)
     ..onStart = () {
       unawaited(radio.stop());
-      for (final PlaybackSource p in [spotify, nowPlaying]) {
-        if (p.available && p.now.isPlaying) unawaited(p.playPause());
-      }
+      unawaited(music.quiet());
     }
     ..start();
   screenIdle.videoPlaying = () => player.playing;
@@ -560,6 +537,20 @@ void main() async {
   };
 
   final homeAssistant = HomeAssistantService(config);
+  music = MusicPlayers(
+    radio: radio,
+    spotify: spotify,
+    phone: nowPlaying,
+    home: homeAssistant,
+    file: p.join(AppPaths.config, 'last-played.json'),
+    say: (words) {
+      final inbox = config.config.shareInbox;
+      if (!inbox.dndMuted) {
+        unawaited(speech.speak(words, volume: inbox.speechOut));
+      }
+    },
+  );
+  unawaited(music.load());
   dashboard.haEntities = homeAssistant.choices;
   // Widgets installed from a file in the editor. Drawn again as one is
   // installed or removed, so it is on the panel without a restart.
@@ -694,9 +685,7 @@ void main() async {
     stopPlaying: () async {
       await radio.stop();
       if (player.view != VideoView.closed) await player.close();
-      for (final PlaybackSource p in [spotify, nowPlaying]) {
-        if (p.available && p.now.isPlaying) await p.playPause();
-      }
+      await music.quiet();
     },
     screenOff: screenIdle.sleep,
     say: (text) {
@@ -732,6 +721,8 @@ void main() async {
     onWake: () {
       unawaited(screenIdle.wake());
       unawaited(_listeningBeep());
+      // What is playing, known by the time the rest has been said.
+      unawaited(music.refresh());
     },
   );
   config.addListener(voice.sync);
@@ -741,16 +732,10 @@ void main() async {
   unawaited(mainVolume.refresh());
 
   // Two and three fingers anywhere: see MultiFingerGestures. The music ones
-  // do what saying it would — the radio's while it plays, else Spotify's or
-  // the phone's — but not a recipe's: "next" said while cooking is its next
+  // do what saying it would, to whichever player played last — but not a recipe's: "next" said while cooking is its next
   // step, three fingers is still the next track.
-  GestureSaid? music(VoiceMusicAsk ask) =>
+  GestureSaid? musicSaid(VoiceMusicAsk ask) =>
       gestureSaid(runVoiceAction(VoiceMusic(ask), config, screenIdle, house));
-  bool musicPlaying() {
-    if (radio.playing) return true;
-    final PlaybackSource source = spotify.available ? spotify : nowPlaying;
-    return source.available && source.now.isPlaying;
-  }
 
   final gestures = GestureActions(
     brightness: () => brightness.level,
@@ -759,9 +744,9 @@ void main() async {
     readVolume: () => unawaited(mainVolume.refresh()),
     setVolume: mainVolume.set,
     playPause: () =>
-        music(musicPlaying() ? VoiceMusicAsk.pause : VoiceMusicAsk.play),
-    nextTrack: () => music(VoiceMusicAsk.next),
-    previousTrack: () => music(VoiceMusicAsk.previous),
+        musicSaid(music.playing ? VoiceMusicAsk.pause : VoiceMusicAsk.play),
+    nextTrack: () => musicSaid(VoiceMusicAsk.next),
+    previousTrack: () => musicSaid(VoiceMusicAsk.previous),
     screenOff: () => unawaited(screenIdle.sleep()),
     listen: voice.listenNow,
   );
@@ -784,6 +769,7 @@ void main() async {
         ChangeNotifierProvider.value(value: nowPlaying),
         ChangeNotifierProvider.value(value: spotify),
         ChangeNotifierProvider.value(value: radio),
+        Provider<MusicPlayers>.value(value: music),
         Provider(create: (_) => SevenFmService()),
         ChangeNotifierProvider.value(value: indoor),
         ChangeNotifierProvider.value(value: shareInbox),
@@ -897,8 +883,11 @@ void main() async {
         unawaited(config.save());
       },
       screenLit: screen.set,
-      voice: (heard) async =>
-          doHere(heard) ?? (await askHomeAssistant([heard]))?.answer,
+      voice: (heard) async {
+        // As the wake words would have: nobody said them here.
+        await music.refresh();
+        return doHere(heard) ?? (await askHomeAssistant([heard]))?.answer;
+      },
     ).start(),
   );
 }
@@ -1024,7 +1013,11 @@ String? runVoiceCommand(
     unawaited(KioskBrowser.focusKiosk());
     return cooking;
   }
-  final commands = voiceCommandsFor(config, home);
+  final commands = voiceCommandsFor(
+    config,
+    home,
+    players: context.read<MusicPlayers>().names,
+  );
   final action = commands.resolve(heard, guessPages: guessPages);
   if (action == null) return null;
   return runVoiceAction(action, config, screen, home, known: commands);
@@ -1032,13 +1025,17 @@ String? runVoiceCommand(
 
 /// The commands the panel knows now: its pages and wake words, its routines
 /// and what it can switch.
-VoiceCommands voiceCommandsFor(ConfigService config, HomeControl home) =>
-    VoiceCommands.of(
-      config.config.dashboard,
-      wake: config.config.screen.wakeWord,
-      routines: config.config.routines,
-      switchables: home.switchables(),
-    );
+VoiceCommands voiceCommandsFor(
+  ConfigService config,
+  HomeControl home, {
+  List<MusicName> players = const [],
+}) => VoiceCommands.of(
+  config.config.dashboard,
+  wake: config.config.screen.wakeWord,
+  routines: config.config.routines,
+  switchables: home.switchables(),
+  players: players,
+);
 
 /// Does [action] — what was said, worked out, or the same asked for another
 /// way: a gesture — and says what that was, or null when there was nothing
@@ -1110,61 +1107,27 @@ String? runVoiceAction(
       return _tell(context, config, topic, day: day, about: about);
     // Being read to, "stop" is that: the music is already paused for it, and
     // comes back.
-    case VoiceMusic(ask: VoiceMusicAsk.pause)
+    case VoiceMusic(ask: VoiceMusicAsk.pause, on: null)
         when context.read<ArticleReader>().active:
       unawaited(context.read<ArticleReader>().stop());
       return 'stopped reading';
-    // While the radio plays, "stop", "louder" and "next" are its.
-    case VoiceMusic(:final ask) when radio.playing:
-      switch (ask) {
-        case VoiceMusicAsk.pause || VoiceMusicAsk.mute:
-          unawaited(radio.stop());
-          return 'radio off';
-        case VoiceMusicAsk.louder || VoiceMusicAsk.quieter:
-          final up = ask == VoiceMusicAsk.louder;
-          unawaited(radio.setVolume(radio.volume + (up ? 10 : -10)));
-          return up ? 'louder' : 'quieter';
-        case VoiceMusicAsk.next:
-          return stepRadio(1);
-        case VoiceMusicAsk.previous:
-          return stepRadio(-1);
-        case VoiceMusicAsk.play || VoiceMusicAsk.unmute:
-          return 'playing';
-      }
-    case VoiceMusic(:final ask):
-      // Whatever the panel's own player would be showing: Spotify when it
-      // has something, a phone over Bluetooth otherwise.
-      final spotify = context.read<SpotifyService>();
-      final PlaybackSource music = spotify.available
-          ? spotify
-          : context.read<NowPlayingService>();
-      if (!music.available) return null;
-      final playing = music.now.isPlaying;
-      switch (ask) {
-        case VoiceMusicAsk.play:
-          if (!playing) unawaited(music.playPause());
-          return 'playing';
-        case VoiceMusicAsk.pause:
-          if (playing) unawaited(music.playPause());
-          return 'paused';
-        case VoiceMusicAsk.next:
-          unawaited(music.next());
-          return 'next track';
-        case VoiceMusicAsk.previous:
-          unawaited(music.previous());
-          return 'previous track';
-        case VoiceMusicAsk.louder || VoiceMusicAsk.quieter:
-          if (!music.hasVolume) return null;
-          final step = ask == VoiceMusicAsk.louder ? 0.1 : -0.1;
-          unawaited(music.setVolume((music.volume + step).clamp(0.0, 1.0)));
-          return ask == VoiceMusicAsk.louder ? 'louder' : 'quieter';
-        case VoiceMusicAsk.mute || VoiceMusicAsk.unmute:
-          if (!music.hasVolume) return null;
-          if (music.muted != (ask == VoiceMusicAsk.mute)) {
-            unawaited(music.toggleMute());
-          }
-          return ask == VoiceMusicAsk.mute ? 'muted' : 'unmuted';
-      }
+    // "Resume" is the pages' word too, for when no music was paused.
+    case VoiceMusic(ask: VoiceMusicAsk.resume, on: null)
+        when !context.read<MusicPlayers>().canResume:
+      return runVoiceAction(
+        const VoicePausePages(false),
+        config,
+        screen,
+        home,
+        known: commands,
+      );
+    case VoiceMusic(:final ask, :final on):
+      final here = commands.radioStationsHere;
+      return context.read<MusicPlayers>().run(
+        ask,
+        on: on,
+        stations: here.isEmpty ? radioStations : here,
+      );
     case VoiceKonami():
       KonamiOverlay.said.value++;
       return '+30 lives';

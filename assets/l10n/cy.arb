@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Dim byd yn chwarae",
   "gestures.nothingToPlay": "Dim byd i'w chwarae",
   "gestures.voiceOff": "Mae rheoli â llais i ffwrdd",
+  "music.cannot": "Dyw {player} ddim yn ateb ar hyn o bryd.",
+  "music.phone": "Y ffôn",
   "settings.multiFingerGestures": "Ystumiau aml-fys",
   "settings.multiFingerGesturesHelp": "Dau fys ar draws ar gyfer disgleirdeb, i fyny ac i lawr ar gyfer y brif lefel sain, tap i chwarae neu oedi. Tri bys i lawr i ddiffodd y sgrin, i fyny i wrando, ar draws i newid trac.",
   "spoken.dayWeather": "{day}: {sky}.",

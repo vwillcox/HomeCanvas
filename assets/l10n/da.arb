@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Intet afspilles",
   "gestures.nothingToPlay": "Intet at afspille",
   "gestures.voiceOff": "Stemmestyring er slået fra",
+  "music.cannot": "{player} svarer ikke lige nu.",
+  "music.phone": "Telefonen",
   "settings.multiFingerGestures": "Flerfingerbevægelser",
   "settings.multiFingerGesturesHelp": "To fingre på tværs for lysstyrke, op og ned for hovedlydstyrken, et tryk for at afspille eller sætte på pause. Tre fingre ned for at slukke skærmen, op for at lytte, på tværs for at skifte nummer.",
   "spoken.dayWeather": "{day}: {sky}.",

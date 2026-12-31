@@ -253,13 +253,13 @@ when you edit the dashboard the commands follow.
 | "next page", "next", "forward" | The next page |
 | "previous page", "back one", "page back" | The page before |
 | "hold", "stay here", "pause pages", "stop turning" | Stops the pages turning on their own |
-| "resume", "continue", "carry on", "start turning" | Lets them turn again |
+| "carry on", "continue", "resume pages", "start turning" | Lets them turn again. So does "resume", when no music was paused |
 | "dashboard" | Opens the dashboard |
 | "all pages", "show me every page", "overview", "zoom out" | Every page at once, each a picture of how it last looked, to touch the one you want; "back" puts it away |
 | "bring the news closer", "zoom in on the calendar", "make the weather bigger", "the stocks up close" | Turns to that widget's page and brings its tile close: it fills the screen, larger, to read from across the room |
 
 A page you ask for by name or number is **held** there until you say
-*"resume"* or tap the page dots. Otherwise the panel would turn away from it
+*"carry on"* or tap the page dots. Otherwise the panel would turn away from it
 before you'd read it.
 
 A tile brought close goes back with *"back"*, or by itself after two minutes,
@@ -291,12 +291,20 @@ their schedule right now are skipped.
 
 ### Music
 
-Asked of whatever is playing: Spotify, or a phone's music over Bluetooth.
+It goes to **whatever played last**: the radio, StreamingSoundtracks, Spotify,
+a phone or computer over Bluetooth, or a speaker of Music Assistant's (or
+another music speaker) in Home Assistant. If something is playing, that's the
+one. If nothing is, it's the one that stopped most recently, even if the panel
+has been restarted since.
 
 | Say | Does |
 |---|---|
-| "play", "play music", "unpause", "resume music" | Play |
-| "pause", "stop", "pause the music" | Pause |
+| "play", "resume", "play some music", "unpause" | Play, carrying on with what played last |
+| "pause", "stop", "pause the music" | Pause; the radio is switched off, and "play" tunes it in again |
+| "play some music on Music Assistant", "resume Spotify", "play music on my phone" | Plays that one instead, pausing whatever else the panel is playing |
+| "play StreamingSoundtracks", "play Radio 4" | Tunes the radio in to it. 1980s.FM, Adagio.FM, Death.FM and Entranced.FM work too |
+| "pause Spotify", "stop StreamingSoundtracks", "skip this song on Music Assistant" | The same for the one you name |
+| "play music on the bedroom speaker" | A Home Assistant speaker by its name. Say *music*, so it isn't mistaken for a television |
 | "skip", "next song", "next track" | Next track |
 | "previous song", "last track", "skip back" | Previous track |
 | "volume up", "louder", "turn it up" | 10% louder |
@@ -304,7 +312,15 @@ Asked of whatever is playing: Spotify, or a phone's music over Bluetooth.
 | "mute", "unmute" | Mute and unmute |
 
 *"Pause"* and *"stop"* on their own always mean the music. To stop the pages
-turning, say *"hold"*.
+turning, say *"hold"*. *"Resume"* means the music if some was paused in the
+last twelve hours, and the pages otherwise; *"carry on"* and *"resume pages"*
+always mean the pages.
+
+Music Assistant plays on the panel's own speaker, if it has one with
+"HomeCanvas" or the panel's host name in its name, and otherwise on the one
+that played last. With nothing in its queue it plays your favourites, or
+anything in your library if you have none. Home Assistant has to be set up in
+Settings.
 
 ### Photos
 

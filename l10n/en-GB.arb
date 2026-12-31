@@ -290,6 +290,8 @@
   "modules.refresh": "Refresh",
   "modules.settings": "Settings",
   "modules.tvRemote": "TV Remote",
+  "music.cannot": "{player} isn’t answering just now.",
+  "music.phone": "The phone",
   "noteTaker.actionCount": "{n} to do",
   "noteTaker.actions": "Actions",
   "noteTaker.afterwards": "Once the notes are written",

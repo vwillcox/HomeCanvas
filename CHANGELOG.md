@@ -33,6 +33,15 @@ Android apps on the panel, for the Android apps add-on.
   memory. A panel already set up for voice needs `bash
   ~/homecanvas/scripts/setup-voice.sh` run once to get it; until then it goes
   on as before.
+- **"Pause", "play" and "resume" go to whatever played last**: the radio,
+  Spotify, Bluetooth, or Music Assistant's speakers. Or name one: "play some
+  music on Music Assistant", "play StreamingSoundtracks", "pause Spotify".
+  "Resume" on its own used to mean the dashboard's pages, and still does when
+  no music was paused.
+- Music Assistant on the panel's speaker is paused for the radio, a video or
+  something read out, rather than played over.
+- With two devices connected over Bluetooth, the panel follows the one that is
+  playing, not the one that connected last.
 - **Ask for the weather, the temperature or the headlines, and hear them.**
   "What's the weather tomorrow?", "how cold is it?", "read me the tech
   headlines": the panel says it out loud, with the music paused, and "stop"

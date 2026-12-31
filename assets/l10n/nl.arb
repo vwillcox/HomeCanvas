@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Er speelt niets",
   "gestures.nothingToPlay": "Niets om af te spelen",
   "gestures.voiceOff": "Spraakbediening staat uit",
+  "music.cannot": "{player} reageert op dit moment niet.",
+  "music.phone": "De telefoon",
   "settings.multiFingerGestures": "Gebaren met meerdere vingers",
   "settings.multiFingerGesturesHelp": "Twee vingers dwars voor de helderheid, omhoog en omlaag voor het hoofdvolume, een tik om af te spelen of te pauzeren. Drie vingers omlaag om het scherm uit te zetten, omhoog om te luisteren, dwars om van nummer te wisselen.",
   "spoken.dayWeather": "{day}: {sky}.",

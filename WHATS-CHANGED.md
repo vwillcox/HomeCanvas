@@ -52,7 +52,18 @@ with changes that aren't in the stable version yet.
 - **To try:** with music on, which should pause and come back; "stop" while
   it is reading; and one topic of your News tile, "read me the tech headlines".
 
-## 6. Smaller things
+## 6. "Pause", "play" and "resume", for any player
+
+- They go to whatever played last: the radio, Spotify, Bluetooth or Music
+  Assistant. Or name one: "play some music on Music Assistant", "play
+  StreamingSoundtracks", "pause Spotify".
+- "Resume" used to let the pages turn again. It still does when no music was
+  paused; "carry on" always does.
+- **To try:** pause one player, start another by name, then say "pause" and
+  "play" and see that the second one answers. And music from Music Assistant
+  on the panel's speaker, which should pause while something is read out.
+
+## 7. Smaller things
 
 - "The R matrix" and "the old matrix" are taken for the Art Matrix.
 

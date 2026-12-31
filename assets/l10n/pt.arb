@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Nada a tocar",
   "gestures.nothingToPlay": "Nada para reproduzir",
   "gestures.voiceOff": "O controlo por voz está desligado",
+  "music.cannot": "{player} não responde de momento.",
+  "music.phone": "O telemóvel",
   "settings.multiFingerGestures": "Gestos com vários dedos",
   "settings.multiFingerGesturesHelp": "Dois dedos na horizontal para o brilho, para cima e para baixo para o volume geral, um toque para reproduzir ou pausar. Três dedos para baixo para desligar o ecrã, para cima para ouvir, na horizontal para mudar de faixa.",
   "spoken.dayWeather": "{day}: {sky}.",

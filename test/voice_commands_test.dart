@@ -316,7 +316,7 @@ void main() {
       ]) {
         expect(heard<VoicePausePages>(said).paused, isTrue);
       }
-      for (final said in ['resume', 'carry on', 'continue']) {
+      for (final said in ['resume pages', 'carry on', 'continue']) {
         expect(heard<VoicePausePages>(said).paused, isFalse);
       }
     });
@@ -416,6 +416,99 @@ void main() {
     expect(_panel().resolve('next page'), isA<VoiceTurnPage>());
     expect(_panel().resolve('turn it down'), isA<VoiceMusic>());
     expect(_panel().resolve('stop the music'), isA<VoiceMusic>());
+  });
+
+  group('music players by name', () {
+    final panel = VoiceCommands(
+      pageCount: 1,
+      pages: const [],
+      widgets: const [],
+      players: const [
+        MusicName('spotify', ['spotify']),
+        MusicName('phone', ['phone', 'bluetooth', 'Sam’s Pixel']),
+        MusicName('ma', ['music assistant', 'music assistance']),
+        MusicName('media_player.bed', ['Bedroom TV'], speaker: true),
+      ],
+    );
+    (VoiceMusicAsk, String?)? asked(String said) =>
+        switch (panel.resolve(said)) {
+          VoiceMusic(:final ask, :final on) => (ask, on),
+          _ => null,
+        };
+
+    test('none named: whichever played last', () {
+      expect(asked('hey canvas pause'), (VoiceMusicAsk.pause, null));
+      expect(asked('play'), (VoiceMusicAsk.play, null));
+      expect(asked('play some music'), (VoiceMusicAsk.play, null));
+      expect(asked('resume'), (VoiceMusicAsk.resume, null));
+      expect(asked('resume the music'), (VoiceMusicAsk.play, null));
+    });
+
+    test('one named', () {
+      for (final (said, ask, on) in [
+        ('play some music on Music Assistant', VoiceMusicAsk.play, 'ma'),
+        ('hey canvas play music assistant', VoiceMusicAsk.play, 'ma'),
+        ('put some music on on music assistant', VoiceMusicAsk.play, 'ma'),
+        ('turn on music assistant', VoiceMusicAsk.play, 'ma'),
+        ('turn off music assistant', VoiceMusicAsk.pause, 'ma'),
+        ('turn music assistant down', VoiceMusicAsk.quieter, 'ma'),
+        ('resume music assistance', VoiceMusicAsk.play, 'ma'),
+        ('pause spotify', VoiceMusicAsk.pause, 'spotify'),
+        ('skip this song on spotify', VoiceMusicAsk.next, 'spotify'),
+        ('play the music on my phone', VoiceMusicAsk.play, 'phone'),
+        ('pause Sam’s Pixel', VoiceMusicAsk.pause, 'phone'),
+        (
+          'play music on the bedroom tv',
+          VoiceMusicAsk.play,
+          'media_player.bed',
+        ),
+        (
+          'play music assistant on the bedroom tv',
+          VoiceMusicAsk.play,
+          'media_player.bed',
+        ),
+        (
+          'pause the music on the bedroom tv',
+          VoiceMusicAsk.pause,
+          'media_player.bed',
+        ),
+      ]) {
+        expect(asked(said), (ask, on), reason: said);
+      }
+    });
+
+    test('but a television is still a television', () {
+      expect(asked('turn off the bedroom tv'), isNull);
+      expect(asked('pause the bedroom tv'), isNull);
+      expect(asked('show spotify'), isNull);
+    });
+
+    test('StreamingSoundtracks, with no tile of it', () {
+      VoiceRadio radio(String said) => panel.resolve(said)! as VoiceRadio;
+      for (final said in [
+        'play streaming soundtracks',
+        'Hey canvas, play Streaming Sound Tracks.',
+        'put streaming soundtracks on',
+        'resume streaming soundtracks',
+        'play some soundtracks',
+      ]) {
+        expect(radio(said).ask, VoiceRadioAsk.play, reason: said);
+        expect(
+          panel.stationFor(radio(said).station!)?.name,
+          'StreamingSoundtracks.com',
+          reason: said,
+        );
+      }
+      for (final said in [
+        'stop streaming soundtracks',
+        'pause streaming soundtracks',
+        'turn off streaming soundtracks',
+        'pause the radio',
+      ]) {
+        expect(radio(said).ask, VoiceRadioAsk.stop, reason: said);
+      }
+      expect(panel.stationFor('adagio fm')?.name, 'Adagio.FM');
+    });
   });
 
   group('asked to be told out loud', () {

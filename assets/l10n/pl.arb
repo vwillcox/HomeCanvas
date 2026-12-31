@@ -3077,6 +3077,8 @@
   "gestures.nothingPlaying": "Nic nie gra",
   "gestures.nothingToPlay": "Nie ma czego odtworzyć",
   "gestures.voiceOff": "Sterowanie głosem jest wyłączone",
+  "music.cannot": "{player} w tej chwili nie odpowiada.",
+  "music.phone": "Telefon",
   "settings.multiFingerGestures": "Gesty wieloma palcami",
   "settings.multiFingerGesturesHelp": "Dwa palce w poprzek zmieniają jasność, w górę i w dół główną głośność, a stuknięcie odtwarza lub wstrzymuje. Trzy palce w dół wyłączają ekran, w górę włączają słuchanie, w poprzek zmieniają utwór.",
   "spoken.dayWeather": "{day}: {sky}.",

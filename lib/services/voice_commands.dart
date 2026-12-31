@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../addons/addon_host.dart';
 import '../dashboard/dashboard_model.dart';
 import '../dashboard/schedule.dart';
 import '../dashboard/widget_registry.dart';
 import 'news_mix.dart';
 import 'radio_stations.dart';
+import 'seven_fm.dart';
 import 'routines.dart';
 import 'wake_word.dart';
 
@@ -50,9 +53,13 @@ class VoiceCamera extends VoiceAction {
   final bool open;
 }
 
-/// What can be asked of whatever is playing: Spotify, or a phone's music.
+/// What can be asked of the music: whatever played last, or the player named.
 enum VoiceMusicAsk {
   play,
+
+  /// As [play], but the dashboard's pages when no music was paused: they are
+  /// let go with the same word.
+  resume,
   pause,
   next,
   previous,
@@ -63,8 +70,22 @@ enum VoiceMusicAsk {
 }
 
 class VoiceMusic extends VoiceAction {
-  const VoiceMusic(this.ask);
+  const VoiceMusic(this.ask, {this.on});
   final VoiceMusicAsk ask;
+
+  /// The [MusicName.id] of the player it was asked of, when one was named.
+  final String? on;
+}
+
+/// A music player and what it is called.
+class MusicName {
+  const MusicName(this.id, this.names, {this.speaker = false});
+  final String id;
+  final List<String> names;
+
+  /// Named for the thing it plays on, "Bedroom TV", which may be asked for
+  /// other things than music: only taken for this when music is said too.
+  final bool speaker;
 }
 
 /// What can be asked of the radio.
@@ -203,6 +224,7 @@ class VoiceCommands {
     WakeWord? wake,
     this.routines = const [],
     this.switchables = const [],
+    this.players = const [],
   }) : wake = wake ?? WakeWord(),
        _nameOf = nameOf ?? ((type) => WidgetRegistry.find(type)?.name),
        _now = now ?? DateTime.now();
@@ -213,6 +235,7 @@ class VoiceCommands {
     WakeWord? wake,
     List<HomeRoutine> routines = const [],
     List<Switchable> switchables = const [],
+    List<MusicName> players = const [],
   }) => VoiceCommands(
     pageCount: settings.pageCount,
     pages: settings.pages,
@@ -221,6 +244,7 @@ class VoiceCommands {
     wake: wake,
     routines: routines,
     switchables: switchables,
+    players: players,
   );
 
   final int pageCount;
@@ -232,6 +256,9 @@ class VoiceCommands {
 
   /// What the add-ons bring for "turn … on/off" to name: the PC.
   final List<Switchable> switchables;
+
+  /// The music players there are, for "pause Spotify" to name.
+  final List<MusicName> players;
 
   /// The words that wake the panel, to be passed over in what was said.
   final WakeWord wake;
@@ -405,6 +432,8 @@ class VoiceCommands {
     'stop radio': VoiceRadio(VoiceRadioAsk.stop),
     'radio off': VoiceRadio(VoiceRadioAsk.stop),
     'off radio': VoiceRadio(VoiceRadioAsk.stop),
+    'pause radio': VoiceRadio(VoiceRadioAsk.stop),
+    'resume radio': VoiceRadio(VoiceRadioAsk.play),
     'next station': VoiceRadio(VoiceRadioAsk.next),
     'change station': VoiceRadio(VoiceRadioAsk.next),
     'previous station': VoiceRadio(VoiceRadioAsk.previous),
@@ -466,7 +495,7 @@ class VoiceCommands {
     'stay here': VoicePausePages(true),
     'stay this page': VoicePausePages(true),
     'stop turning': VoicePausePages(true),
-    'resume': VoicePausePages(false),
+    'resume': VoiceMusic(VoiceMusicAsk.resume),
     'resume pages': VoicePausePages(false),
     'carry': VoicePausePages(false),
     'continue': VoicePausePages(false),
@@ -1009,9 +1038,13 @@ class VoiceCommands {
       for (final w in said)
         if (!_asking.contains(w) && !_filler.contains(w)) w,
     ];
+    final named = _namedMusic(said);
+    if (named != null) return named;
     if (asked.isEmpty) return null;
     final fixed =
         _fixed[asked.join(' ')] ??
+        // "Play some music."
+        _fixed[asked.where((w) => w != 'some').join(' ')] ??
         _fixed[asked.where((w) => w != 'page' && w != 'pages').join(' ')];
     if (fixed != null) return fixed;
 
@@ -1030,12 +1063,22 @@ class VoiceCommands {
     }
     // "Play Radio 4", "listen to six music" — but only a station there is:
     // "play the news" is still the news page.
-    if ((asked.first == 'play' || asked.first == 'listen') &&
-        asked.length > 1) {
-      final name = asked.skip(1).join(' ');
+    // "Resume StreamingSoundtracks" and "put Radio 4 on" are the same, and
+    // "stop Radio 4" the radio off.
+    final starts = _starts.contains(asked.first);
+    if ((starts || _stops.contains(asked.first)) && asked.length > 1) {
+      final name = asked.skip(1).where((w) => w != 'some').join(' ');
       if (stationFor(name) != null) {
-        return VoiceRadio(VoiceRadioAsk.play, name);
+        return starts
+            ? VoiceRadio(VoiceRadioAsk.play, name)
+            : const VoiceRadio(VoiceRadioAsk.stop);
       }
+    }
+    final whole = asked.where((w) => w != 'off' && w != 'some').join(' ');
+    if ((said.first == 'put' || said.first == 'turn') &&
+        stationFor(whole, whole: true) != null) {
+      if (asked.contains('off')) return const VoiceRadio(VoiceRadioAsk.stop);
+      if (said.contains('on')) return VoiceRadio(VoiceRadioAsk.play, whole);
     }
 
     if (!pages) return null;
@@ -1219,6 +1262,92 @@ class VoiceCommands {
     return best;
   }
 
+  static const _starts = {'play', 'listen', 'start', 'resume', 'tune'};
+  static const _stops = {'stop', 'pause'};
+
+  /// Said with a player's name, what each asks of it. The rest of what can
+  /// be said of music is in [_fixed].
+  static const _ofPlayer = {
+    'resume': VoiceMusicAsk.play,
+    'start': VoiceMusicAsk.play,
+    'continue': VoiceMusicAsk.play,
+    'carry': VoiceMusicAsk.play,
+    'listen': VoiceMusicAsk.play,
+    'listen music': VoiceMusicAsk.play,
+    'resume song': VoiceMusicAsk.play,
+    'off': VoiceMusicAsk.pause,
+    'music off': VoiceMusicAsk.pause,
+    'off music': VoiceMusicAsk.pause,
+    'next': VoiceMusicAsk.next,
+    'previous': VoiceMusicAsk.previous,
+    'back': VoiceMusicAsk.previous,
+    'up': VoiceMusicAsk.louder,
+    'down': VoiceMusicAsk.quieter,
+  };
+
+  /// "Play some music on Music Assistant", "pause Spotify", "skip this song
+  /// on the phone", "play music on the bedroom TV": what is asked of the
+  /// player named. Null when none is, or nothing a player does is asked.
+  VoiceMusic? _namedMusic(List<String> said) {
+    var rest = said;
+    MusicName? service, speaker;
+    for (final player in players) {
+      if ((player.speaker ? speaker : service) != null) continue;
+      for (final name in player.names) {
+        final without = _without(rest, words(name));
+        if (without == null) continue;
+        rest = without;
+        player.speaker ? speaker = player : service = player;
+        break;
+      }
+    }
+    final on = speaker ?? service;
+    if (on == null) return null;
+    const music = {'music', 'song', 'songs', 'track', 'tune', 'volume'};
+    if (service == null && !rest.any(music.contains)) return null;
+    final asked = [
+      for (final w in rest)
+        if (!_asking.contains(w) &&
+            !_filler.contains(w) &&
+            w != 'some' &&
+            w != 'playing')
+          w,
+    ].join(' ');
+    // "Turn Spotify on", "put some music on on Spotify".
+    final switched =
+        rest.contains('on') && (rest.contains('turn') || rest.contains('put'));
+    final ask = (asked.isEmpty || asked == 'music') && switched
+        ? VoiceMusicAsk.play
+        : _ofPlayer[asked] ??
+              switch (_fixed[asked]) {
+                VoiceMusic(:final ask) => ask,
+                _ => null,
+              };
+    return ask == null ? null : VoiceMusic(ask, on: on.id);
+  }
+
+  /// [said] less [name] and what joins it on — "on the" — or null when it is
+  /// not in there.
+  static List<String>? _without(List<String> said, List<String> name) {
+    if (name.isEmpty) return null;
+    for (var at = 0; at + name.length <= said.length; at++) {
+      if (!listEquals(said.sublist(at, at + name.length), name)) continue;
+      var from = at;
+      bool before(Set<String> joins) =>
+          from > 0 && joins.contains(said[from - 1]);
+      while (before(const {'the', 'my', 'our'})) {
+        from--;
+      }
+      // The "on" of "turn on Spotify" is what is asked, not a join.
+      if (before(const {'on', 'in', 'from', 'with', 'using', 'via', 'to'}) &&
+          !(from == 2 && (said.first == 'turn' || said.first == 'put'))) {
+        from--;
+      }
+      return [...said.sublist(0, from), ...said.sublist(at + name.length)];
+    }
+    return null;
+  }
+
   /// The stations of the dashboard's Radio tiles, in order.
   List<RadioStation> get radioStationsHere => [
     for (final w in widgets)
@@ -1228,8 +1357,11 @@ class VoiceCommands {
   /// The station [said] names: one of the Radio tiles' first, by any part
   /// of its name, then any in the catalogue by the whole of it — or "play
   /// the news" would be NPR News.
-  RadioStation? stationFor(String said) =>
-      matchRadioStation(said, radioStationsHere) ??
+  /// StreamingSoundtracks and its sisters are always there to ask for, as
+  /// their own tile plays them. With [whole], only a name said in full.
+  RadioStation? stationFor(String said, {bool whole = false}) =>
+      matchRadioStation(said, radioStationsHere, whole: whole) ??
+      sevenStationNamed(said)?.radio ??
       matchRadioStation(said, radioStations, whole: true);
 
   /// Every phrase the dashboard answers to as it stands — for a listener
