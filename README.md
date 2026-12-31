@@ -1,6 +1,6 @@
 # HomeCanvas
 
-> **This is the `testing` branch, test build 2.2.0-c:** see
+> **This is the `testing` branch, test build 2.2.0-d:** see
 > [what's changed](WHATS-CHANGED.md). It's unstable; for the stable
 > version, use [`main`](https://github.com/vwillcox/HomeCanvas).
 

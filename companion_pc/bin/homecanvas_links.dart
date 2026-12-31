@@ -4,7 +4,7 @@ import 'package:homecanvas_links/collector.dart';
 import 'package:homecanvas_links/desktop.dart';
 import 'package:homecanvas_links/store.dart';
 
-const version = '2.2.0-c';
+const version = '2.2.0-d';
 
 const usage =
     '''
