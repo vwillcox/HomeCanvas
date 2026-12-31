@@ -33,6 +33,9 @@ Android apps on the panel, for the Android apps add-on.
   memory. A panel already set up for voice needs `bash
   ~/homecanvas/scripts/setup-voice.sh` run once to get it; until then it goes
   on as before.
+- **The TV's inputs by voice.** "Switch the TV to HDMI 2", "HDMI one", "change
+  the input to the PlayStation", "watch live TV"; a TV that's off is switched
+  on first. "The smart TV" and "the Hisense" now mean the TV in Settings.
 - **"Pause", "play" and "resume" go to whatever played last**: the radio,
   Spotify, Bluetooth, or Music Assistant's speakers. Or name one: "play some
   music on Music Assistant", "play StreamingSoundtracks", "pause Spotify".

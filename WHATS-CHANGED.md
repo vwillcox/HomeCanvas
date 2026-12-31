@@ -63,7 +63,14 @@ with changes that aren't in the stable version yet.
   "play" and see that the second one answers. And music from Music Assistant
   on the panel's speaker, which should pause while something is read out.
 
-## 7. Smaller things
+## 7. The TV's inputs, by voice
+
+- "Switch the TV to HDMI 2", "HDMI one", "watch live TV", or an input by the
+  name of what's plugged into it. The TV comes on first if it's off.
+- "The smart TV" and "the Hisense" are the TV in Settings.
+- **To try:** each input, and one of them with the TV off to begin with.
+
+## 8. Smaller things
 
 - "The R matrix" and "the old matrix" are taken for the Art Matrix.
 

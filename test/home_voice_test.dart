@@ -13,7 +13,28 @@ import 'package:home_canvas/services/vidaa_client.dart';
 import 'package:home_canvas/services/voice_commands.dart';
 import 'package:home_canvas/services/wake_on_lan.dart';
 
+/// The inputs as a real set lists them.
+final _inputs = TvSource.listIn(
+  jsonEncode([
+    for (final (id, name, device) in [
+      ('TV', 'TV', ''),
+      ('284', 'VIDAA tv', ''),
+      ('HDMI1', 'HDMI1', 'Bedroom TV'),
+      ('HDMI2', 'HDMI2', 'PlayStation'),
+      ('HDMI3', 'HDMI3', 'AUDIO'),
+      ('AVS', 'AV', ''),
+    ])
+      {'sourceid': id, 'displayname': name, 'displayname2': device},
+  ]),
+);
+
+String? _input(String heard) {
+  final a = _panel().resolve('hey canvas $heard');
+  return a is VoiceTvInput ? a.input.id : null;
+}
+
 VoiceCommands _panel({List<HomeRoutine>? routines}) => VoiceCommands(
+  tvInputs: _inputs,
   pageCount: 2,
   pages: const [
     DashboardPage(name: 'Main'),
@@ -141,6 +162,107 @@ void main() {
       );
       // "On and off" is no answer.
       expect(_switched('hey canvas turn the lights on and off'), isNull);
+    });
+  });
+
+  group('the TV’s inputs, by voice', () {
+    test('it by its other names', () {
+      for (final tv in [
+        'smart tv',
+        'the Hisense',
+        'the HiSense TV',
+        'the high sense tv',
+        'the hi-sense',
+        'the hisense smart tv',
+      ]) {
+        expect(_switched('hey canvas turn $tv off'), 'tv off', reason: tv);
+        expect(_switched('hey canvas turn on $tv'), 'tv on', reason: tv);
+      }
+    });
+
+    test('by number, said and heard however', () {
+      for (final said in [
+        'switch the tv to HDMI 2',
+        'switch to HDMI two.',
+        'HDMI2',
+        'H.D.M.I. 2',
+        'hdmi to',
+        'change the tv input to hdmi 2',
+        'put the Hisense on HDMI number two please',
+        'put hdmi 2 on the telly',
+        'set the smart tv to hdmi input 2',
+      ]) {
+        expect(_input(said), 'HDMI2', reason: said);
+      }
+      expect(_input('switch the tv to hdmi one'), 'HDMI1');
+      expect(_input('turn the tv to hdmi three'), 'HDMI3');
+    });
+
+    test('by name', () {
+      expect(_input('switch the tv to the PlayStation'), 'HDMI2');
+      expect(_input('put the tv on the playstation'), 'HDMI2');
+      expect(_input('playstation input'), 'HDMI2');
+      expect(_input('switch to the playstation'), isNull);
+      expect(_input('change the input to the bedroom tv'), 'HDMI1');
+      expect(_input('switch the tv to a v'), 'AVS');
+      expect(_input('switch the tv to the vidaa tv'), '284');
+      expect(_input('switch the tv to live tv'), 'TV');
+      expect(_input('watch live tv'), 'TV');
+      expect(_input('switch the tv to the aerial'), 'TV');
+    });
+
+    test('what is not one is what it was', () {
+      for (final said in [
+        'turn the bedroom tv on',
+        'turn the bedroom tv off',
+        'switch the bedroom tv to hdmi 2',
+        'turn the tv audio on',
+        'turn the tv on',
+        'is hdmi 2 on',
+        'turn hdmi 2 off',
+        'switch the tv to hdmi 5',
+        'turn on the bedroom tv and the tv',
+      ]) {
+        expect(_input(said), isNull, reason: said);
+      }
+      expect(_switched('hey canvas turn the tv on'), 'tv on');
+      expect(_panel().resolve('hey canvas turn the bedroom tv on'), isNull);
+    });
+
+    test('none named is the remote, with them all', () {
+      expect(
+        _panel().resolve('hey canvas change the tv input'),
+        isA<VoiceGo>().having((g) => g.place, 'place', VoicePlace.remote),
+      );
+    });
+
+    test('said at once, done after, and what went wrong said', () async {
+      final did = <String>[], said = <String>[];
+      var answer = TvSwitch.done;
+      HomeControl control({bool ready = true}) => HomeControl(
+        tvReady: () => ready,
+        tv: (_) async => TvSwitch.done,
+        tvInputs: () => _inputs,
+        tvInput: (id) async {
+          did.add(id);
+          return answer;
+        },
+        assistReady: () => false,
+        assist: (_) async => null,
+        stopPlaying: () async {},
+        screenOff: () async {},
+        say: said.add,
+      );
+      final two = _inputs.firstWhere((i) => i.id == 'HDMI2');
+      expect(control().switchTvInput(two), 'TV on HDMI 2, PlayStation');
+      await Future<void>.delayed(Duration.zero);
+      expect(did, ['HDMI2']);
+      expect(said, isEmpty);
+      answer = TvSwitch.ignored;
+      control().switchTvInput(two);
+      await Future<void>.delayed(Duration.zero);
+      expect(said, ["The TV didn't change input."]);
+      expect(control(ready: false).switchTvInput(two), isNull);
     });
   });
 

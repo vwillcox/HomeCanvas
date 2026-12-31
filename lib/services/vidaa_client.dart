@@ -99,6 +99,16 @@ class TvSource {
 
   static bool _flag(Object? v) => v == 1 || v == '1' || v == true;
 
+  /// The inputs in [payload], a source list as the TV sends it. Throws if it
+  /// is not JSON.
+  static List<TvSource> listIn(String payload, {String? currentId}) {
+    final list = jsonDecode(payload);
+    return [
+      if (list is List)
+        for (final e in list) ?parse(e, currentId: currentId),
+    ];
+  }
+
   static TvSource? parse(Object? entry, {String? currentId}) {
     if (entry is! Map) return null;
     final id = '${entry['sourceid'] ?? ''}';
@@ -430,13 +440,7 @@ class VidaaClient {
 
   bool _parseSourceList(String payload) {
     try {
-      final list = jsonDecode(payload);
-      if (list is! List) return false;
-      final parsed = <TvSource>[];
-      for (final e in list) {
-        final s = TvSource.parse(e, currentId: state.sourceId);
-        if (s != null) parsed.add(s);
-      }
+      final parsed = TvSource.listIn(payload, currentId: state.sourceId);
       // An empty reply is not an answer — keeping the previous list beats
       // blanking the inputs because one poll came back short.
       if (parsed.isEmpty) return false;

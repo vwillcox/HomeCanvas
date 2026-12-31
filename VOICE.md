@@ -410,6 +410,8 @@ has no forecast.
 | Say | Does |
 |---|---|
 | "turn the TV on", "TV off", "switch off the telly" | Switches the television in **Settings → TV** on or off |
+| "switch the TV to HDMI 2", "HDMI one", "change the input to the PlayStation", "watch live TV" | Puts the TV on that input, switching it on first if it's off |
+| "change the TV input" | The dashboard's TV remote, full screen, to pick one |
 | "turn the lights off", "lights on", "lights out" | Every light Home Assistant's Assist can see |
 | "turn the TV and the lights off" | Both |
 | "turn the PC off", "switch on the computer", "turn the study PC on" | A computer running the HomeCanvas helper, with the **PC control** add-on: see below |
@@ -426,6 +428,14 @@ it has to, even with no TV tile on screen, and reads whether the set is on
 from what it reports. A set switched off beyond standby, which answers
 nothing, gets a Wake-on-LAN packet. The panel learns the set's hardware
 address the first time it reaches it, so there's nothing to set up.
+*"The smart TV"* and *"the Hisense"* are this television too.
+
+**Its inputs** are the ones on the TV remote, by number or by the name the set
+gives what's plugged in. If you've never seen any there, tap refresh on the
+remote's inputs once. A device's name needs the TV or the input said with it:
+*"switch the TV to the PlayStation"*. *"Turn the bedroom TV on"* still goes to
+Home Assistant, even if the set calls one of its inputs that. If the set
+doesn't change, the panel says *"The TV didn't change input."*
 
 **The lights** go to Home Assistant's Assist as *"turn off all the lights"*.
 That's every light exposed to it (**Settings → Voice assistants → Expose**),

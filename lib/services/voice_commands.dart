@@ -8,6 +8,7 @@ import 'news_mix.dart';
 import 'radio_stations.dart';
 import 'seven_fm.dart';
 import 'routines.dart';
+import 'vidaa_client.dart' show TvSource;
 import 'wake_word.dart';
 
 /// What the panel was asked to do, out loud.
@@ -146,6 +147,12 @@ class VoiceSwitch extends VoiceAction {
   final Map<String, String?> others;
 }
 
+/// Put the television on [input], switching it on first if it is off.
+class VoiceTvInput extends VoiceAction {
+  const VoiceTvInput(this.input);
+  final TvSource input;
+}
+
 /// The Art Matrix's display to [level] percent, 1 to 100, which puts it on
 /// as well: "Art Matrix brightness 40", "set the Art Matrix to forty
 /// percent".
@@ -225,6 +232,7 @@ class VoiceCommands {
     this.routines = const [],
     this.switchables = const [],
     this.players = const [],
+    this.tvInputs = const [],
   }) : wake = wake ?? WakeWord(),
        _nameOf = nameOf ?? ((type) => WidgetRegistry.find(type)?.name),
        _now = now ?? DateTime.now();
@@ -236,6 +244,7 @@ class VoiceCommands {
     List<HomeRoutine> routines = const [],
     List<Switchable> switchables = const [],
     List<MusicName> players = const [],
+    List<TvSource> tvInputs = const [],
   }) => VoiceCommands(
     pageCount: settings.pageCount,
     pages: settings.pages,
@@ -245,6 +254,7 @@ class VoiceCommands {
     routines: routines,
     switchables: switchables,
     players: players,
+    tvInputs: tvInputs,
   );
 
   final int pageCount;
@@ -259,6 +269,10 @@ class VoiceCommands {
 
   /// The music players there are, for "pause Spotify" to name.
   final List<MusicName> players;
+
+  /// The television's inputs, for "switch the TV to HDMI 2" to name: none
+  /// without a television in Settings.
+  final List<TvSource> tvInputs;
 
   /// The words that wake the panel, to be passed over in what was said.
   final WakeWord wake;
@@ -589,7 +603,10 @@ class VoiceCommands {
     if (level != null) return level;
     final mute = _artMatrixMuteOf(said);
     if (mute != null) return mute;
-    return _switchOf(said, switchables: switchables) ?? _tellOf(said);
+    said = _tvNamed(said);
+    return _tvInputOf(said) ??
+        _switchOf(said, switchables: switchables) ??
+        _tellOf(said);
   }
 
   static const _tellWords = {
@@ -676,6 +693,131 @@ class VoiceCommands {
 
   static const _tvWords = {'tv', 'television', 'telly', 'tele', 'telley'};
   static const _lightWords = {'light', 'lights'};
+
+  /// [said] with the television's other names as "tv" — "the smart TV", "the
+  /// Hisense", which a recogniser may make "high sense" — and what it may
+  /// make of "HDMI 2" and "AV" put right.
+  static List<String> _tvNamed(List<String> said) => said
+      .join(' ')
+      .replaceAll(
+        RegExp(r'\b(hi|high|hy) ?(sense|sence|sens)\b|\bhissense\b'),
+        'hisense',
+      )
+      .replaceAllMapped(
+        RegExp(r'\b(?:smart |hisense )+(tv|television|telly|tele|telley)\b'),
+        (m) => m[1]!,
+      )
+      .replaceAll(RegExp(r'\bhisense\b'), 'tv')
+      .replaceAllMapped(
+        RegExp(r'\bh ?d ?m ?i(?: ?([0-9]))?\b'),
+        (m) => 'hdmi ${m[1] ?? ''}'.trim(),
+      )
+      .replaceAll(RegExp(r'\ba v\b'), 'av')
+      .split(' ');
+
+  static const _inputWords = {'input', 'inputs', 'source', 'sources'};
+
+  /// What may come with an input's name, besides the asking and the filler.
+  static const _inputLoose = {
+    'change', 'set', 'select', 'choose', 'use', 'swap', 'flip', 'watch', //
+    'onto', 'in', 'back', 'it', 'port', 'number', 'socket',
+  };
+
+  /// An input's number, as it may be heard after "HDMI".
+  static const _inputNumbers = {
+    '1': 1, 'one': 1, 'won': 1, //
+    '2': 2, 'two': 2, 'to': 2, 'too': 2,
+    '3': 3, 'three': 3, 'free': 3, 'tree': 3,
+    '4': 4, 'four': 4, 'for': 4,
+    '5': 5, 'five': 5,
+  };
+
+  /// What the aerial's own input, only "TV" to the set, is called.
+  static const _liveTv = {
+    'live tv', 'live television', 'aerial', 'antenna', 'tuner', 'freeview', //
+  };
+
+  /// "Switch the TV to HDMI 2", "HDMI one", "change the input to the
+  /// PlayStation": the television put on one of [tvInputs]. An input's name
+  /// alone is not enough, as the device on it may be asked for other things:
+  /// "turn the bedroom TV on". "Change the TV input", with none named, is the
+  /// remote, which has them all. Null for anything else said with it.
+  VoiceAction? _tvInputOf(List<String> said) {
+    if (tvInputs.isEmpty) return null;
+    bool loose(List<String> rest) => rest.every(
+      (w) =>
+          _asking.contains(w) ||
+          _filler.contains(w) ||
+          _tvWords.contains(w) ||
+          _inputWords.contains(w) ||
+          _inputLoose.contains(w),
+    );
+    final hdmi = said.indexOf('hdmi');
+    if (hdmi >= 0) {
+      var at = hdmi + 1;
+      while (at < said.length &&
+          const {'input', 'port', 'number', 'socket'}.contains(said[at])) {
+        at++;
+      }
+      final number = at < said.length ? _inputNumbers[said[at]] : null;
+      if (number == null) return null;
+      if (!loose([...said.take(hdmi), ...said.skip(at + 1)])) return null;
+      for (final input in tvInputs) {
+        if (words(input.name).join() == 'hdmi$number') {
+          return VoiceTvInput(input);
+        }
+      }
+      return null;
+    }
+
+    // The longest name said: "PlayStation 5" before "PlayStation".
+    (TvSource, int)? best;
+    for (final input in tvInputs) {
+      final live = _tvWords.contains(input.name.trim().toLowerCase());
+      for (final name in {
+        if (live) ..._liveTv else input.name,
+        input.deviceName,
+      }) {
+        final want = _tvNamed(words(name));
+        // Not a name that is only "tv" or "HDMI 1": those are read above.
+        if (want.join().isEmpty || loose(want) || want.first == 'hdmi') {
+          continue;
+        }
+        for (var i = 0; i + want.length <= said.length; i++) {
+          final end = i + want.length;
+          if (!listEquals(said.sublist(i, end), want)) continue;
+          final before = said.sublist(0, i);
+          final rest = [...before, ...said.sublist(end)];
+          if (!loose(rest)) continue;
+          if (!(live && _liveTv.contains(name))) {
+            bool ofTv(String w) =>
+                _tvWords.contains(w) || _inputWords.contains(w);
+            if (!rest.any(ofTv)) continue;
+            while (before.isNotEmpty &&
+                const {'the', 'my', 'a'}.contains(before.last)) {
+              before.removeLast();
+            }
+            final joined =
+                before.isNotEmpty &&
+                (const {'to', 'onto'}.contains(before.last) ||
+                    _inputWords.contains(before.last) ||
+                    // "Put the TV on the PlayStation", but not "turn on the
+                    // bedroom TV and the TV".
+                    (before.last == 'on' && before.any(ofTv)));
+            final named = end < said.length && _inputWords.contains(said[end]);
+            if (!joined && !named) continue;
+          }
+          if (best == null || want.length > best.$2) {
+            best = (input, want.length);
+          }
+        }
+      }
+    }
+    if (best != null) return VoiceTvInput(best.$1);
+    return said.any(_inputWords.contains) && loose(said)
+        ? const VoiceGo(VoicePlace.remote)
+        : null;
+  }
 
   /// The Art Matrix by name: "art matrix", made one word by
   /// [_artMatrixJoined], and "Arty", its name on the network, as a

@@ -6,6 +6,7 @@ import '../addons/addon_host.dart' show Switchable;
 import 'art_matrix_service.dart' show ArtMatrixResult;
 import 'routines.dart';
 import 'tv_service.dart' show TvSwitch;
+import 'vidaa_client.dart' show TvSource;
 import 'voice_commands.dart' show HomeThing;
 
 /// Does what "turn the TV off", "lights on" and "I'm going to bed" ask for:
@@ -24,6 +25,8 @@ class HomeControl {
     required this.stopPlaying,
     required this.screenOff,
     required this.say,
+    this.tvInputs = _noInputs,
+    this.tvInput = _noInput,
     this.switchables = _noSwitchables,
     this.artMatrixReady = _never,
     this.artMatrix = _noArtMatrix,
@@ -44,6 +47,8 @@ class HomeControl {
   static Future<List<String>?> _noLights(List<String> keep) =>
       Future.value(null);
   static Future<bool?> _noAnswer(RoutineQuestion q) => Future.value(null);
+  static List<TvSource> _noInputs() => const [];
+  static Future<TvSwitch> _noInput(String id) async => TvSwitch.notSetUp;
   static List<Switchable> _noSwitchables() => const [];
   static Future<ArtMatrixResult> _noArtMatrix(bool on) async =>
       ArtMatrixResult.notSetUp;
@@ -55,6 +60,12 @@ class HomeControl {
 
   /// Switches the television: see `TvService.setPower`.
   final Future<TvSwitch> Function(bool on) tv;
+
+  /// The television's inputs: see `TvService.knownInputs`.
+  final List<TvSource> Function() tvInputs;
+
+  /// Puts the television on an input, by its id: see `TvService.setInput`.
+  final Future<TvSwitch> Function(String id) tvInput;
 
   /// Whether Home Assistant is set up: the lights, and a routine's own
   /// requests, go through its Assist.
@@ -168,6 +179,26 @@ class HomeControl {
     for (final p in problems.nonNulls) {
       say(p);
     }
+  }
+
+  /// Puts the television on [input], and says what that is — "TV on HDMI 2" —
+  /// or null when there is none set up here.
+  String? switchTvInput(TvSource input) {
+    if (!tvReady()) return null;
+    unawaited(() async {
+      final problem = await _tvAsked(
+        'to ${input.id}',
+        () => tvInput(input.id),
+        quietIfGone: false,
+      );
+      if (problem != null) say(problem);
+    }());
+    final device = input.deviceName.trim();
+    final name = input.name.replaceFirstMapped(
+      RegExp(r'^HDMI(\d)$', caseSensitive: false),
+      (m) => 'HDMI ${m[1]}',
+    );
+    return 'TV on $name${device.isEmpty ? '' : ', $device'}';
   }
 
   /// Sets the Art Matrix to [level] percent, 1 to 100, which puts it on as
@@ -374,21 +405,31 @@ class HomeControl {
   }
 
   /// The television switched; what to say about it if it went wrong.
-  Future<String?> _tv(bool on, {required bool quietIfGone}) async {
+  Future<String?> _tv(bool on, {required bool quietIfGone}) =>
+      _tvAsked(on ? 'on' : 'off', () => tv(on), quietIfGone: quietIfGone);
+
+  /// The television asked something by [ask] — [what], for the log — and what
+  /// to say about it if it went wrong.
+  Future<String?> _tvAsked(
+    String what,
+    Future<TvSwitch> Function() ask, {
+    required bool quietIfGone,
+  }) async {
     final TvSwitch result;
     try {
-      result = await tv(on);
+      result = await ask();
     } catch (e) {
       debugPrint('Home: TV: $e');
       return "Couldn't reach the TV.";
     }
-    debugPrint('Home: TV ${on ? 'on' : 'off'}: ${result.name}');
+    debugPrint('Home: TV $what: ${result.name}');
     return switch (result) {
       TvSwitch.done || TvSwitch.already || TvSwitch.woken => null,
       TvSwitch.unreachable when quietIfGone => null,
       TvSwitch.unreachable => "The TV isn't answering.",
       TvSwitch.unknown =>
         "The TV wouldn't say whether it was on, so I left it.",
+      TvSwitch.ignored => "The TV didn't change input.",
       TvSwitch.needsPairing =>
         'The TV needs pairing again: in Settings, under TV.',
       TvSwitch.notSetUp => null,

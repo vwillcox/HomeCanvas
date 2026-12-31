@@ -672,6 +672,8 @@ void main() async {
     switchables: () => abilities.switchables,
     tvReady: () => config.config.tv.isConfigured,
     tv: tv.setPower,
+    tvInputs: () => tv.knownInputs,
+    tvInput: tv.setInput,
     artMatrixReady: () => config.config.artMatrix.isConfigured,
     artMatrix: artMatrix.setPower,
     artMatrixBrightness: artMatrix.setBrightness,
@@ -1034,6 +1036,7 @@ VoiceCommands voiceCommandsFor(
   wake: config.config.screen.wakeWord,
   routines: config.config.routines,
   switchables: home.switchables(),
+  tvInputs: home.tvInputs(),
   players: players,
 );
 
@@ -1057,6 +1060,7 @@ String? runVoiceAction(
   // bed" — changes nothing on screen, so whatever is in front stays there;
   // and a routine for bed is about to put the screen out.
   if (action is! VoiceSwitch &&
+      action is! VoiceTvInput &&
       action is! VoiceRoutine &&
       action is! VoiceArtMatrixBrightness &&
       action is! VoiceArtMatrixMute) {
@@ -1080,6 +1084,8 @@ String? runVoiceAction(
   switch (action) {
     case VoiceSwitch(:final things, :final on, :final others):
       return home.switchThings(things, on: on, others: others);
+    case VoiceTvInput(:final input):
+      return home.switchTvInput(input);
     case VoiceArtMatrixBrightness(:final level):
       return home.setArtMatrixBrightness(level);
     case VoiceArtMatrixMute(:final muted):
