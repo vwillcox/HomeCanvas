@@ -375,7 +375,7 @@ it instead.
 | "what's the weather", "weather", "will it rain today" | The weather now, today's high and low, and when rain is likely |
 | "what's the weather tomorrow", "what's Saturday's weather" | That day's, up to six days ahead |
 | "what's the temperature", "temp", "how cold is it" | How warm it is outside, what it feels like, and inside too with an indoor sensor set up |
-| "headlines", "read me the news", "what's in the news" | The top five headlines from your News tiles |
+| "headlines", "read me the news", "what's in the news" | The top five headlines from your News tiles, or from BBC News if you have none |
 | "read me the tech headlines" | The same from one topic, by its name in the News tile |
 | "stop" | Stops the reading |
 
@@ -387,7 +387,7 @@ weather is for the place in **Settings → Weather**.
 *"news"* on its own to the News page, and *"weather forecast"* on its own
 opens the full-screen forecast. The temperature somewhere else, *"indoors"* or
 *"in the bedroom"*, is asked of Home Assistant. So is the weather if the panel
-has no forecast, and the headlines if it has no News tile.
+has no forecast.
 
 ## The TV, the lights and routines
 

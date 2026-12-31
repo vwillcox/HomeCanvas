@@ -318,6 +318,33 @@ class FeedService extends ChangeNotifier {
   Future<void> refresh(Iterable<String> urls) =>
       Future.wait([for (final u in urls) _fetchFeed(u)]);
 
+  /// Has [urls] fetched, those that are missing or old, and finishes once
+  /// each has been tried — by this or by a fetch already going — or [within]
+  /// has passed. For reading them out: there is no second look.
+  Future<void> ready(
+    Iterable<String> urls, {
+    Duration within = const Duration(seconds: 10),
+  }) async {
+    final until = DateTime.now().add(within);
+    for (final url in urls) {
+      final cached = _feeds[url];
+      if (cached == null ||
+          cached.error != null ||
+          _isStale(cached.fetchedAt)) {
+        unawaited(_fetchFeed(url));
+      }
+    }
+    while (urls.any(_inFlight.contains) && DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// Stops keeping [url] fresh: it was wanted once.
+  void forget(String url) {
+    _feeds.remove(url);
+    _refreshed.remove(url);
+  }
+
   void refreshAll() {
     for (final url in _feeds.keys.toList()) {
       _fetchFeed(url);

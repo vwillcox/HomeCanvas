@@ -1595,6 +1595,7 @@ designers on the About screen.
 | [iTunes Search API](https://performance-partners.apple.com/search-api) | Album artwork lookup | Free, no key · Apple terms |
 | [LRCLIB](https://lrclib.net) · [src](https://github.com/tranxuanthang/lrclib) | Song lyrics, timed to the line | Free, no key |
 | [Spotify Web API](https://developer.spotify.com/documentation/web-api) | Playback control, liked songs and playlists | Requires your own free Developer app + Premium |
+| [BBC News](https://www.bbc.co.uk/news) | The headlines, asked for by voice with no News tile set up | Free feed, BBC terms |
 | [postcodes.io](https://postcodes.io) · [src](https://github.com/ideal-postcodes/postcodes.io) | UK postcode → coordinates | MIT, data under [OGL](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
 | [IP Webcam](https://play.google.com/store/apps/details?id=com.pas.webcam) | The phone-as-camera stream and its control API | Free / paid app, third-party |
 | [Carbon Intensity API](https://carbonintensity.org.uk) | Grid carbon | Free, CC BY 4.0 |

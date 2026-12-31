@@ -185,6 +185,12 @@ const List<Credit> kServices = [
     url: 'https://lrclib.net',
   ),
   Credit(
+    name: 'BBC News',
+    purpose: 'The headlines, asked for by voice with no News tile set up',
+    licence: 'BBC terms',
+    url: 'https://www.bbc.co.uk/news',
+  ),
+  Credit(
     name: 'postcodes.io',
     purpose: 'UK postcode to coordinates lookup',
     licence: 'MIT · data under OGL v3',

@@ -952,7 +952,7 @@ NavigatorState? _toDashboard(ConfigService config) {
 
 /// Says the weather, the temperature or the headlines out loud, with the
 /// music paused for it. Null when the panel has none to say — no place set
-/// for the weather, no News tile — so Home Assistant is asked instead.
+/// for the weather — so Home Assistant is asked instead.
 String? _tell(
   BuildContext context,
   ConfigService config,
@@ -969,20 +969,16 @@ String? _tell(
     ),
   );
   if (topic == TellTopic.headlines) {
-    final from = newsFeeds(config.config.dashboard.everyWidget, about: about);
-    if (from.isEmpty) return null;
+    var from = newsFeeds(config.config.dashboard.everyWidget, about: about);
+    final none = from.isEmpty;
+    if (none) from = const [(source: defaultNews, hidePromos: true)];
     final feeds = context.read<FeedService>();
     unawaited(() async {
-      var top = topHeadlines(from, feeds.feed);
-      if (top.isEmpty) {
-        // Nothing read yet: the tile's page has not been up since the
-        // panel started.
-        await feeds
-            .refresh({for (final f in from) f.source.url})
-            .timeout(const Duration(seconds: 10), onTimeout: () => const []);
-        top = topHeadlines(from, feeds.feed);
-      }
-      say(tr('spoken.headlinesTitle', 'Headlines'), [
+      // The tile's page may not have been up since the panel started.
+      await feeds.ready({for (final f in from) f.source.url});
+      final top = topHeadlines(from, feeds.feed);
+      if (none) feeds.forget(defaultNews.url);
+      say(none ? defaultNews.name : tr('spoken.headlinesTitle', 'Headlines'), [
         if (top.isEmpty)
           tr('spoken.noHeadlines', 'There are no headlines just now.')
         else

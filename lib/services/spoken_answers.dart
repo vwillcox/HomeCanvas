@@ -58,6 +58,13 @@ String sayTemperature(Weather w, {double? indoorC}) {
   ].join(' ');
 }
 
+/// Whose headlines are read on a dashboard with no News tile. Asked for them
+/// only when somebody asks the panel.
+const defaultNews = NewsSource(
+  url: 'https://feeds.bbci.co.uk/news/rss.xml',
+  name: 'BBC News',
+);
+
 /// The feeds of every News tile among [widgets] — those under the topic
 /// [about], when it names one — each once, and whether its tile leaves out
 /// promotions.
