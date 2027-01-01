@@ -23,6 +23,14 @@
       "height": 2
     },
     {
+      "type": "android_apps",
+      "name": "Android apps",
+      "description": "Android apps, opened full screen with a touch. Needs Waydroid set up on the panel.",
+      "category": "Photos, music & TV",
+      "width": 3,
+      "height": 2
+    },
+    {
       "type": "bins",
       "name": "Bin day",
       "description": "Which bins go out next and when. From the evening before it says to put them out; tap it once they are out.",
@@ -599,6 +607,14 @@
       "height": 3
     },
     {
+      "type": "ttp_sites",
+      "name": "ttp sites",
+      "description": "How the sites behind your ttp reverse proxy are doing: which are up, how fast they answer, requests and errors, the tunnel, and certificates about to run out. Tap a site for more.",
+      "category": "Home lab",
+      "width": 4,
+      "height": 4
+    },
+    {
       "type": "tv",
       "name": "TV remote",
       "description": "Controls a Hisense VIDAA television: power, volume, channel and a direction pad. Set the address in Settings → Television.",
@@ -657,7 +673,7 @@
     {
       "type": "updates",
       "name": "Updates",
-      "description": "Updates waiting across the house: Immich against its latest release, Home Assistant’s own updates, and UniFi firmware — in one list, or a tick when there are none.",
+      "description": "Updates waiting across the house: Immich against its latest release, Home Assistant’s own updates, and UniFi firmware — in one list, or a tick when there are none. Home Assistant’s can be installed from the panel, after it asks.",
       "category": "Home lab",
       "width": 4,
       "height": 2
