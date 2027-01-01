@@ -3068,7 +3068,7 @@
   "widget.ttp_sites.perDay": "{n}/day",
   "widget.ttp_sites.redirects": "redirects",
   "widget.ttp_sites.requestsToday": "requests in a day",
-  "widget.ttp_sites.since": "since {when}",
+  "widget.ttp_sites.since": "went down {when}",
   "widget.ttp_sites.sites": "Sites",
   "widget.ttp_sites.tunnel": "tunnel links",
   "widget.ttp_sites.tunnelDown": "tunnel down",
