@@ -218,6 +218,8 @@ class NowPlayingService extends ChangeNotifier implements PlaybackSource {
         if (signal.interfaces.contains(_playerIface) &&
             signal.changedPath.value == _playerPath) {
           _detach();
+          // Another may still be connected.
+          unawaited(_findPlayer().catchError((_) {}));
         }
       } else if (signal is DBusObjectManagerInterfacesAddedSignal &&
           signal.interfacesAndProperties.containsKey(_transportIface)) {
@@ -226,6 +228,11 @@ class NowPlayingService extends ChangeNotifier implements PlaybackSource {
         if (signal.propertiesInterface == _playerIface &&
             signal.path.value == _playerPath) {
           _applyProperties(signal.changedProperties);
+        } else if (signal.propertiesInterface == _playerIface &&
+            _saysPlaying(signal.changedProperties)) {
+          // Two are connected, and the other one has started: that is the
+          // one being listened to.
+          unawaited(_follow(signal.path.value));
         } else if (signal.propertiesInterface == _transportIface &&
             signal.path.value == _transportPath) {
           // The phone can change volume at its end too.
@@ -247,16 +254,60 @@ class NowPlayingService extends ChangeNotifier implements PlaybackSource {
       path: DBusObjectPath('/'),
     );
     final objects = await root.getManagedObjects();
+    String? path;
     for (final entry in objects.entries) {
-      if (entry.value.containsKey(_playerIface)) {
-        await _attach(entry.key.value);
-      }
-      // Volume lives on the audio transport, not the player.
-      if (entry.value.containsKey(_transportIface)) {
+      final player = entry.value[_playerIface];
+      if (player == null) continue;
+      path = entry.key.value;
+      if (_saysPlaying(player)) break;
+    }
+    if (path == null) return;
+    await _attach(path);
+    _transportOf(path, objects);
+  }
+
+  static bool _saysPlaying(Map<String, DBusValue> props) =>
+      switch (props['Status']) {
+        final DBusString s => s.value == 'playing',
+        _ => false,
+      };
+
+  /// Shows and controls the player at [path] from here on.
+  Future<void> _follow(String path) async {
+    _detach();
+    await _attach(path);
+    try {
+      final root = DBusRemoteObjectManager(
+        _client!,
+        name: _bluez,
+        path: DBusObjectPath('/'),
+      );
+      _transportOf(path, await root.getManagedObjects());
+    } catch (e) {
+      debugPrint('NowPlaying: transport of $path: $e');
+    }
+  }
+
+  /// Volume lives on the audio transport, not the player: the one of the
+  /// device the player at [path] is on.
+  void _transportOf(
+    String path,
+    Map<DBusObjectPath, Map<String, Map<String, DBusValue>>> objects,
+  ) {
+    final device = devicePathOf(path);
+    if (device == null || path != _playerPath) return;
+    for (final entry in objects.entries) {
+      if (entry.value.containsKey(_transportIface) &&
+          entry.key.value.startsWith('$device/')) {
         _attachTransport(entry.key.value);
       }
     }
   }
+
+  /// "/org/bluez/hci0/dev_AA_BB" of anything beneath it.
+  @visibleForTesting
+  static String? devicePathOf(String path) =>
+      RegExp(r'^.*/dev_[0-9A-F_]+(?=/|$)').firstMatch(path)?.group(0);
 
   void _attachTransport(String path) {
     _transportPath = path;

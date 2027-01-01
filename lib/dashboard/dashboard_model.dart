@@ -8,6 +8,7 @@
 library;
 
 import 'schedule.dart';
+import 'smart_slot.dart';
 
 /// The grid the panel is divided into.
 ///
@@ -343,6 +344,17 @@ class DashboardSettings {
     if (addonLibraries.isNotEmpty) 'addonLibraries': addonLibraries,
     'editorPanels': editorPanels,
   };
+
+  /// Every widget the dashboard has, those sharing a smart slot among them
+  /// and the slots themselves not: what to look through for a kind of
+  /// widget, or its settings.
+  List<DashboardWidgetConfig> get everyWidget => [
+    for (final w in widgets)
+      if (w.type == smartSlotType)
+        for (final e in SlotEntry.of(w)) e.widget
+      else
+        w,
+  ];
 
   /// The corner radius to draw with, given what the theme asked for.
   double radiusOver(double themeRadius) =>

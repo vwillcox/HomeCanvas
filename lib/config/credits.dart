@@ -150,6 +150,12 @@ const List<Credit> kSystemLibraries = [
     licence: 'MIT',
     url: 'https://pipewire.org',
   ),
+  Credit(
+    name: 'tinyasr',
+    purpose: 'Hears what is said to voice control, on the panel itself',
+    licence: 'Apache-2.0',
+    url: 'https://github.com/dkaraush/tinyasr',
+  ),
 ];
 
 /// Network services the app talks to.
@@ -177,6 +183,12 @@ const List<Credit> kServices = [
     purpose: 'Song lyrics, timed to the line, for the full player',
     licence: 'Free, no key · open lyrics database',
     url: 'https://lrclib.net',
+  ),
+  Credit(
+    name: 'BBC News',
+    purpose: 'The headlines, asked for by voice with no News tile set up',
+    licence: 'BBC terms',
+    url: 'https://www.bbc.co.uk/news',
   ),
   Credit(
     name: 'postcodes.io',

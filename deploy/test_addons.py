@@ -489,6 +489,16 @@ class Ensuring(Panel):
         # Before the catalogue has them, nothing is asked of it.
         self.assertEqual(addons.wanted({"addons": []}, dash, have, keep=both), [])
 
+    def test_what_shares_a_smart_slot_is_used_too(self):
+        cat = {"addons": [{"id": "spotify", "types": ["spotify"]},
+                          {"id": "photo", "types": ["photo"]}]}
+        def slot(rows):
+            return {"widgets": [{"type": "smart_slot", "options": {"widgets": rows}}]}
+        dash = slot([{"type": "photo"}, {"type": ""}, "nonsense"])
+        self.assertEqual(addons.wanted(cat, dash, {}), ["photo"])
+        for rows in (None, 3, []):
+            self.assertEqual(addons.types_in(slot(rows)["widgets"]), set())
+
     def test_a_library_brings_code_only_with_the_switch_on(self):
         self.library(tide=dart("tide"), sea=described("sea", "sea"))
         dash = {"addonLibraries": [self.LIBRARY],

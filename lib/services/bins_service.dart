@@ -57,7 +57,7 @@ class BinsService extends ChangeNotifier {
   @visibleForTesting
   void check() {
     final now = _clock();
-    for (final w in _config.config.dashboard.widgets) {
+    for (final w in _config.config.dashboard.everyWidget) {
       if (w.type != 'bins') continue;
       final at = w.options.text('speakAt');
       final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(at);

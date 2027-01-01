@@ -34,7 +34,7 @@ DayBrief gatherDayBrief(
   bool listen = true,
 }) {
   T? of<T>() => Provider.of<T?>(context, listen: listen);
-  final widgets = of<ConfigService>()?.config.dashboard.widgets ?? const [];
+  final widgets = of<ConfigService>()?.config.dashboard.everyWidget ?? const [];
   final feeds = of<FeedService>();
   final events = <(CalendarEvent, Color)>[];
   final bins = <BinCollection>[];

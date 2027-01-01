@@ -404,6 +404,21 @@ def theme_files():
     return {f[:-5] for f in os.listdir(THEMES) if f.endswith(".json")}
 
 
+def types_in(widgets):
+    """The types of [widgets], a dashboard's list: a smart slot's own
+    widgets' rather than its own, which is the app's."""
+    used = set()
+    for w in widgets if isinstance(widgets, list) else []:
+        if not isinstance(w, dict) or not isinstance(w.get("type"), str):
+            continue
+        if w["type"] != "smart_slot":
+            used.add(w["type"])
+            continue
+        options = w.get("options")
+        used |= types_in(options.get("widgets") if isinstance(options, dict) else None)
+    return used - {""}
+
+
 def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=frozenset(),
            starters=True, keep=frozenset()):
     """The add-ons to fetch: what [dashboard] uses and [have] does not bring,
@@ -421,11 +436,7 @@ def wanted(cat, dashboard, have, connected=False, gone=frozenset(), themes=froze
     [starters]: the catalogue does, a library never.
     """
     widgets = dashboard.get("widgets") if isinstance(dashboard, dict) else None
-    used = {
-        w.get("type")
-        for w in (widgets if isinstance(widgets, list) else [])
-        if isinstance(w, dict) and isinstance(w.get("type"), str)
-    }
+    used = types_in(widgets)
     brought = set()
     for m in have.values():
         brought.update(names(m, "types", TYPE))

@@ -1,5 +1,71 @@
 # Changelog
 
+## 2.2.0 — 2027-01-01
+
+Voice control hears better and does more, several widgets can share one
+place, and the panel is ready for Android apps.
+
+- **A Dashboard button over Android apps.** An Android app opened from the
+  dashboard fills the screen, with a small button halfway down its right
+  edge: a touch brings the dashboard back and leaves the app as it was. On
+  Hyprland such apps have a workspace of their own, so the dashboard stays
+  full screen behind them. They need Waydroid on the panel, and the button
+  needs gtk-layer-shell.
+- **Getting Android apps, without Google Play.** The add-on has a page, opened
+  from the editor's device: one button puts the F-Droid shop on the panel, and
+  an APK can be sent from a phone or computer. Apps can be removed there too;
+  Android asks on the panel before one goes.
+- **Add-ons' pages can take changes** (`host.addChanges`), from a browser
+  signed in to the editor and from the panel's own pages only.
+- **Smart slot: several widgets sharing one place.** Give it an ordered list
+  and it shows the first whose condition is true: the Music Assistant player
+  while that is playing, Now playing while Spotify is, a photo album the rest
+  of the time. Conditions are Music Assistant, Spotify or a phone playing, a
+  Home Assistant entity being (or not being) in a state, certain hours, or
+  always. It changes as soon as something starts, and waits a minute (or as
+  long as you set) after it stops, so a gap between songs doesn't change it.
+  Pick its widgets from a list and put them in order with the arrows or by
+  dragging; each has its own settings.
+- **Voice control hears better, above all from across the room.** A new
+  recogniser, tinyasr, is told your wake word and listens out for it. Of
+  nineteen commands said at a panel it heard "hey canvas" in all of them,
+  where the old pair heard sixteen. Moonshine's larger model still gives a
+  second opinion on the command. It's all still on the panel, and uses less
+  memory. A panel already set up for voice needs `bash
+  ~/homecanvas/scripts/setup-voice.sh` run once to get it; until then it goes
+  on as before.
+- **The TV's inputs by voice.** "Switch the TV to HDMI 2", "HDMI one", "change
+  the input to the PlayStation", "watch live TV"; a TV that's off is switched
+  on first. "The smart TV" and "the Hisense" now mean the TV in Settings.
+- **Apps on a Google TV by voice.** "Open HBO Max", "put YouTube on the TV":
+  through Home Assistant, with the TV on and on the right input first. The apps
+  are named in the panel's config file; VOICE.md says how.
+- **A routine can switch the PC.** Put "turn the PC off" among what it also
+  asks for, with the PC control add-on.
+- **"Pause", "play" and "resume" go to whatever played last**: the radio,
+  Spotify, Bluetooth, or Music Assistant's speakers. Or name one: "play some
+  music on Music Assistant", "play StreamingSoundtracks", "pause Spotify".
+  "Resume" on its own used to mean the dashboard's pages, and still does when
+  no music was paused.
+- Music Assistant on the panel's speaker is paused for the radio, a video or
+  something read out, rather than played over.
+- With two devices connected over Bluetooth, the panel follows the one that is
+  playing, not the one that connected last.
+- **Ask for the weather, the temperature or the headlines, and hear them.**
+  "What's the weather tomorrow?", "how cold is it?", "read me the tech
+  headlines": the panel says it out loud, with the music paused, and "stop"
+  stops it. "Show the weather" still turns to its page. These used to go to
+  Home Assistant, which is still asked when the panel has no answer.
+- **A room's lights are never taken for a page.** "Turn the lounge lights",
+  with neither on nor off said, opened the flights page; it now goes to Home
+  Assistant, where an automation can answer it.
+- "The R matrix", "the old matrix" and "the arm matrix" are taken for the Art
+  Matrix, as that is how it has been misheard.
+- **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
+  a window of their own. Not yet tried on a panel.
+- The PC stats add-on's words can be translated, and American spelling no
+  longer changes the names of placeholders.
+
 ## 2.1.2 — 2026-12-20
 
 The panel updates itself from the editor, the editor finds widgets by name,

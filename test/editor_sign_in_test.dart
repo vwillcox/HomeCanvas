@@ -211,6 +211,11 @@ void main() {
               await request.response.close();
               return true;
             }),
+            'taker': (h) => h.addChanges((request, rest) async {
+              request.response.write('changed "$rest"');
+              await request.response.close();
+              return true;
+            }),
           },
         );
       dashboard = DashboardService(config)..addonPages = abilities.page;
@@ -286,6 +291,28 @@ void main() {
       config.config.apiKey = 'key';
       (status, body, _) = await ask('/api/schema', cookie: cookie);
       expect(immich(body)['connected'], isTrue);
+    });
+
+    test('an add-on is changed only from a page here, signed in', () async {
+      final cookie = await signedIn();
+      final here = 'http://127.0.0.1:${server.port}';
+      Future<int> post({String? cookie, String? bearer, String? origin}) async {
+        final (status, _, _) = await ask(
+          '/addon/taker/x',
+          method: 'POST',
+          cookie: cookie,
+          bearer: bearer,
+          origin: origin,
+        );
+        return status;
+      }
+
+      expect(await post(cookie: cookie, origin: here), 200);
+      expect(await post(origin: here), 401);
+      expect(await post(bearer: pcToken, origin: here), 401);
+      expect(await post(cookie: cookie, origin: 'http://evil.example'), 403);
+      expect(await post(cookie: cookie, origin: 'null'), 403);
+      expect(await post(cookie: cookie), 403, reason: 'no Origin at all');
     });
 
     test('without signing in, curl gets nothing but the way in', () async {

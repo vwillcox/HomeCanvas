@@ -378,7 +378,7 @@ class Setup:
             "Voice control",
             "Talk to the panel: “show the stocks”, “next page”, “pause the music”, and anything "
             "else goes to Home Assistant. Heard and understood on this machine; nothing is sent "
-            "anywhere. It needs a microphone, and about 300 MB for the speech engine.",
+            "anywhere. It needs a microphone, and about 400 MB for the speech engine.",
             [("Yes, set up voice control", "Then you'll choose the words that wake it."),
              ("No thanks", "You can add it later: bash install.sh --voice")],
             default=0 if (self.voice or self.mode == "voice") else 1)
@@ -775,8 +775,9 @@ class Setup:
                 plan.run(["wpctl", "set-default", mics[pick][0]])
         return NEXT
 
-    def trainer(self):
-        argv = [plan.VOICE_PYTHON, os.path.join(plan.APP_DIR, "deploy", "wake_trainer.py")]
+    def trainer(self, phrase):
+        argv = [plan.VOICE_PYTHON, os.path.join(plan.APP_DIR, "deploy", "wake_trainer.py"),
+                "--expect", phrase]
         # For trying the wizard out without a room: a recording of the mic
         # check, the phrase five times and the two sentences, in that order.
         if os.environ.get("HOMECANVAS_WAKE_FROM"):
@@ -828,7 +829,7 @@ class Setup:
         phrase = self.wake.phrase
         base = ww.WakeWord(phrase) if phrase != ww.DEFAULT_PHRASE else ww.WakeWord()
         self.ui.wait("Teaching it", "Loading the speech engine…")
-        proc = self.trainer()
+        proc = self.trainer(phrase)
         try:
             return self._train(proc, phrase, base)
         finally:

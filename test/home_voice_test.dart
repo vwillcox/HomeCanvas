@@ -13,7 +13,43 @@ import 'package:home_canvas/services/vidaa_client.dart';
 import 'package:home_canvas/services/voice_commands.dart';
 import 'package:home_canvas/services/wake_on_lan.dart';
 
+/// The inputs as a real set lists them.
+final _inputs = TvSource.listIn(
+  jsonEncode([
+    for (final (id, name, device) in [
+      ('TV', 'TV', ''),
+      ('284', 'VIDAA tv', ''),
+      ('HDMI1', 'HDMI1', 'Bedroom TV'),
+      ('HDMI2', 'HDMI2', 'PlayStation'),
+      ('HDMI3', 'HDMI3', 'AUDIO'),
+      ('AVS', 'AV', ''),
+    ])
+      {'sourceid': id, 'displayname': name, 'displayname2': device},
+  ]),
+);
+
+const _apps = {
+  'HBO Max': 'com.wbd.stream',
+  'HBO': 'com.wbd.stream',
+  'YouTube': 'com.google.android.youtube.tv',
+  'AllMedia': 'com.example.allmedia',
+  'MyTV': 'com.example.mytv',
+};
+
+String? _app(String heard) {
+  final a = _panel().resolve('hey canvas $heard');
+  return a is VoiceTvApp ? a.name : null;
+}
+
+String? _input(String heard) {
+  final a = _panel().resolve('hey canvas $heard');
+  return a is VoiceTvInput ? a.input.id : null;
+}
+
 VoiceCommands _panel({List<HomeRoutine>? routines}) => VoiceCommands(
+  tvInputs: _inputs,
+  tvApps: _apps,
+  tvBox: 'Bedroom TV',
   pageCount: 2,
   pages: const [
     DashboardPage(name: 'Main'),
@@ -95,6 +131,44 @@ void main() {
       expect(_switched('hey canvas lights on'), 'lights on');
     });
 
+    test('a room\'s lights are never the flights page', () {
+      final panel = VoiceCommands(
+        pageCount: 2,
+        pages: const [
+          DashboardPage(name: 'Main'),
+          DashboardPage(name: ''),
+        ],
+        widgets: [
+          DashboardWidgetConfig(
+            id: 'planes',
+            type: 'planes',
+            x: 0,
+            y: 0,
+            width: 3,
+            height: 2,
+            page: 1,
+          ),
+        ],
+        nameOf: (_) => 'Planes',
+      );
+      for (final said in [
+        'hey canvas turn the lounge lights',
+        'hey canvas turn the hallway light',
+        'hey canvas switch the bedroom lights',
+        'hey canvas lounge lights on',
+        // The wake words misheard.
+        'hake and ruth turn the hallway light on',
+      ]) {
+        expect(panel.resolve(said), isNull, reason: said);
+      }
+      for (final said in [
+        'hey canvas turn to the flights',
+        'hey canvas show me the flights',
+      ]) {
+        expect(panel.resolve(said), isA<VoiceShowPage>(), reason: said);
+      }
+    });
+
     test('both at once', () {
       expect(
         _switched('hey canvas turn the tv and the lights off'),
@@ -141,6 +215,221 @@ void main() {
       );
       // "On and off" is no answer.
       expect(_switched('hey canvas turn the lights on and off'), isNull);
+    });
+  });
+
+  group('the TV’s inputs, by voice', () {
+    test('it by its other names', () {
+      for (final tv in [
+        'smart tv',
+        'the Hisense',
+        'the HiSense TV',
+        'the high sense tv',
+        'the hi-sense',
+        'the hisense smart tv',
+      ]) {
+        expect(_switched('hey canvas turn $tv off'), 'tv off', reason: tv);
+        expect(_switched('hey canvas turn on $tv'), 'tv on', reason: tv);
+      }
+    });
+
+    test('by number, said and heard however', () {
+      for (final said in [
+        'switch the tv to HDMI 2',
+        'switch to HDMI two.',
+        'HDMI2',
+        'H.D.M.I. 2',
+        'hdmi to',
+        'change the tv input to hdmi 2',
+        'put the Hisense on HDMI number two please',
+        'put hdmi 2 on the telly',
+        'set the smart tv to hdmi input 2',
+      ]) {
+        expect(_input(said), 'HDMI2', reason: said);
+      }
+      expect(_input('switch the tv to hdmi one'), 'HDMI1');
+      expect(_input('turn the tv to hdmi three'), 'HDMI3');
+    });
+
+    test('by name', () {
+      expect(_input('switch the tv to the PlayStation'), 'HDMI2');
+      expect(_input('put the tv on the playstation'), 'HDMI2');
+      expect(_input('playstation input'), 'HDMI2');
+      expect(_input('switch to the playstation'), isNull);
+      expect(_input('change the input to the bedroom tv'), 'HDMI1');
+      expect(_input('switch the tv to a v'), 'AVS');
+      expect(_input('switch the tv to the vidaa tv'), '284');
+      expect(_input('switch the tv to live tv'), 'TV');
+      expect(_input('watch live tv'), 'TV');
+      expect(_input('switch the tv to the aerial'), 'TV');
+    });
+
+    test('what is not one is what it was', () {
+      for (final said in [
+        'turn the bedroom tv on',
+        'turn the bedroom tv off',
+        'switch the bedroom tv to hdmi 2',
+        'turn the tv audio on',
+        'turn the tv on',
+        'is hdmi 2 on',
+        'turn hdmi 2 off',
+        'switch the tv to hdmi 5',
+        'turn on the bedroom tv and the tv',
+      ]) {
+        expect(_input(said), isNull, reason: said);
+      }
+      expect(_switched('hey canvas turn the tv on'), 'tv on');
+      expect(_panel().resolve('hey canvas turn the bedroom tv on'), isNull);
+    });
+
+    test('none named is the remote, with them all', () {
+      expect(
+        _panel().resolve('hey canvas change the tv input'),
+        isA<VoiceGo>().having((g) => g.place, 'place', VoicePlace.remote),
+      );
+    });
+
+    test('said at once, done after, and what went wrong said', () async {
+      final did = <String>[], said = <String>[];
+      var answer = TvSwitch.done;
+      HomeControl control({bool ready = true}) => HomeControl(
+        tvReady: () => ready,
+        tv: (_) async => TvSwitch.done,
+        tvInputs: () => _inputs,
+        tvInput: (id) async {
+          did.add(id);
+          return answer;
+        },
+        assistReady: () => false,
+        assist: (_) async => null,
+        stopPlaying: () async {},
+        screenOff: () async {},
+        say: said.add,
+      );
+      final two = _inputs.firstWhere((i) => i.id == 'HDMI2');
+      expect(control().switchTvInput(two), 'TV on HDMI 2, PlayStation');
+      await Future<void>.delayed(Duration.zero);
+      expect(did, ['HDMI2']);
+      expect(said, isEmpty);
+      answer = TvSwitch.ignored;
+      control().switchTvInput(two);
+      await Future<void>.delayed(Duration.zero);
+      expect(said, ["The TV didn't change input."]);
+      expect(control(ready: false).switchTvInput(two), isNull);
+    });
+  });
+
+  group('apps on the box plugged into the TV', () {
+    test('asked for however', () {
+      for (final (said, want) in [
+        ('open HBO Max', 'HBO Max'),
+        ('put H.B.O. Max on', 'HBO Max'),
+        ('watch hbo', 'HBO'),
+        ('switch the tv to hbo max', 'HBO Max'),
+        ('open the hbo max app on the bedroom tv please', 'HBO Max'),
+        ('put YouTube on the TV', 'YouTube'),
+        ('open youtube on my tv', 'YouTube'),
+        ('play youtube on the google tv', 'YouTube'),
+        ('open all media', 'AllMedia'),
+        ('watch AllMedia on the smart tv', 'AllMedia'),
+        ('open my TV', 'MyTV'),
+        ('launch MyTV', 'MyTV'),
+        ('open the my tv app on the tv', 'MyTV'),
+      ]) {
+        expect(_app(said), want, reason: said);
+      }
+    });
+
+    test('what is not one is what it was', () {
+      for (final said in [
+        'open youtube', // the panel's own
+        'turn my tv on',
+        'turn my tv off',
+        'open my tv remote',
+        'turn hbo max off',
+        'hbo max',
+        'put hdmi 2 on the tv',
+        'play some music on the bedroom tv',
+      ]) {
+        expect(_app(said), isNull, reason: said);
+      }
+      expect(_switched('hey canvas turn my tv on'), 'tv on');
+      expect(_switched('hey canvas turn my tv off'), 'tv off');
+      expect(_input('put hdmi 2 on the tv'), 'HDMI2');
+    });
+
+    test('the TV first, then the app; what went wrong is said', () async {
+      final did = <String>[], said = <String>[];
+      var tv = TvSwitch.done;
+      var opens = true;
+      final home = HomeControl(
+        tvReady: () => true,
+        tv: (_) async => TvSwitch.done,
+        tvInputs: () => _inputs,
+        tvInput: (id) async {
+          did.add(id);
+          return tv;
+        },
+        tvApps: () => const TvAppSettings(
+          remote: 'remote.box',
+          input: 'HDMI1',
+          names: _apps,
+          links: {'x.y': 'xy://'},
+        ),
+        openApp: (remote, app, link) async {
+          did.add('$remote $app $link');
+          return opens;
+        },
+        assistReady: () => true,
+        assist: (_) async => null,
+        stopPlaying: () async {},
+        screenOff: () async {},
+        say: said.add,
+      );
+      expect(home.tvBox, 'Bedroom TV');
+      Future<void> open() async {
+        did.clear();
+        said.clear();
+        expect(home.openTvApp('HBO', 'x.y'), 'HBO on the TV');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+
+      await open();
+      expect(did, ['HDMI1', 'remote.box x.y xy://']);
+      expect(said, isEmpty);
+      opens = false;
+      await open();
+      expect(said, ["HBO didn't open on the TV."]);
+      tv = TvSwitch.unreachable;
+      await open();
+      expect(did, ['HDMI1']);
+      expect(said, ["The TV isn't answering."]);
+    });
+
+    test('kept in the config, and none in one without them', () {
+      final tv = TvSettings.fromJson(
+        jsonDecode(
+              jsonEncode(
+                TvSettings(
+                  apps: const TvAppSettings(
+                    remote: 'remote.box',
+                    input: 'HDMI1',
+                    names: _apps,
+                    links: {'com.example.mytv': 'HOME'},
+                  ),
+                ),
+              ),
+            )
+            as Map<String, dynamic>,
+      );
+      expect(tv.apps.remote, 'remote.box');
+      expect(tv.apps.input, 'HDMI1');
+      expect(tv.apps.names, _apps);
+      // Its own link, one that is known, or the name for want of either.
+      expect(tv.apps.linkFor('com.example.mytv'), TvAppSettings.home);
+      expect(tv.apps.linkFor('com.wbd.stream'), 'https://play.hbomax.com');
+      expect(tv.apps.linkFor('com.example.other'), 'com.example.other');
+      expect(TvSettings.fromJson(const {}).apps.isConfigured, isFalse);
     });
   });
 
@@ -477,6 +766,9 @@ void main() {
         'hey canvas power the art-matrix off',
         'hey canvas turn arty off',
         'hey canvas turn off Artie',
+        // As heard at the panel.
+        'Hey Canvas, turn the R matrix off.',
+        'Hey, canvas, turn the old matrix off.',
         // Said after a pause, without the wake words.
         'turn the art matrix off',
       ]) {

@@ -175,7 +175,9 @@ request makes the page ask for a code over itself (`assets/dashboard/session.js`
 and send the request again once signed in. An add-on's page asked for by a
 browser that is not signed in is answered with `signed_out.html`, which signs
 in and comes back to it; a paired device's token, sent as a bearer token, may
-read add-ons' pages too, and nothing else.
+read add-ons' pages too, and nothing else. A POST to one, for an add-on that
+takes changes (`addChanges`), needs a signed-in browser and an `Origin` that is
+this server; one with no `Origin` is refused as well.
 
 | Request | Does |
 |---|---|
@@ -217,6 +219,29 @@ page's time. That same value fills the current page's dot, so a turn is never a
 surprise; pausing is stopping the animation, and a paused dot breathes so a
 held page reads as held rather than stuck. Any touch on a page restarts its
 time, and the page stays put while the full music player is open.
+
+### Several widgets in one place
+
+A **smart slot** (`smart_slot.dart`) is one widget on the grid whose options
+hold others: each an id, a type, its options and a `when`. It is the one widget
+that is the app's own rather than an add-on. `SlotChooser` picks the first whose
+condition is true. One higher up takes over at once; falling back to one lower
+down waits out `linger` seconds, unless that one has only just started — music
+stopped in one place and put on in another. What it remembers is kept by the
+slot's id, apart from the widget, so a tile brought close carries on from where
+it was.
+
+`DashboardTile` draws the one chosen exactly as if it were on the grid itself,
+in the slot's place and font, so the frame, the shrink and a console's lettering
+are its own. The slot asks Home Assistant for its states every six seconds while
+it can be seen, and only if a condition needs them: a player that is not on
+screen cannot notice its own music starting. When Home Assistant stops
+answering, its conditions are false.
+
+Anything that looks through the dashboard for a kind of widget — the bins'
+reminders, voice, the add-ons an update must bring — goes through
+`DashboardSettings.everyWidget`, which has a slot's widgets in it, rather than
+`widgets`.
 
 ### Every page at once
 
@@ -1051,6 +1076,13 @@ toolbars of its own, laid exactly over the hole the frame leaves for it:
   it was first is kept as `rc.xml.before-homecanvas-side`. Without a user
   `rc.xml` it is created only if labwc runs with `-m` (merging the system's),
   as Raspberry Pi OS starts it.
+- **On Hyprland** (`HyprlandWindow`) the same is asked with `hyprctl eval`:
+  a window rule for app_id `homecanvas-tile` as it opens, then move, resize
+  and raise as the hole moves, without restarting Firefox. Nothing is written
+  to its configuration. It floats on the kiosk's workspace rather than being
+  pinned, which would put it over every other one, and is hidden by moving it
+  to a special workspace, as Hyprland does not minimise. It needs Hyprland's
+  Lua configuration.
 - **Steering it.** Firefox is started with `--remote-debugging-port 0` and the
   tile's buttons reach it through WebDriver BiDi (`BidiClient`): `navigate`
   for another parcel in the same window, `traverseHistory` for Back,
@@ -1071,6 +1103,29 @@ Every Firefox window the kiosk opens asks sites for their dark look
 follows the system's setting shows dark; one with only a switch of its own,
 as DPD's, stays as it is. Without labwc or Firefox the frame shows the
 parcel's story, and its page opens in a window of its own as before.
+
+### Android apps, and the way back from them
+
+Android apps come from [Waydroid](https://waydro.id) as windows of their own
+(app_id `waydroid.<package>`), opened by the Android apps add-on. They cover
+the kiosk, which cannot draw over them. `GuestScreen`
+(`lib/services/guest_screen.dart`) puts one in front and keeps a **Dashboard**
+button above it, half way down the right edge:
+
+- **The button** is `deploy/dashboard_button.py`, a layer-shell surface on the
+  overlay layer, which stays above full-screen windows. It prints a line when
+  touched and the kiosk does the rest. It ends when its input closes, so never
+  outlives the kiosk. Needs GTK 3 and gtk-layer-shell with their Python
+  bindings (Raspberry Pi OS: `python3-gi gir1.2-gtk-3.0
+  gir1.2-gtklayershell-0.1`; Arch: `python-gobject gtk3 gtk-layer-shell`).
+  Without them there is no button, and the log says why.
+- **When it shows**: from an app being put in front until the dashboard is
+  back, whichever way that came about. On Hyprland it also returns when an
+  Android app does. Touching it leaves Android running.
+- **On Hyprland** Android apps are sent, full screen, to a workspace called
+  `android`. A new window on the kiosk's own takes it out of full screen.
+  Android stopping goes back to the kiosk if that workspace is on screen.
+- **Elsewhere** windows are found and focused with `wlrctl`.
 
 ### Reading notes aloud
 
@@ -1435,6 +1490,7 @@ lib/
     widget_registry.dart       # DashboardWidgetType, options, groups
     dashboard_model.dart       # the saved dashboard: widgets, pages, look
     schedule.dart              # hours for pages and widgets
+    smart_slot.dart            # several widgets in one place, and which shows
     page_overview.dart         # every page at once, to choose from
     tile_renderer.dart         # draws a widget off-screen for the editor
     photo_backdrop.dart        # photos behind the dashboard
@@ -1521,6 +1577,8 @@ Built with [Flutter](https://flutter.dev) (BSD-3-Clause,
 | [labwc](https://labwc.github.io) | The Wayland compositor the kiosk runs under | GPL-2.0 |
 | [wlrctl](https://git.sr.ht/~brocellous/wlrctl) | Focusing windows for the TV Remote button | MIT |
 | [GTK 3](https://www.gtk.org) | Flutter's Linux embedder window | LGPL-2.1+ |
+| [gtk-layer-shell](https://github.com/wmww/gtk-layer-shell) | The Dashboard button over Android apps | LGPL-3.0+ / MIT |
+| [tinyasr](https://github.com/dkaraush/tinyasr) | Hears what is said to voice control; its library is in `deploy/tinyasr` | Apache-2.0 |
 
 ### Fonts
 
@@ -1537,6 +1595,7 @@ designers on the About screen.
 | [iTunes Search API](https://performance-partners.apple.com/search-api) | Album artwork lookup | Free, no key · Apple terms |
 | [LRCLIB](https://lrclib.net) · [src](https://github.com/tranxuanthang/lrclib) | Song lyrics, timed to the line | Free, no key |
 | [Spotify Web API](https://developer.spotify.com/documentation/web-api) | Playback control, liked songs and playlists | Requires your own free Developer app + Premium |
+| [BBC News](https://www.bbc.co.uk/news) | The headlines, asked for by voice with no News tile set up | Free feed, BBC terms |
 | [postcodes.io](https://postcodes.io) · [src](https://github.com/ideal-postcodes/postcodes.io) | UK postcode → coordinates | MIT, data under [OGL](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
 | [IP Webcam](https://play.google.com/store/apps/details?id=com.pas.webcam) | The phone-as-camera stream and its control API | Free / paid app, third-party |
 | [Carbon Intensity API](https://carbonintensity.org.uk) | Grid carbon | Free, CC BY 4.0 |

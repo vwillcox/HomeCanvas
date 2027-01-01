@@ -18,6 +18,9 @@ import 'dashboard_theme.dart';
 /// not on show to whoever is looking at the screen while the dashboard is set
 /// up. It is stored like any other option.
 ///
+/// [widgets] is a list of other widgets, each with settings of its own and
+/// when it is shown — see `smart_slot.dart`.
+///
 /// [date] is a day, picked from the browser's calendar and stored as
 /// `YYYY-MM-DD`.
 enum OptionKind {
@@ -30,6 +33,7 @@ enum OptionKind {
   list,
   secret,
   date,
+  widgets,
 }
 
 /// One setting a widget type accepts.

@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../addons/addon_host.dart';
 import '../dashboard/dashboard_model.dart';
 import '../dashboard/schedule.dart';
 import '../dashboard/widget_registry.dart';
+import 'news_mix.dart';
 import 'radio_stations.dart';
+import 'seven_fm.dart';
 import 'routines.dart';
+import 'vidaa_client.dart' show TvSource;
 import 'wake_word.dart';
 
 /// What the panel was asked to do, out loud.
@@ -49,9 +54,13 @@ class VoiceCamera extends VoiceAction {
   final bool open;
 }
 
-/// What can be asked of whatever is playing: Spotify, or a phone's music.
+/// What can be asked of the music: whatever played last, or the player named.
 enum VoiceMusicAsk {
   play,
+
+  /// As [play], but the dashboard's pages when no music was paused: they are
+  /// let go with the same word.
+  resume,
   pause,
   next,
   previous,
@@ -62,8 +71,22 @@ enum VoiceMusicAsk {
 }
 
 class VoiceMusic extends VoiceAction {
-  const VoiceMusic(this.ask);
+  const VoiceMusic(this.ask, {this.on});
   final VoiceMusicAsk ask;
+
+  /// The [MusicName.id] of the player it was asked of, when one was named.
+  final String? on;
+}
+
+/// A music player and what it is called.
+class MusicName {
+  const MusicName(this.id, this.names, {this.speaker = false});
+  final String id;
+  final List<String> names;
+
+  /// Named for the thing it plays on, "Bedroom TV", which may be asked for
+  /// other things than music: only taken for this when music is said too.
+  final bool speaker;
 }
 
 /// What can be asked of the radio.
@@ -124,6 +147,20 @@ class VoiceSwitch extends VoiceAction {
   final Map<String, String?> others;
 }
 
+/// Open an app on the box plugged into the television: [app] is its package
+/// name, [name] what it was called.
+class VoiceTvApp extends VoiceAction {
+  const VoiceTvApp(this.name, this.app);
+  final String name;
+  final String app;
+}
+
+/// Put the television on [input], switching it on first if it is off.
+class VoiceTvInput extends VoiceAction {
+  const VoiceTvInput(this.input);
+  final TvSource input;
+}
+
 /// The Art Matrix's display to [level] percent, 1 to 100, which puts it on
 /// as well: "Art Matrix brightness 40", "set the Art Matrix to forty
 /// percent".
@@ -145,6 +182,24 @@ class VoiceArtMatrixMute extends VoiceAction {
 class VoiceRoutine extends VoiceAction {
   const VoiceRoutine(this.routine);
   final HomeRoutine routine;
+}
+
+/// What the panel can tell you out loud: see [VoiceTell].
+enum TellTopic { weather, temperature, headlines }
+
+/// Something asked about, to be answered out loud: "what's the weather",
+/// "read me the headlines", "how cold is it". Asked to *show* it, it is the
+/// page or the forecast instead.
+class VoiceTell extends VoiceAction {
+  const VoiceTell(this.topic, {this.day = 0, this.about = ''});
+  final TellTopic topic;
+
+  /// How many days ahead: 0 for today, 1 for tomorrow.
+  final int day;
+
+  /// The News tile's topic the headlines are to be from, as it is named
+  /// there; empty for all of them.
+  final String about;
 }
 
 /// Up, up, down, down, left, right, left, right, B, A.
@@ -184,6 +239,10 @@ class VoiceCommands {
     WakeWord? wake,
     this.routines = const [],
     this.switchables = const [],
+    this.players = const [],
+    this.tvInputs = const [],
+    this.tvApps = const {},
+    this.tvBox = '',
   }) : wake = wake ?? WakeWord(),
        _nameOf = nameOf ?? ((type) => WidgetRegistry.find(type)?.name),
        _now = now ?? DateTime.now();
@@ -194,14 +253,22 @@ class VoiceCommands {
     WakeWord? wake,
     List<HomeRoutine> routines = const [],
     List<Switchable> switchables = const [],
+    List<MusicName> players = const [],
+    List<TvSource> tvInputs = const [],
+    Map<String, String> tvApps = const {},
+    String tvBox = '',
   }) => VoiceCommands(
     pageCount: settings.pageCount,
     pages: settings.pages,
-    widgets: settings.widgets,
+    widgets: settings.everyWidget,
     now: now,
     wake: wake,
     routines: routines,
     switchables: switchables,
+    players: players,
+    tvInputs: tvInputs,
+    tvApps: tvApps,
+    tvBox: tvBox,
   );
 
   final int pageCount;
@@ -213,6 +280,20 @@ class VoiceCommands {
 
   /// What the add-ons bring for "turn … on/off" to name: the PC.
   final List<Switchable> switchables;
+
+  /// The music players there are, for "pause Spotify" to name.
+  final List<MusicName> players;
+
+  /// The television's inputs, for "switch the TV to HDMI 2" to name: none
+  /// without a television in Settings.
+  final List<TvSource> tvInputs;
+
+  /// The apps on the box plugged into the television, by what they are
+  /// called: see `TvAppSettings.names`.
+  final Map<String, String> tvApps;
+
+  /// What the television calls that box: "Bedroom TV".
+  final String tvBox;
 
   /// The words that wake the panel, to be passed over in what was said.
   final WakeWord wake;
@@ -386,6 +467,8 @@ class VoiceCommands {
     'stop radio': VoiceRadio(VoiceRadioAsk.stop),
     'radio off': VoiceRadio(VoiceRadioAsk.stop),
     'off radio': VoiceRadio(VoiceRadioAsk.stop),
+    'pause radio': VoiceRadio(VoiceRadioAsk.stop),
+    'resume radio': VoiceRadio(VoiceRadioAsk.play),
     'next station': VoiceRadio(VoiceRadioAsk.next),
     'change station': VoiceRadio(VoiceRadioAsk.next),
     'previous station': VoiceRadio(VoiceRadioAsk.previous),
@@ -447,7 +530,7 @@ class VoiceCommands {
     'stay here': VoicePausePages(true),
     'stay this page': VoicePausePages(true),
     'stop turning': VoicePausePages(true),
-    'resume': VoicePausePages(false),
+    'resume': VoiceMusic(VoiceMusicAsk.resume),
     'resume pages': VoicePausePages(false),
     'carry': VoicePausePages(false),
     'continue': VoicePausePages(false),
@@ -541,11 +624,288 @@ class VoiceCommands {
     if (level != null) return level;
     final mute = _artMatrixMuteOf(said);
     if (mute != null) return mute;
-    return _switchOf(said, switchables: switchables);
+    said = _tvNamed(said);
+    return _tvAppOf(said) ??
+        _tvInputOf(said) ??
+        _switchOf(said, switchables: switchables) ??
+        _tellOf(said);
   }
+
+  static const _tellWords = {
+    'weather': TellTopic.weather, 'forecast': TellTopic.weather, //
+    'rain': TellTopic.weather, 'raining': TellTopic.weather,
+    'temperature': TellTopic.temperature, 'temp': TellTopic.temperature,
+    'hot': TellTopic.temperature, 'cold': TellTopic.temperature,
+    'warm': TellTopic.temperature,
+    'headlines': TellTopic.headlines, 'headline': TellTopic.headlines,
+    'news': TellTopic.headlines,
+  };
+
+  /// Those that ask by themselves, with nothing said around them. "News" and
+  /// "forecast" alone go to where those are shown, as they always have.
+  static const _tellAlone = {'weather', 'temperature', 'temp', 'headlines'};
+
+  /// What asks for it to be told, not shown.
+  static const _tellAsking = {
+    'what', 'whats', 'how', 'hows', 'is', 'will', 'tell', 'read', 'say', //
+    'give', 'hear', 'any',
+  };
+
+  /// What may come with it and changes nothing. Anything else said — a room,
+  /// "indoors", another town — makes it Home Assistant's to answer.
+  static const _tellLoose = {
+    ..._tellAsking, 'like', 'it', 'its', 'be', 'going', 'gonna', 'out', //
+    'outside', 'aloud', 'loud', 'today', 'todays', 'tonight', 'this',
+    'morning', 'afternoon', 'evening', 'current', 'currently', 'right',
+    'latest', 'main', 'top', 'in', 'are', 'there', 'let', 'about', 'do',
+    'looking', 'at', 'moment', 'from', 'get',
+  };
+
+  static const _weekdays = [
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', //
+    'sunday',
+  ];
+
+  /// The weather, the temperature or the headlines, asked for in [said] and
+  /// nothing else with it.
+  VoiceTell? _tellOf(List<String> said) {
+    TellTopic? topic;
+    var alone = false;
+    var asking = false;
+    var day = 0;
+    final rest = <String>[];
+    for (final w in said) {
+      final about = _tellWords[w];
+      final weekday = _weekdays.indexOf(w.replaceFirst(RegExp(r's$'), ''));
+      if (about != null) {
+        // "News headlines", "weather forecast"; but not two things.
+        if (topic != null && topic != about) return null;
+        topic = about;
+        alone = alone || _tellAlone.contains(w);
+      } else if (w == 'tomorrow' || w == 'tomorrows') {
+        day = 1;
+      } else if (weekday >= 0) {
+        day = (weekday + 1 - _now.weekday) % 7;
+      } else if (_tellLoose.contains(w)) {
+        asking = asking || _tellAsking.contains(w);
+      } else if (!_filler.contains(w)) {
+        rest.add(w);
+      }
+    }
+    if (topic == null) return null;
+    // "Weather forecast" on its own is the full-screen one, by its name.
+    if (!asking && (!alone || said.contains('forecast'))) return null;
+    if (rest.isEmpty) return VoiceTell(topic, day: day);
+    if (topic != TellTopic.headlines) return null;
+    // "The tech headlines": a topic of the News tile's, by its name.
+    for (final name in _newsTopics()) {
+      if (words(name).join(' ') == rest.join(' ')) {
+        return VoiceTell(topic, about: name);
+      }
+    }
+    return null;
+  }
+
+  Iterable<String> _newsTopics() => {
+    for (final w in widgets)
+      if (w.type == 'news')
+        for (final s in NewsSource.listedIn(w.options))
+          if (s.topic.isNotEmpty) s.topic,
+  };
 
   static const _tvWords = {'tv', 'television', 'telly', 'tele', 'telley'};
   static const _lightWords = {'light', 'lights'};
+
+  /// [said] with the television's other names as "tv" — "the smart TV", "the
+  /// Hisense", which a recogniser may make "high sense" — and what it may
+  /// make of "HDMI 2" and "AV" put right.
+  static List<String> _tvNamed(List<String> said) => said
+      .join(' ')
+      .replaceAll(
+        RegExp(r'\b(hi|high|hy) ?(sense|sence|sens)\b|\bhissense\b'),
+        'hisense',
+      )
+      .replaceAllMapped(
+        RegExp(r'\b(?:smart |hisense )+(tv|television|telly|tele|telley)\b'),
+        (m) => m[1]!,
+      )
+      .replaceAll(RegExp(r'\bhisense\b'), 'tv')
+      .replaceAllMapped(
+        RegExp(r'\bh ?d ?m ?i(?: ?([0-9]))?\b'),
+        (m) => 'hdmi ${m[1] ?? ''}'.trim(),
+      )
+      .replaceAll(RegExp(r'\ba v\b'), 'av')
+      .split(' ');
+
+  /// Words that open an app, and nothing else here.
+  static const _appOpening = {'open', 'launch', 'load', 'run', 'app'};
+
+  /// What else may ask for one: "watch HBO Max", "put HBO Max on".
+  static const _appAsking = {
+    'watch',
+    'play',
+    'start',
+    'put',
+    'turn',
+    'switch',
+    'go',
+    'show',
+    'bring',
+  };
+
+  /// "Open HBO Max", "put YouTube on the TV", "watch All Media on the
+  /// bedroom TV": one of [tvApps]. Names are compared run together, as a
+  /// recogniser may part them: "all media", "H B O Max".
+  ///
+  /// YouTube needs the TV said with it, as the panel plays that itself. An
+  /// app called "My TV" needs "open" or "app": "turn my TV on" is the
+  /// television. Null for anything else said with one.
+  VoiceTvApp? _tvAppOf(List<String> said) {
+    if (tvApps.isEmpty) return null;
+    final box = {...words(tvBox), 'google'};
+    bool loose(String w) =>
+        _asking.contains(w) ||
+        _filler.contains(w) ||
+        _tvWords.contains(w) ||
+        _appOpening.contains(w) ||
+        _appAsking.contains(w) ||
+        const {'up', 'in', 'onto'}.contains(w) ||
+        box.contains(w);
+    (VoiceTvApp, int)? best;
+    for (final MapEntry(key: name, value: app) in tvApps.entries) {
+      final want = words(name).join();
+      if (want.isEmpty) continue;
+      final tvLike =
+          _tvNamed(
+            words(name),
+          ).every((w) => _tvWords.contains(w) || _filler.contains(w)) ||
+          RegExp(r'^my(tv|telly|television)$').hasMatch(want);
+      for (var i = 0; i < said.length; i++) {
+        for (var end = i + 1; end <= said.length; end++) {
+          final got = said.sublist(i, end).join();
+          if (got.length > want.length) break;
+          if (got != want) continue;
+          final rest = [...said.take(i), ...said.skip(end)];
+          if (!rest.every(loose)) continue;
+          final onTv = rest.any(_tvWords.contains);
+          final opening = rest.any(_appOpening.contains);
+          final ok = tvLike
+              ? opening
+              : onTv ||
+                    (want != 'youtube' &&
+                        (opening || rest.any(_appAsking.contains)));
+          if (ok && (best == null || want.length > best.$2)) {
+            best = (VoiceTvApp(name, app), want.length);
+          }
+        }
+      }
+    }
+    return best?.$1;
+  }
+
+  static const _inputWords = {'input', 'inputs', 'source', 'sources'};
+
+  /// What may come with an input's name, besides the asking and the filler.
+  static const _inputLoose = {
+    'change', 'set', 'select', 'choose', 'use', 'swap', 'flip', 'watch', //
+    'onto', 'in', 'back', 'it', 'port', 'number', 'socket',
+  };
+
+  /// An input's number, as it may be heard after "HDMI".
+  static const _inputNumbers = {
+    '1': 1, 'one': 1, 'won': 1, //
+    '2': 2, 'two': 2, 'to': 2, 'too': 2,
+    '3': 3, 'three': 3, 'free': 3, 'tree': 3,
+    '4': 4, 'four': 4, 'for': 4,
+    '5': 5, 'five': 5,
+  };
+
+  /// What the aerial's own input, only "TV" to the set, is called.
+  static const _liveTv = {
+    'live tv', 'live television', 'aerial', 'antenna', 'tuner', 'freeview', //
+  };
+
+  /// "Switch the TV to HDMI 2", "HDMI one", "change the input to the
+  /// PlayStation": the television put on one of [tvInputs]. An input's name
+  /// alone is not enough, as the device on it may be asked for other things:
+  /// "turn the bedroom TV on". "Change the TV input", with none named, is the
+  /// remote, which has them all. Null for anything else said with it.
+  VoiceAction? _tvInputOf(List<String> said) {
+    if (tvInputs.isEmpty) return null;
+    bool loose(List<String> rest) => rest.every(
+      (w) =>
+          _asking.contains(w) ||
+          _filler.contains(w) ||
+          _tvWords.contains(w) ||
+          _inputWords.contains(w) ||
+          _inputLoose.contains(w),
+    );
+    final hdmi = said.indexOf('hdmi');
+    if (hdmi >= 0) {
+      var at = hdmi + 1;
+      while (at < said.length &&
+          const {'input', 'port', 'number', 'socket'}.contains(said[at])) {
+        at++;
+      }
+      final number = at < said.length ? _inputNumbers[said[at]] : null;
+      if (number == null) return null;
+      if (!loose([...said.take(hdmi), ...said.skip(at + 1)])) return null;
+      for (final input in tvInputs) {
+        if (words(input.name).join() == 'hdmi$number') {
+          return VoiceTvInput(input);
+        }
+      }
+      return null;
+    }
+
+    // The longest name said: "PlayStation 5" before "PlayStation".
+    (TvSource, int)? best;
+    for (final input in tvInputs) {
+      final live = _tvWords.contains(input.name.trim().toLowerCase());
+      for (final name in {
+        if (live) ..._liveTv else input.name,
+        input.deviceName,
+      }) {
+        final want = _tvNamed(words(name));
+        // Not a name that is only "tv" or "HDMI 1": those are read above.
+        if (want.join().isEmpty || loose(want) || want.first == 'hdmi') {
+          continue;
+        }
+        for (var i = 0; i + want.length <= said.length; i++) {
+          final end = i + want.length;
+          if (!listEquals(said.sublist(i, end), want)) continue;
+          final before = said.sublist(0, i);
+          final rest = [...before, ...said.sublist(end)];
+          if (!loose(rest)) continue;
+          if (!(live && _liveTv.contains(name))) {
+            bool ofTv(String w) =>
+                _tvWords.contains(w) || _inputWords.contains(w);
+            if (!rest.any(ofTv)) continue;
+            while (before.isNotEmpty &&
+                const {'the', 'my', 'a'}.contains(before.last)) {
+              before.removeLast();
+            }
+            final joined =
+                before.isNotEmpty &&
+                (const {'to', 'onto'}.contains(before.last) ||
+                    _inputWords.contains(before.last) ||
+                    // "Put the TV on the PlayStation", but not "turn on the
+                    // bedroom TV and the TV".
+                    (before.last == 'on' && before.any(ofTv)));
+            final named = end < said.length && _inputWords.contains(said[end]);
+            if (!joined && !named) continue;
+          }
+          if (best == null || want.length > best.$2) {
+            best = (input, want.length);
+          }
+        }
+      }
+    }
+    if (best != null) return VoiceTvInput(best.$1);
+    return said.any(_inputWords.contains) && loose(said)
+        ? const VoiceGo(VoicePlace.remote)
+        : null;
+  }
 
   /// The Art Matrix by name: "art matrix", made one word by
   /// [_artMatrixJoined], and "Arty", its name on the network, as a
@@ -668,14 +1028,19 @@ class VoiceCommands {
   /// "artmatrix".
   static List<String> _artMatrixJoined(List<String> said) {
     bool matrix(String w) => w == 'matrix' || w == 'matrixs';
+    bool art(String w) => _artHeard.contains(w);
     return [
       for (var i = 0; i < said.length; i++)
-        if (said[i] == 'art' && i + 1 < said.length && matrix(said[i + 1]))
+        if (art(said[i]) && i + 1 < said.length && matrix(said[i + 1]))
           'artmatrix'
-        else if (!(matrix(said[i]) && i > 0 && said[i - 1] == 'art'))
+        else if (!(matrix(said[i]) && i > 0 && art(said[i - 1])))
           said[i],
     ];
   }
+
+  /// "Art", and what it was heard as before "matrix" at the panel: "the R
+  /// matrix", "the old matrix", "the arm matrix".
+  static const _artHeard = {'art', 'r', 'arm', 'old'};
 
   /// Words that say a level is wanted, not some other number.
   static const _levelSaid = {
@@ -874,6 +1239,17 @@ class VoiceCommands {
     if (said.isEmpty) return false;
     if (_questions.contains(said.first)) return true;
     if (said.any(_switching.contains)) return true;
+    // "Turn the lounge lights", with no on or off, and "lounge lights on":
+    // a light is never a page, though "lights" sounds like "flights". But
+    // "turn to the lights" asks for one.
+    if (said.any(_lightWords.contains)) {
+      final verb = said.indexWhere(const {'turn', 'switch'}.contains);
+      if (verb < 0
+          ? said.last == 'on'
+          : said.elementAtOrNull(verb + 1) != 'to') {
+        return true;
+      }
+    }
     // "Turn the lamp on", "switch on the fan" — but not "switch to the
     // stocks" or "turn to page three", which are the panel's.
     return (said.first == 'turn' || said.first == 'switch') &&
@@ -903,9 +1279,13 @@ class VoiceCommands {
       for (final w in said)
         if (!_asking.contains(w) && !_filler.contains(w)) w,
     ];
+    final named = _namedMusic(said);
+    if (named != null) return named;
     if (asked.isEmpty) return null;
     final fixed =
         _fixed[asked.join(' ')] ??
+        // "Play some music."
+        _fixed[asked.where((w) => w != 'some').join(' ')] ??
         _fixed[asked.where((w) => w != 'page' && w != 'pages').join(' ')];
     if (fixed != null) return fixed;
 
@@ -924,12 +1304,22 @@ class VoiceCommands {
     }
     // "Play Radio 4", "listen to six music" — but only a station there is:
     // "play the news" is still the news page.
-    if ((asked.first == 'play' || asked.first == 'listen') &&
-        asked.length > 1) {
-      final name = asked.skip(1).join(' ');
+    // "Resume StreamingSoundtracks" and "put Radio 4 on" are the same, and
+    // "stop Radio 4" the radio off.
+    final starts = _starts.contains(asked.first);
+    if ((starts || _stops.contains(asked.first)) && asked.length > 1) {
+      final name = asked.skip(1).where((w) => w != 'some').join(' ');
       if (stationFor(name) != null) {
-        return VoiceRadio(VoiceRadioAsk.play, name);
+        return starts
+            ? VoiceRadio(VoiceRadioAsk.play, name)
+            : const VoiceRadio(VoiceRadioAsk.stop);
       }
+    }
+    final whole = asked.where((w) => w != 'off' && w != 'some').join(' ');
+    if ((said.first == 'put' || said.first == 'turn') &&
+        stationFor(whole, whole: true) != null) {
+      if (asked.contains('off')) return const VoiceRadio(VoiceRadioAsk.stop);
+      if (said.contains('on')) return VoiceRadio(VoiceRadioAsk.play, whole);
     }
 
     if (!pages) return null;
@@ -1113,6 +1503,92 @@ class VoiceCommands {
     return best;
   }
 
+  static const _starts = {'play', 'listen', 'start', 'resume', 'tune'};
+  static const _stops = {'stop', 'pause'};
+
+  /// Said with a player's name, what each asks of it. The rest of what can
+  /// be said of music is in [_fixed].
+  static const _ofPlayer = {
+    'resume': VoiceMusicAsk.play,
+    'start': VoiceMusicAsk.play,
+    'continue': VoiceMusicAsk.play,
+    'carry': VoiceMusicAsk.play,
+    'listen': VoiceMusicAsk.play,
+    'listen music': VoiceMusicAsk.play,
+    'resume song': VoiceMusicAsk.play,
+    'off': VoiceMusicAsk.pause,
+    'music off': VoiceMusicAsk.pause,
+    'off music': VoiceMusicAsk.pause,
+    'next': VoiceMusicAsk.next,
+    'previous': VoiceMusicAsk.previous,
+    'back': VoiceMusicAsk.previous,
+    'up': VoiceMusicAsk.louder,
+    'down': VoiceMusicAsk.quieter,
+  };
+
+  /// "Play some music on Music Assistant", "pause Spotify", "skip this song
+  /// on the phone", "play music on the bedroom TV": what is asked of the
+  /// player named. Null when none is, or nothing a player does is asked.
+  VoiceMusic? _namedMusic(List<String> said) {
+    var rest = said;
+    MusicName? service, speaker;
+    for (final player in players) {
+      if ((player.speaker ? speaker : service) != null) continue;
+      for (final name in player.names) {
+        final without = _without(rest, words(name));
+        if (without == null) continue;
+        rest = without;
+        player.speaker ? speaker = player : service = player;
+        break;
+      }
+    }
+    final on = speaker ?? service;
+    if (on == null) return null;
+    const music = {'music', 'song', 'songs', 'track', 'tune', 'volume'};
+    if (service == null && !rest.any(music.contains)) return null;
+    final asked = [
+      for (final w in rest)
+        if (!_asking.contains(w) &&
+            !_filler.contains(w) &&
+            w != 'some' &&
+            w != 'playing')
+          w,
+    ].join(' ');
+    // "Turn Spotify on", "put some music on on Spotify".
+    final switched =
+        rest.contains('on') && (rest.contains('turn') || rest.contains('put'));
+    final ask = (asked.isEmpty || asked == 'music') && switched
+        ? VoiceMusicAsk.play
+        : _ofPlayer[asked] ??
+              switch (_fixed[asked]) {
+                VoiceMusic(:final ask) => ask,
+                _ => null,
+              };
+    return ask == null ? null : VoiceMusic(ask, on: on.id);
+  }
+
+  /// [said] less [name] and what joins it on — "on the" — or null when it is
+  /// not in there.
+  static List<String>? _without(List<String> said, List<String> name) {
+    if (name.isEmpty) return null;
+    for (var at = 0; at + name.length <= said.length; at++) {
+      if (!listEquals(said.sublist(at, at + name.length), name)) continue;
+      var from = at;
+      bool before(Set<String> joins) =>
+          from > 0 && joins.contains(said[from - 1]);
+      while (before(const {'the', 'my', 'our'})) {
+        from--;
+      }
+      // The "on" of "turn on Spotify" is what is asked, not a join.
+      if (before(const {'on', 'in', 'from', 'with', 'using', 'via', 'to'}) &&
+          !(from == 2 && (said.first == 'turn' || said.first == 'put'))) {
+        from--;
+      }
+      return [...said.sublist(0, from), ...said.sublist(at + name.length)];
+    }
+    return null;
+  }
+
   /// The stations of the dashboard's Radio tiles, in order.
   List<RadioStation> get radioStationsHere => [
     for (final w in widgets)
@@ -1122,8 +1598,11 @@ class VoiceCommands {
   /// The station [said] names: one of the Radio tiles' first, by any part
   /// of its name, then any in the catalogue by the whole of it — or "play
   /// the news" would be NPR News.
-  RadioStation? stationFor(String said) =>
-      matchRadioStation(said, radioStationsHere) ??
+  /// StreamingSoundtracks and its sisters are always there to ask for, as
+  /// their own tile plays them. With [whole], only a name said in full.
+  RadioStation? stationFor(String said, {bool whole = false}) =>
+      matchRadioStation(said, radioStationsHere, whole: whole) ??
+      sevenStationNamed(said)?.radio ??
       matchRadioStation(said, radioStations, whole: true);
 
   /// Every phrase the dashboard answers to as it stands — for a listener

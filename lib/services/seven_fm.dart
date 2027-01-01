@@ -75,6 +75,26 @@ const sevenStations = [
 SevenStation sevenStation(String? id) =>
     sevenStations.firstWhere((s) => s.id == id, orElse: () => sevenStations[0]);
 
+/// The station of these that [said] is the name of, said in full, however the
+/// words of it are run together: "streaming sound tracks".
+SevenStation? sevenStationNamed(String said) {
+  var name = said.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+  name = name.replaceFirst(RegExp(r'(dot)?(com|fm)$'), '');
+  final id = switch (name) {
+    'streamingsoundtracks' ||
+    'streamingsoundtrack' ||
+    'streamingsoundtracksradio' ||
+    'soundtracks' ||
+    'sst' => 'sst',
+    '1980s' || 'nineteeneighties' || '80s' || 'eighties' => '80s',
+    'adagio' => 'afm',
+    'death' => 'dfm',
+    'entranced' => 'efm',
+    _ => null,
+  };
+  return sevenStations.where((s) => s.id == id).firstOrNull;
+}
+
 /// The station of these whose site [host] is, if any.
 SevenStation? sevenStationAt(String host) {
   for (final s in sevenStations) {

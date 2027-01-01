@@ -332,6 +332,80 @@ class HomeAssistantService extends ChangeNotifier {
     }
   }
 
+  /// The states of [entityIds] since [start], oldest first, by entity, each
+  /// with when it began. Empty when it could not be asked.
+  Future<Map<String, List<(DateTime, String)>>> stateHistory(
+    List<String> entityIds,
+    DateTime start,
+  ) async {
+    if (!configured || entityIds.isEmpty) return const {};
+    try {
+      final r = await _dio.get(
+        '$_base/api/history/period/${start.toUtc().toIso8601String()}',
+        queryParameters: {
+          'filter_entity_id': entityIds.join(','),
+          'end_time': DateTime.now().toUtc().toIso8601String(),
+          'minimal_response': '',
+          'no_attributes': '',
+        },
+        options: _auth,
+      );
+      return {
+        for (final series in (r.data as List? ?? const []))
+          if (series is List && series.isNotEmpty)
+            '${(series.first as Map)['entity_id']}': [
+              for (final s in series)
+                if (s is Map)
+                  if (DateTime.tryParse('${s['last_changed']}')
+                      case final DateTime at)
+                    (at.toLocal(), '${s['state']}'),
+            ],
+      };
+    } catch (e) {
+      debugPrint('Home Assistant: history: $e');
+      return const {};
+    }
+  }
+
+  /// Calls [domain].[service] for what it answers with. Null when it could
+  /// not be asked.
+  Future<Map<String, dynamic>?> serviceReply(
+    String domain,
+    String service,
+    Map<String, Object?> data,
+  ) async {
+    if (!configured) return null;
+    try {
+      final r = await _dio.post(
+        '$_base/api/services/$domain/$service?return_response',
+        data: data,
+        options: _auth,
+      );
+      final reply = (r.data as Map)['service_response'];
+      return reply is Map ? reply.cast<String, dynamic>() : null;
+    } catch (e) {
+      debugPrint('Home Assistant: $domain.$service: $e');
+      return null;
+    }
+  }
+
+  /// What Home Assistant makes of [template]. Null when it could not be
+  /// asked.
+  Future<String?> template(String template) async {
+    if (!configured) return null;
+    try {
+      final r = await _dio.post(
+        '$_base/api/template',
+        data: {'template': template},
+        options: _auth,
+      );
+      return '${r.data}'.trim();
+    } catch (e) {
+      debugPrint('Home Assistant: template: $e');
+      return null;
+    }
+  }
+
   /// Calls [domain].[service] on [entityIds] — "light.turn_off" on a room's
   /// lights — and reads the states again soon after.
   Future<void> callService(
@@ -377,6 +451,24 @@ class HomeAssistantService extends ChangeNotifier {
     } catch (e) {
       debugPrint('Home Assistant: $domain.$service: $e');
       return false;
+    }
+  }
+
+  /// [entity]'s state and attributes, asked for now rather than as of the
+  /// last [refresh]. Null when it could not be asked.
+  Future<({String state, Map attributes})?> stateNow(String entity) async {
+    if (!configured) return null;
+    try {
+      final r = await _dio.get('$_base/api/states/$entity', options: _auth);
+      final d = r.data is String ? jsonDecode(r.data as String) : r.data;
+      if (d is! Map) return null;
+      return (
+        state: '${d['state'] ?? ''}',
+        attributes: d['attributes'] is Map ? d['attributes'] as Map : const {},
+      );
+    } catch (e) {
+      debugPrint('Home Assistant: $entity: $e');
+      return null;
     }
   }
 
@@ -506,7 +598,12 @@ class HomeAssistantService extends ChangeNotifier {
   /// may do either — "turn on the garage heater", made out as "garage
   /// door", opened the garage. Said clearly, they still reach Assist.
   static const _switchedByName = {
-    'light', 'switch', 'fan', 'media_player', 'input_boolean', 'humidifier',
+    'light',
+    'switch',
+    'fan',
+    'media_player',
+    'input_boolean',
+    'humidifier',
   };
 
   /// What the devices that can be switched are called: for putting right

@@ -24,7 +24,7 @@ Future<void> showTvRemote(
   if (_open) return;
   _open = true;
   // The dashboard's own remote, if it has one, so its settings carry over.
-  final placed = settings.widgets.where((w) => w.type == 'tv').firstOrNull;
+  final placed = settings.everyWidget.where((w) => w.type == 'tv').firstOrNull;
   final tile = DashboardWidgetConfig(
     id: 'tv-remote-sheet',
     type: 'tv',

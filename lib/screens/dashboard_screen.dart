@@ -13,7 +13,9 @@ import '../dashboard/page_overview.dart';
 import '../dashboard/photo_backdrop.dart';
 import '../dashboard/photos_tile.dart';
 import '../dashboard/schedule.dart';
+import '../dashboard/smart_slot.dart';
 import '../dashboard/tile_spotlight.dart';
+import '../dashboard/widgets/smart_slot_tile.dart';
 import '../dashboard/dashboard_theme.dart';
 import '../dashboard/widgets/day_brief_sheet.dart';
 import '../dashboard/widgets/tv_inputs_sheet.dart';
@@ -59,8 +61,9 @@ class DashboardScreen extends StatefulWidget {
   /// The albums tile, if the dashboard has one showing at some time: the
   /// first on the earliest page.
   static DashboardWidgetConfig? photosTile(DashboardSettings settings) {
-    final tiles = settings.widgets.where((w) => w.type == albumsType).toList()
-      ..sort((a, b) => a.page.compareTo(b.page));
+    final tiles =
+        settings.everyWidget.where((w) => w.type == albumsType).toList()
+          ..sort((a, b) => a.page.compareTo(b.page));
     return tiles.firstOrNull;
   }
 
@@ -1040,13 +1043,15 @@ class _LiftableState extends State<_Liftable> {
   /// Every tile built, for [DashboardScreen.requestedLift] to be found in.
   static final Set<_LiftableState> _built = {};
 
-  /// The first tile built that answers to [want], by id or type, on
+  /// The first tile built that answers to [want], by id or type — its own
+  /// or, for a smart slot, those of the widget it is showing — on
   /// [page] of a dashboard that can be seen — not one under another screen.
   static _LiftableState? find(String want, int page) {
     for (final tile in _built) {
       final c = tile.widget.config;
       if (c.page != page || tile.widget.lifted) continue;
-      if (c.id != want && c.type != want) continue;
+      final inside = SlotChooser.showingIn(c);
+      if (![c.id, c.type, inside?.id, inside?.type].contains(want)) continue;
       if (TickerMode.valuesOf(tile.context).enabled) return tile;
     }
     return null;
@@ -1102,8 +1107,17 @@ class DashboardTile extends StatelessWidget {
     required this.theme,
     required this.settings,
     this.framed = true,
-  });
+  }) : _emptySlot = false;
 
+  /// A smart slot with nothing to show, saying so.
+  const DashboardTile._emptySlot({
+    required this.config,
+    required this.theme,
+    required this.settings,
+    required this.framed,
+  }) : _emptySlot = true;
+
+  final bool _emptySlot;
   final DashboardWidgetConfig config;
   final DashboardTheme theme;
   final DashboardSettings settings;
@@ -1114,8 +1128,36 @@ class DashboardTile extends StatelessWidget {
   /// the contents over it.
   final bool framed;
 
+  /// The widget a smart slot has chosen, in the slot's place and in a frame
+  /// of its own, as if it had been put there itself. With none, the space is
+  /// empty, as a widget's is outside its hours — but a slot that has yet to
+  /// be given any, and one pictured for the editor, say so.
+  Widget _slot() => SmartSlot(
+    slot: config,
+    builder: (chosen) {
+      if (chosen != null) {
+        return DashboardTile(
+          config: chosen,
+          theme: theme,
+          settings: settings,
+          framed: framed,
+        );
+      }
+      if (framed && SlotEntry.of(config).isNotEmpty) {
+        return const SizedBox.expand();
+      }
+      return DashboardTile._emptySlot(
+        config: config,
+        theme: theme,
+        settings: settings,
+        framed: framed,
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (config.type == smartSlotType && !_emptySlot) return _slot();
     final type = WidgetRegistry.find(config.type);
 
     final child = type == null

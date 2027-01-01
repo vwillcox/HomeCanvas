@@ -522,6 +522,12 @@
   .subcard button.grip { background: transparent; border: none; color: var(--muted); cursor: grab;
                          touch-action: none; font-size: 18px; min-height: 34px; padding: 0 6px; line-height: 1; }
   .subcard button.grip:hover, .subcard button.grip:focus-visible { color: var(--accent); }
+  .slotTop { display: flex; align-items: center; gap: 6px; padding-top: 8px; }
+  .slotTop b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+  .slotTop .place { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+  .slotTop button.move { min-height: 34px; width: 34px; padding: 0; font-size: 16px; }
+  .slotTop button.move:disabled { opacity: .3; }
   .subcard.lifted { opacity: .55; outline: 2px dashed var(--accent); }
   .subcard.before { box-shadow: 0 -3px 0 var(--accent); }
   .subcard.after { box-shadow: 0 3px 0 var(--accent); }
@@ -1051,7 +1057,8 @@ function tilePx(w) {
   };
 }
 
-function shotKey(w) {
+function shotKey(tile) {
+  const w = drawnAs(tile);
   const px = tilePx(w);
   const d = state.dashboard;
   // A console's bars are in the picture, and they depend on which widget
@@ -1086,7 +1093,7 @@ async function pumpShots() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        widget: w,
+        widget: drawnAs(w),
         themeId: state.dashboard.themeId,
         roundedCorners: state.dashboard.roundedCorners !== false,
         tileShadows: state.dashboard.tileShadows !== false,
@@ -1619,11 +1626,8 @@ function firstFreeSlot(width, height) {
 
 function addWidget(t) {
   const slot = firstFreeSlot(t.defaultWidth, t.defaultHeight) || { x: 0, y: 0 };
-  const options = {};
-  for (const o of t.options) {
-    if (o.default !== null && o.default !== undefined) options[o.key] = o.default;
-  }
-  const id = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const options = defaultOptions(t);
+  const id = newWidgetId();
   state.dashboard.widgets.push({
     id, type: t.type,
     x: slot.x, y: slot.y,
@@ -2193,6 +2197,281 @@ function listField(w, o) {
   return host;
 }
 
+/* ---------- widgets sharing a smart slot ----------
+
+   Each is kept as a widget of its own — an id, a type and its options — and
+   when it is shown, so its settings are the same form they would be on the
+   grid. */
+const SLOT = "smart_slot";
+
+/* What a widget is most likely wanted for, to start it off with. */
+const SLOT_USUALLY = { ha_media_player: "music_assistant", spotify: "spotify" };
+
+/* Which of a slot's widgets the canvas pictures: the one last opened for
+   editing, while it is. Otherwise the one the panel would be showing. */
+const slotPictured = {};
+
+function slotRows(w) {
+  return w.type === SLOT && Array.isArray(w.options.widgets) ? w.options.widgets : [];
+}
+
+function drawnAs(w) {
+  const row = w.id === state.selectedId
+    && slotRows(w).find(r => r.id === slotPictured[w.id] && r.type);
+  return row ? { ...w, id: row.id, type: row.type, options: row.options } : w;
+}
+
+function newWidgetId() {
+  return "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function defaultOptions(wt) {
+  const options = {};
+  for (const o of wt.options) {
+    if (o.default !== null && o.default !== undefined) options[o.key] = JSON.parse(JSON.stringify(o.default));
+  }
+  return options;
+}
+
+function slotConditions() {
+  return {
+    always: t("web.editor.slotAlways", "Nothing above it is showing"),
+    music_assistant: t("web.editor.slotMusicAssistant", "Music Assistant is playing"),
+    spotify: t("web.editor.slotSpotify", "Spotify is playing"),
+    phone: t("web.editor.slotPhone", "A phone is playing over Bluetooth"),
+    music: t("web.editor.slotMusic", "Spotify or a phone is playing"),
+    ha_state: t("web.editor.slotHomeAssistant", "Something in Home Assistant is on, or in another state"),
+    time: t("web.editor.slotTime", "It is a certain time"),
+  };
+}
+
+function slotField(w, o) {
+  const host = document.createElement("div");
+  const rows = Array.isArray(w.options[o.key]) ? w.options[o.key] : [];
+  w.options[o.key] = rows;
+  host.dataset.list = w.id + ":" + o.key;
+  const always = rows.findIndex(r => !r.when || r.when.kind === "always");
+
+  const labelled = (card, text, input) => {
+    const label = document.createElement("label");
+    label.textContent = text;
+    label.style.marginTop = "6px";
+    input.setAttribute("aria-label", text);
+    card.append(label, input);
+  };
+  const helped = (card, text) => {
+    const p = document.createElement("p");
+    p.className = "help";
+    p.textContent = text;
+    card.appendChild(p);
+  };
+  const choice = (entries, value) => {
+    const select = document.createElement("select");
+    for (const [k, name] of Object.entries(entries)) {
+      const opt = document.createElement("option");
+      opt.value = k; opt.textContent = name;
+      select.appendChild(opt);
+    }
+    select.value = value;
+    return select;
+  };
+
+  rows.forEach((row, index) => {
+    row.when = row.when || { kind: "always" };
+    row.options = row.options || {};
+    const when = row.when;
+    const wt = typeOf(row.type);
+    const card = document.createElement("div");
+    card.className = "subcard slotRow";
+    const open = panelState.has(rowKey(w, o, index));
+    // Below one that is always shown, it would never have its turn.
+    const never = always >= 0 && index > always;
+    const neverText = t("web.editor.slotNever", "Never shown: the one above always is");
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = t("web.editor.remove", "Remove");
+    remove.onclick = () => {
+      removeRowKey(w, o, index, rows.length);
+      rows.splice(index, 1);
+      markDirty();
+      render();
+    };
+
+    // Its place in the order, what it is, and the ways to move it.
+    const top = document.createElement("div");
+    top.className = "slotTop";
+    const place = document.createElement("span");
+    place.className = "place";
+    place.textContent = index + 1;
+    const title = document.createElement("b");
+    title.textContent = wt ? wt.glyph + " " + wt.name
+      : row.type ? t("web.editor.notFound", "{value} (not found)", { value: row.type })
+      : t("web.editor.notFilledInYet", "Not filled in yet");
+    top.append(place, title);
+    if (rows.length > 1) {
+      const mover = (to, sign, name, which) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "move " + which;
+        b.textContent = sign;
+        b.title = name;
+        b.setAttribute("aria-label", name);
+        b.disabled = to < 0 || to >= rows.length;
+        b.onclick = () => {
+          moveRow(w, o, rows, index, to);
+          // Still on the row just moved, to press again; at the end of the
+          // list, on its other button.
+          const moved = document.querySelectorAll('[data-list="' + w.id + ":" + o.key + '"] > .slotRow')[to];
+          const next = moved && (moved.querySelector("." + which + ":enabled") || moved.querySelector(".move:enabled"));
+          if (next) next.focus();
+        };
+        return b;
+      };
+      top.append(
+        mover(index - 1, "↑", t("web.editor.slotUp", "Move up"), "up"),
+        mover(index + 1, "↓", t("web.editor.slotDown", "Move down"), "down"),
+        rowGrip(w, o, rows, index, card, host));
+    }
+    card.appendChild(top);
+
+    const kinds = slotConditions();
+    if (!(when.kind in kinds)) kinds[when.kind] = when.kind;
+    const kindSel = choice(kinds, when.kind);
+    kindSel.onchange = () => {
+      row.when = { kind: kindSel.value };
+      if (kindSel.value === "ha_state") row.when.state = "on";
+      markDirty();
+      render();
+    };
+    labelled(card, t("web.editor.slotWhen", "Show it when"), kindSel);
+    if (never) helped(card, "⚠︎ " + neverText);
+
+    if (when.kind === "music_assistant" || when.kind === "ha_state") {
+      helped(card, t("web.editor.slotNeedsHa", "Needs Home Assistant, set up in Settings on the panel."));
+    }
+    if (when.kind === "ha_state") {
+      const names = { "": t("web.editor.choose", "Choose…"), ...((state.schema.lists || {}).haEntities || {}) };
+      if (when.entity && !(when.entity in names)) {
+        names[when.entity] = t("web.editor.notFound", "{value} (not found)", { value: when.entity });
+      }
+      const entity = choice(names, when.entity || "");
+      entity.onchange = () => { when.entity = entity.value; markDirty(); render(true); };
+      labelled(card, t("web.editor.slotEntity", "Which one"), entity);
+      const is = choice({
+        is: t("web.editor.slotIs", "Is"),
+        not: t("web.editor.slotIsNot", "Is not"),
+      }, when.not ? "not" : "is");
+      is.onchange = () => {
+        if (is.value === "not") when.not = true; else delete when.not;
+        markDirty();
+        render(true);
+      };
+      labelled(card, t("web.editor.slotCompare", "Is, or is not"), is);
+      const value = document.createElement("input");
+      value.type = "text";
+      value.value = when.state || "";
+      value.oninput = () => { when.state = value.value; markDirty(); render(true); };
+      labelled(card, t("web.editor.slotState", "State"), value);
+      helped(card, t("web.editor.slotStateHelp", "As Home Assistant words it: on, home, playing. Separate several with commas."));
+    }
+    if (when.kind === "time") {
+      const timeRow = document.createElement("div");
+      timeRow.className = "timeRow";
+      timeRow.style.marginTop = "8px";
+      const from = document.createElement("input");
+      from.type = "time"; from.value = when.from || "";
+      from.setAttribute("aria-label", t("web.editor.from", "From"));
+      const dash = document.createElement("span");
+      dash.textContent = "–";
+      const to = document.createElement("input");
+      to.type = "time"; to.value = when.to || "";
+      to.setAttribute("aria-label", t("web.editor.to", "To"));
+      from.oninput = () => { when.from = from.value; markDirty(); render(true); };
+      to.oninput = () => { when.to = to.value; markDirty(); render(true); };
+      timeRow.append(from, dash, to);
+      card.appendChild(timeRow);
+      const days = document.createElement("input");
+      days.type = "text";
+      days.placeholder = t("web.editor.everyDay", "Every day");
+      days.value = when.days || "";
+      days.oninput = () => { when.days = days.value.trim(); markDirty(); render(true); };
+      labelled(card, t("web.editor.onTheseDays", "On these days"), days);
+    }
+
+    if (open && wt) {
+      const rule = document.createElement("hr");
+      rule.className = "divider";
+      card.appendChild(rule);
+      for (const option of wt.options) card.appendChild(field(row, option));
+    }
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;gap:8px;margin-top:10px;align-items:center";
+    if (wt && wt.options.length) {
+      const settings = document.createElement("button");
+      settings.textContent = open ? t("web.editor.done", "Done") : t("web.editor.slotSettings", "Its settings");
+      settings.onclick = () => {
+        if (!open) slotPictured[w.id] = row.id;
+        else if (slotPictured[w.id] === row.id) delete slotPictured[w.id];
+        setRowOpen(w, o, index, !open);
+        render();
+      };
+      actions.appendChild(settings);
+    }
+    actions.appendChild(remove);
+    card.appendChild(actions);
+    host.appendChild(card);
+  });
+
+  // Picking one adds it, grouped as the palette is.
+  const add = document.createElement("select");
+  add.style.marginTop = "10px";
+  add.setAttribute("aria-label", t("web.editor.slotAdd", "Add a widget…"));
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = "＋ " + t("web.editor.slotAdd", "Add a widget…");
+  add.appendChild(first);
+  const groups = new Map();
+  for (const one of state.schema.widgetTypes) {
+    if (one.type === SLOT) continue;
+    const name = one.categoryName || one.category;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(one);
+  }
+  for (const [name, types] of groups) {
+    const group = document.createElement("optgroup");
+    group.label = name;
+    for (const one of types.sort((a, b) => a.name.localeCompare(b.name))) {
+      const opt = document.createElement("option");
+      opt.value = one.type; opt.textContent = one.glyph + " " + one.name;
+      group.appendChild(opt);
+    }
+    add.appendChild(group);
+  }
+  add.onchange = () => {
+    const chosen = typeOf(add.value);
+    if (!chosen) return;
+    const kind = SLOT_USUALLY[chosen.type] || "always";
+    // Ahead of one that is always shown at the end, or it would never have
+    // its turn.
+    const last = rows[rows.length - 1];
+    const at = kind !== "always" && last && (!last.when || last.when.kind === "always")
+      ? rows.length - 1 : rows.length;
+    if (at < rows.length) {
+      setRowOpen(w, o, rows.length, panelState.has(rowKey(w, o, at)));
+      setRowOpen(w, o, at, false);
+    }
+    rows.splice(at, 0, {
+      id: newWidgetId(), type: chosen.type, options: defaultOptions(chosen), when: { kind },
+    });
+    markDirty();
+    render();
+  };
+  host.appendChild(add);
+  return host;
+}
+
 function field(w, o) {
   const wrap = document.createElement("div");
   const value = w.options[o.key] !== undefined ? w.options[o.key] : o.default;
@@ -2222,6 +2501,15 @@ function field(w, o) {
         help.textContent = o.help;
         wrap.appendChild(help);
       }
+      return wrap;
+    } else if (o.kind === "widgets") {
+      if (o.help) {
+        const help = document.createElement("p");
+        help.className = "help";
+        help.textContent = o.help;
+        wrap.appendChild(help);
+      }
+      wrap.appendChild(slotField(w, o));
       return wrap;
     } else if (o.kind === "colour") {
       input = document.createElement("input");
@@ -2642,7 +2930,8 @@ async function loadPanels() {
 /* The open rows of widgets that no longer exist, which would otherwise
    pile up. */
 function pruneRows() {
-  const prefixes = state.dashboard.widgets.map(w => "row:" + w.id + ":");
+  const prefixes = state.dashboard.widgets.flatMap(w => [w, ...slotRows(w)])
+    .map(w => "row:" + w.id + ":");
   const kept = [...panelState].filter(k =>
     !k.startsWith("row:") || prefixes.some(p => k.startsWith(p)));
   if (kept.length !== panelState.size) savePanels(kept);

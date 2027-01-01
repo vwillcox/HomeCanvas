@@ -29,6 +29,7 @@ class AddonAbilities {
   final _hearers = <(String, String? Function(String))>[];
   final _settings = <AddonSettings>[];
   final _pages = <String, AddonPages>{};
+  final _changes = <String, AddonPages>{};
   final _started = <String>[];
 
   /// The panel's web address, "http://192.168.1.20", while the dashboard
@@ -44,13 +45,19 @@ class AddonAbilities {
 
   /// Answers [request] for `/addon/<id>/<rest>` from the add-on that has
   /// pages there; false when none does, or it has no such page, and the
-  /// response is left for the panel to say so. Reads only: anything but
-  /// GET and HEAD is refused, and answered here.
+  /// response is left for the panel to say so. A POST goes to what the
+  /// add-on takes changes with, if it does; anything else but GET and HEAD
+  /// is refused, and answered here.
   Future<bool> page(HttpRequest request) async {
     final match = _pagePath.firstMatch(request.uri.path);
-    final pages = match == null ? null : _pages[match.group(1)];
-    if (pages == null) return false;
-    if (request.method != 'GET' && request.method != 'HEAD') {
+    final id = match?.group(1);
+    if (_pages[id] == null && _changes[id] == null) return false;
+    final pages = switch (request.method) {
+      'GET' || 'HEAD' => _pages[id],
+      'POST' => _changes[id],
+      _ => null,
+    };
+    if (pages == null) {
       request.response.statusCode = HttpStatus.methodNotAllowed;
       await request.response.close();
       return true;
@@ -150,6 +157,7 @@ class _Host implements AddonHost {
   final _hearers = <String? Function(String)>[];
   final _settings = <AddonSettings>[];
   AddonPages? _pages;
+  AddonPages? _changes;
 
   @override
   T? find<T extends Object>() => (_provided[T] as T?) ?? _to.find<T>();
@@ -187,6 +195,9 @@ class _Host implements AddonHost {
   void addPages(AddonPages pages) => _pages = pages;
 
   @override
+  void addChanges(AddonPages changes) => _changes = changes;
+
+  @override
   String? get pagesAddress => _to.pagesAddress(id);
 
   void _commit() {
@@ -198,5 +209,7 @@ class _Host implements AddonHost {
     _to._settings.addAll(_settings);
     final pages = _pages;
     if (pages != null) _to._pages[id] = pages;
+    final changes = _changes;
+    if (changes != null) _to._changes[id] = changes;
   }
 }

@@ -357,6 +357,20 @@ class TvService extends ChangeNotifier {
   /// The television's inputs, empty until it has answered.
   List<TvSource> get sources => state.sources;
 
+  /// The inputs, from the list kept on disk when the television has not been
+  /// connected to since the panel started. Empty with no television set up.
+  List<TvSource> get knownInputs {
+    if (!settings.isConfigured) return const [];
+    if (state.sources.isNotEmpty) return state.sources;
+    try {
+      final kept = _sourcesFile;
+      if (kept.existsSync()) return TvSource.listIn(kept.readAsStringSync());
+    } catch (e) {
+      debugPrint('[vidaa] could not read the kept inputs: $e');
+    }
+    return const [];
+  }
+
   /// Re-reads the inputs. Only for an explicit user action — see the note in
   /// [_finishConnected] about what asking costs: it shows the pairing code on
   /// the TV for a moment.
@@ -600,6 +614,36 @@ class TvService extends ChangeNotifier {
     return TvSwitch.done;
   }
 
+  /// Puts the set on the input [id], switching it on first if it is off and
+  /// giving it the time to start: asked too soon, it stays on the last one.
+  Future<TvSwitch> setInput(String id) async {
+    final power = await setPower(true);
+    switch (power) {
+      case TvSwitch.already:
+        if (state.sourceId == id) return TvSwitch.already;
+      case TvSwitch.done || TvSwitch.woken:
+        await _until(
+          () => _sessionUp && state.powerKnown && state.powerOn,
+          const Duration(seconds: 25),
+        );
+        if (!_sessionUp) return TvSwitch.unreachable;
+        await Future<void>.delayed(const Duration(seconds: 2));
+      default:
+        return power;
+    }
+    // Twice, for a set still starting.
+    for (var i = 0; i < 2; i++) {
+      changeSource(id);
+      if (await _until(
+        () => state.sourceId == id,
+        const Duration(seconds: 5),
+      )) {
+        return TvSwitch.done;
+      }
+    }
+    return TvSwitch.ignored;
+  }
+
   /// What to do, with a session up, to switch the set [on] or off, when it
   /// is on or not ([isOn], null when it would not say).
   ///
@@ -666,7 +710,7 @@ class TvService extends ChangeNotifier {
 /// See [TvService.powerStep].
 enum PowerStep { already, leave, wake, key }
 
-/// What became of [TvService.setPower].
+/// What became of [TvService.setPower] or [TvService.setInput].
 enum TvSwitch {
   /// The power key was sent.
   done,
@@ -684,6 +728,9 @@ enum TvSwitch {
   /// It answers, but would not say whether it is on, so the power key —
   /// which toggles — was not pressed.
   unknown,
+
+  /// It was asked for an input, and never said it had changed to it.
+  ignored,
 
   /// It answers, but this panel is not paired with it yet.
   needsPairing,

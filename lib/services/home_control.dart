@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../addons/addon_host.dart' show Switchable;
+import '../config/app_config.dart' show TvAppSettings;
 import 'art_matrix_service.dart' show ArtMatrixResult;
 import 'routines.dart';
 import 'tv_service.dart' show TvSwitch;
-import 'voice_commands.dart' show HomeThing;
+import 'vidaa_client.dart' show TvSource;
+import 'voice_commands.dart' show HomeThing, VoiceCommands, VoiceSwitch;
 
 /// Does what "turn the TV off", "lights on" and "I'm going to bed" ask for:
 /// the television through `TvService`, the lights through Home Assistant's
@@ -24,6 +26,10 @@ class HomeControl {
     required this.stopPlaying,
     required this.screenOff,
     required this.say,
+    this.tvInputs = _noInputs,
+    this.tvInput = _noInput,
+    this.tvApps = _noApps,
+    this.openApp = _noApp,
     this.switchables = _noSwitchables,
     this.artMatrixReady = _never,
     this.artMatrix = _noArtMatrix,
@@ -44,6 +50,11 @@ class HomeControl {
   static Future<List<String>?> _noLights(List<String> keep) =>
       Future.value(null);
   static Future<bool?> _noAnswer(RoutineQuestion q) => Future.value(null);
+  static List<TvSource> _noInputs() => const [];
+  static Future<TvSwitch> _noInput(String id) async => TvSwitch.notSetUp;
+  static TvAppSettings _noApps() => const TvAppSettings();
+  static Future<bool> _noApp(String remote, String app, String link) async =>
+      false;
   static List<Switchable> _noSwitchables() => const [];
   static Future<ArtMatrixResult> _noArtMatrix(bool on) async =>
       ArtMatrixResult.notSetUp;
@@ -55,6 +66,25 @@ class HomeControl {
 
   /// Switches the television: see `TvService.setPower`.
   final Future<TvSwitch> Function(bool on) tv;
+
+  /// The television's inputs: see `TvService.knownInputs`.
+  final List<TvSource> Function() tvInputs;
+
+  /// Puts the television on an input, by its id: see `TvService.setInput`.
+  final Future<TvSwitch> Function(String id) tvInput;
+
+  /// The apps on the box plugged into the television.
+  final TvAppSettings Function() tvApps;
+
+  /// Opens an app on that box: see `TvAppLauncher.open`.
+  final Future<bool> Function(String remote, String app, String link) openApp;
+
+  /// What the television calls the box [tvApps] are on: "Bedroom TV".
+  String get tvBox {
+    final input = tvApps().input;
+    if (input.isEmpty) return '';
+    return tvInputs().where((i) => i.id == input).firstOrNull?.deviceName ?? '';
+  }
 
   /// Whether Home Assistant is set up: the lights, and a routine's own
   /// requests, go through its Assist.
@@ -170,6 +200,48 @@ class HomeControl {
     }
   }
 
+  /// Puts the television on [input], and says what that is — "TV on HDMI 2" —
+  /// or null when there is none set up here.
+  String? switchTvInput(TvSource input) {
+    if (!tvReady()) return null;
+    unawaited(() async {
+      final problem = await _tvAsked(
+        'to ${input.id}',
+        () => tvInput(input.id),
+        quietIfGone: false,
+      );
+      if (problem != null) say(problem);
+    }());
+    final device = input.deviceName.trim();
+    final name = input.name.replaceFirstMapped(
+      RegExp(r'^HDMI(\d)$', caseSensitive: false),
+      (m) => 'HDMI ${m[1]}',
+    );
+    return 'TV on $name${device.isEmpty ? '' : ', $device'}';
+  }
+
+  /// Opens [app] on the box plugged into the television, with the television
+  /// on and showing it first, and says what that is — "HBO Max on the TV" —
+  /// or null when there is no such box here.
+  String? openTvApp(String name, String app) {
+    final apps = tvApps();
+    if (!apps.isConfigured || !assistReady()) return null;
+    unawaited(() async {
+      if (apps.input.isNotEmpty && tvReady()) {
+        final problem = await _tvAsked(
+          'to ${apps.input} for $name',
+          () => tvInput(apps.input),
+          quietIfGone: false,
+        );
+        if (problem != null) return say(problem);
+      }
+      final opened = await _try(openApp(apps.remote, app, apps.linkFor(app)));
+      debugPrint('Home: $name on the TV: ${opened == true}');
+      if (opened != true) say("$name didn't open on the TV.");
+    }());
+    return '$name on the TV';
+  }
+
   /// Sets the Art Matrix to [level] percent, 1 to 100, which puts it on as
   /// well, and says what that is — "Art Matrix 40%" — or null when there is
   /// none set up here, for Home Assistant to be asked instead.
@@ -245,7 +317,7 @@ class HomeControl {
     // out. In the order given too, a scene then a light in it.
     Future<List<String?>> house() async => [
       if ((lightsOn || lightsOff) && assistReady()) await _lights(!lightsOff),
-      if (r.ask.isNotEmpty && assistReady()) await _asks(r.ask),
+      if (r.ask.isNotEmpty) await _asks(r.ask),
       if ((lights.isNotEmpty || r.otherLightsOff) && assistReady())
         await _setLights(r, lights),
     ];
@@ -374,21 +446,31 @@ class HomeControl {
   }
 
   /// The television switched; what to say about it if it went wrong.
-  Future<String?> _tv(bool on, {required bool quietIfGone}) async {
+  Future<String?> _tv(bool on, {required bool quietIfGone}) =>
+      _tvAsked(on ? 'on' : 'off', () => tv(on), quietIfGone: quietIfGone);
+
+  /// The television asked something by [ask] — [what], for the log — and what
+  /// to say about it if it went wrong.
+  Future<String?> _tvAsked(
+    String what,
+    Future<TvSwitch> Function() ask, {
+    required bool quietIfGone,
+  }) async {
     final TvSwitch result;
     try {
-      result = await tv(on);
+      result = await ask();
     } catch (e) {
       debugPrint('Home: TV: $e');
       return "Couldn't reach the TV.";
     }
-    debugPrint('Home: TV ${on ? 'on' : 'off'}: ${result.name}');
+    debugPrint('Home: TV $what: ${result.name}');
     return switch (result) {
       TvSwitch.done || TvSwitch.already || TvSwitch.woken => null,
       TvSwitch.unreachable when quietIfGone => null,
       TvSwitch.unreachable => "The TV isn't answering.",
       TvSwitch.unknown =>
         "The TV wouldn't say whether it was on, so I left it.",
+      TvSwitch.ignored => "The TV didn't change input.",
       TvSwitch.needsPairing =>
         'The TV needs pairing again: in Settings, under TV.',
       TvSwitch.notSetUp => null,
@@ -444,9 +526,27 @@ class HomeControl {
     }
   }
 
+  /// Whether [text] — "turn the PC off" — is for something an add-on
+  /// switches, which Home Assistant knows nothing of; if so, it is done.
+  /// Not the TV or the lights: they are steps of their own, done at the same
+  /// time, and two asking the TV would press its power key twice.
+  bool _addonAsked(String text) {
+    final action = VoiceCommands(
+      pageCount: 0,
+      pages: const [],
+      widgets: const [],
+      switchables: switchables(),
+    ).resolve(text, guessPages: false);
+    if (action is! VoiceSwitch || action.things.isNotEmpty) return false;
+    final done = switchThings(const {}, on: action.on, others: action.others);
+    if (done != null) debugPrint('Home: "$text": $done');
+    return done != null;
+  }
+
   Future<String?> _asks(List<String> asks) async {
     final missed = <String>[];
     for (final text in asks) {
+      if (_addonAsked(text) || !assistReady()) continue;
       try {
         final answer = await assist(text);
         debugPrint('Home: "$text": $answer');

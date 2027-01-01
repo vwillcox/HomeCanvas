@@ -9,8 +9,8 @@ shown and spoken.
 
 Everything is heard and understood **on the Pi**. The microphone is read
 locally, the speech is turned into words by
-[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running two small
-Moonshine recognisers, and the sound is held in memory for a few seconds and
+two small recognisers, [tinyasr](https://github.com/dkaraush/tinyasr) and
+Moonshine (run by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)), and the sound is held in memory for a few seconds and
 then thrown away. Nothing is sent anywhere, with one exception: a request the
 panel can't handle goes to *your* Home Assistant, as text. With voice control
 switched off there is no listener running and nothing holding the microphone
@@ -22,6 +22,7 @@ open.
 - [Your own wake word](#your-own-wake-word)
 - [How to talk to it](#how-to-talk-to-it)
 - [What you can say](#what-you-can-say)
+- [Told out loud](#told-out-loud)
 - [The TV, the lights and routines](#the-tv-the-lights-and-routines)
 - [Asking Home Assistant](#asking-home-assistant)
 - [Trying it without speaking](#trying-it-without-speaking)
@@ -36,7 +37,7 @@ open.
   a webcam with one. The listener follows PipeWire's *default* input,
   whichever that is at the time, so check it with `wpctl status` (the input
   marked `*` under *Sources*) and change it with `wpctl set-default <id>`.
-- About **300 MB** of disk for the speech engine and its two models, and a
+- About **400 MB** of disk for the speech engine and its two models, and a
   little CPU. Recognition only runs once something has been said, not
   continuously. The note taker uses two more small models (about 30 MB),
   which are set up along with them.
@@ -70,11 +71,13 @@ mkdir -p $V/models && cd $V
 python3 -m venv venv
 venv/bin/pip install sherpa-onnx numpy
 
-# The two recognisers
+# The recognisers: tinyasr's model, which HomeCanvas has the library for
+# (the script checks these against their checksums), and Moonshine
+T=https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models
+curl -fsSL $T/en-ru-uk.tzf.gz | gunzip > models/tinyasr-en-ru-uk.tzf
+curl -fsSL $T/silero_vad.onnx.gz | gunzip > models/tinyasr-silero-vad.onnx
 R=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models
-for m in base tiny; do
-  curl -fsSL $R/sherpa-onnx-moonshine-$m-en-int8.tar.bz2 | tar xj -C models
-done
+curl -fsSL $R/sherpa-onnx-moonshine-base-en-int8.tar.bz2 | tar xj -C models
 
 # The note taker's two: a speech finder, and voiceprints for who said what
 curl -fsSL -o models/silero_vad.onnx $R/silero_vad.onnx
@@ -89,15 +92,26 @@ That leaves:
 ~/.local/share/homecanvas/voice/
 ├── venv/                                     python with sherpa-onnx
 └── models/
+    ├── tinyasr-en-ru-uk.tzf                 set to hear English
+    ├── tinyasr-silero-vad.onnx              tinyasr's own speech finder
     ├── sherpa-onnx-moonshine-base-en-int8/
-    ├── sherpa-onnx-moonshine-tiny-en-int8/
     ├── silero_vad.onnx                       the note taker's speech finder
     └── 3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx    and voiceprints
 ```
 
-Both models run on everything said. Neither hears "canvas" every time, but
-they miss it at different times: of twelve "hey canvas" recorded at the
-panel, one heard nine and the other ten, and between them eleven.
+Both run on everything said, because they mishear different things. tinyasr
+is told your wake word, so it listens out for it: of nineteen commands said at
+the panel, near and far, it heard "hey canvas" in all nineteen, where the two
+Moonshine models used before it heard sixteen. What it makes of the command is
+tried first, and Moonshine's version second.
+
+**Set up before tinyasr came?** Voice control goes on working with the two
+Moonshine models it has. To add tinyasr, run `bash
+~/homecanvas/scripts/setup-voice.sh` and switch voice control off and on. The
+small Moonshine model isn't used after that, and its folder,
+`sherpa-onnx-moonshine-tiny-en-int8`, can be deleted. It is still what's used
+on a machine tinyasr has no library for (it has them for 64-bit Raspberry Pi
+and PC, with glibc 2.34 or newer).
 
 To check it hears you, run this, say *"hey canvas, next page"*, and press
 Ctrl-C:
@@ -239,13 +253,13 @@ when you edit the dashboard the commands follow.
 | "next page", "next", "forward" | The next page |
 | "previous page", "back one", "page back" | The page before |
 | "hold", "stay here", "pause pages", "stop turning" | Stops the pages turning on their own |
-| "resume", "continue", "carry on", "start turning" | Lets them turn again |
+| "carry on", "continue", "resume pages", "start turning" | Lets them turn again. So does "resume", when no music was paused |
 | "dashboard" | Opens the dashboard |
 | "all pages", "show me every page", "overview", "zoom out" | Every page at once, each a picture of how it last looked, to touch the one you want; "back" puts it away |
 | "bring the news closer", "zoom in on the calendar", "make the weather bigger", "the stocks up close" | Turns to that widget's page and brings its tile close: it fills the screen, larger, to read from across the room |
 
 A page you ask for by name or number is **held** there until you say
-*"resume"* or tap the page dots. Otherwise the panel would turn away from it
+*"carry on"* or tap the page dots. Otherwise the panel would turn away from it
 before you'd read it.
 
 A tile brought close goes back with *"back"*, or by itself after two minutes,
@@ -277,12 +291,20 @@ their schedule right now are skipped.
 
 ### Music
 
-Asked of whatever is playing: Spotify, or a phone's music over Bluetooth.
+It goes to **whatever played last**: the radio, StreamingSoundtracks, Spotify,
+a phone or computer over Bluetooth, or a speaker of Music Assistant's (or
+another music speaker) in Home Assistant. If something is playing, that's the
+one. If nothing is, it's the one that stopped most recently, even if the panel
+has been restarted since.
 
 | Say | Does |
 |---|---|
-| "play", "play music", "unpause", "resume music" | Play |
-| "pause", "stop", "pause the music" | Pause |
+| "play", "resume", "play some music", "unpause" | Play, carrying on with what played last |
+| "pause", "stop", "pause the music" | Pause; the radio is switched off, and "play" tunes it in again |
+| "play some music on Music Assistant", "resume Spotify", "play music on my phone" | Plays that one instead, pausing whatever else the panel is playing |
+| "play StreamingSoundtracks", "play Radio 4" | Tunes the radio in to it. 1980s.FM, Adagio.FM, Death.FM and Entranced.FM work too |
+| "pause Spotify", "stop StreamingSoundtracks", "skip this song on Music Assistant" | The same for the one you name |
+| "play music on the bedroom speaker" | A Home Assistant speaker by its name. Say *music*, so it isn't mistaken for a television |
 | "skip", "next song", "next track" | Next track |
 | "previous song", "last track", "skip back" | Previous track |
 | "volume up", "louder", "turn it up" | 10% louder |
@@ -290,7 +312,15 @@ Asked of whatever is playing: Spotify, or a phone's music over Bluetooth.
 | "mute", "unmute" | Mute and unmute |
 
 *"Pause"* and *"stop"* on their own always mean the music. To stop the pages
-turning, say *"hold"*.
+turning, say *"hold"*. *"Resume"* means the music if some was paused in the
+last twelve hours, and the pages otherwise; *"carry on"* and *"resume pages"*
+always mean the pages.
+
+Music Assistant plays on the panel's own speaker, if it has one with
+"HomeCanvas" or the panel's host name in its name, and otherwise on the one
+that played last. With nothing in its queue it plays your favourites, or
+anything in your library if you have none. Home Assistant has to be set up in
+Settings.
 
 ### Photos
 
@@ -351,11 +381,38 @@ always does.
 | "camera" / "hide the camera" | Shows or hides the camera overlay, if one is set up |
 | "back", "close", "close that", "exit" | Closes whatever is open, like the back button |
 
+## Told out loud
+
+Ask, and the panel says it. Ask it to *show* you something, and it turns to
+it instead.
+
+| Say | Hears back |
+|---|---|
+| "what's the weather", "weather", "will it rain today" | The weather now, today's high and low, and when rain is likely |
+| "what's the weather tomorrow", "what's Saturday's weather" | That day's, up to six days ahead |
+| "what's the temperature", "temp", "how cold is it" | How warm it is outside, what it feels like, and inside too with an indoor sensor set up |
+| "headlines", "read me the news", "what's in the news" | The top five headlines from your News tiles, or from BBC News if you have none |
+| "read me the tech headlines" | The same from one topic, by its name in the News tile |
+| "stop" | Stops the reading |
+
+The music is paused for it and carries on after. It's said at the **Speech**
+volume, quieter at night, and not at all while Do Not Disturb is on. The
+weather is for the place in **Settings → Weather**.
+
+*"Show the weather"* and *"show the headlines"* still turn to those pages,
+*"news"* on its own to the News page, and *"weather forecast"* on its own
+opens the full-screen forecast. The temperature somewhere else, *"indoors"* or
+*"in the bedroom"*, is asked of Home Assistant. So is the weather if the panel
+has no forecast.
+
 ## The TV, the lights and routines
 
 | Say | Does |
 |---|---|
 | "turn the TV on", "TV off", "switch off the telly" | Switches the television in **Settings → TV** on or off |
+| "switch the TV to HDMI 2", "HDMI one", "change the input to the PlayStation", "watch live TV" | Puts the TV on that input, switching it on first if it's off |
+| "open HBO Max", "put YouTube on the TV" | Opens that app on the Google TV or Android TV plugged into the television: see below |
+| "change the TV input" | The dashboard's TV remote, full screen, to pick one |
 | "turn the lights off", "lights on", "lights out" | Every light Home Assistant's Assist can see |
 | "turn the TV and the lights off" | Both |
 | "turn the PC off", "switch on the computer", "turn the study PC on" | A computer running the HomeCanvas helper, with the **PC control** add-on: see below |
@@ -372,6 +429,50 @@ it has to, even with no TV tile on screen, and reads whether the set is on
 from what it reports. A set switched off beyond standby, which answers
 nothing, gets a Wake-on-LAN packet. The panel learns the set's hardware
 address the first time it reaches it, so there's nothing to set up.
+*"The smart TV"* and *"the Hisense"* are this television too.
+
+**Its inputs** are the ones on the TV remote, by number or by the name the set
+gives what's plugged in. If you've never seen any there, tap refresh on the
+remote's inputs once. A device's name needs the TV or the input said with it:
+*"switch the TV to the PlayStation"*. *"Turn the bedroom TV on"* still goes to
+Home Assistant, even if the set calls one of its inputs that. If the set
+doesn't change, the panel says *"The TV didn't change input."*
+
+**Apps on a Google TV or Android TV** plugged into it are opened through Home
+Assistant's *Android TV Remote* integration. The television is switched on and
+put on the box's input first, and the box is woken if it's asleep. There's no
+page for this in Settings yet: with HomeCanvas stopped, add `apps` under `tv`
+in `~/.config/homecanvas/config.json`:
+
+```json
+"apps": {
+  "remote": "remote.google_tv",
+  "input": "HDMI1",
+  "names": {
+    "HBO Max": "com.wbd.stream",
+    "HBO": "com.wbd.stream",
+    "YouTube": "com.google.android.youtube.tv",
+    "Example": "com.example.tv"
+  },
+  "links": {
+    "com.example.tv": "example://"
+  }
+}
+```
+
+`remote` is the box's remote in Home Assistant, `input` the television's input
+it's on, and `names` what you call each app, with its package name. To find
+one, open the app and look at the remote's `current_activity` in Home
+Assistant (**Developer tools → States**).
+
+A Google TV Streamer doesn't open an app by its package name, only by a link
+the app answers to. The panel knows those for HBO Max and YouTube; give any
+other's under `links`, by its package name. For an app that is the box's home
+screen, put `HOME`, which presses the Home button.
+
+YouTube needs *"on the TV"*, because
+the panel plays YouTube itself. An app that doesn't come up is said: *"HBO Max
+didn't open on the TV."*
 
 **The lights** go to Home Assistant's Assist as *"turn off all the lights"*.
 That's every light exposed to it (**Settings → Voice assistants → Expose**),
@@ -387,7 +488,8 @@ going to bed"*, and *"good night"* is *"goodnight"*. A routine can switch the
 lights, the TV and the Art Matrix on or off, mute or unmute the Art Matrix,
 stop what's playing, put the screen out, and ask
 Home Assistant for more (*"turn off the purifier"*, *"activate PC mode"*), one
-request per line. Its reply is spoken unless Do Not Disturb is on. Only what
+request per line. *"Turn the PC off"* works there too, with the **PC control**
+add-on. Its reply is spoken unless Do Not Disturb is on. Only what
 went wrong is said aloud otherwise: *"The TV isn't answering."* A routine's
 phrase wins over the panel's own, so a *"good morning"* routine replaces
 **Your day** for those words.
@@ -520,7 +622,8 @@ it knows is never rewritten.
 
 Questions (*what, how, is, who, when, tell…*) and switching words (*off,
 set, dim, brighten, lock, unlock, add, turn … on*) **always** go to Home
-Assistant, never to a page. So *"what's the weather"* asks Assist, while
+Assistant, never to a page, unless the panel [answers them
+itself](#told-out-loud). So *"what's the pollen like"* asks Assist, while
 *"show the weather"* turns to the weather widget. A common mishearing of "turn" at
 the start ("term the lamp off") is corrected before it's sent.
 
@@ -530,6 +633,11 @@ exposed"*, that's the fix. Give devices and areas the names you'd say
 (*"lounge"*, *"lamp"*) as aliases there. For phrasings of your own, add
 [custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/)
 in `custom_sentences/en/` in Home Assistant's config folder.
+
+A room's lights with neither on nor off said — *"turn the lounge lights"* —
+are passed to Assist too, never taken for a page. Assist has no answer to that
+by itself: an automation in Home Assistant with a *Sentence* trigger can make
+it switch them over.
 
 ## Trying it without speaking
 

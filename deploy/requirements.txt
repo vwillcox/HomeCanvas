@@ -1,6 +1,7 @@
 # Python packages for voice control and the note taker
 # (deploy/voice_listener.py, deploy/wake_trainer.py and
 # deploy/meeting_recorder.py). scripts/setup-voice.sh installs these into
-# ~/.local/share/homecanvas/voice/venv; see VOICE.md.
+# ~/.local/share/homecanvas/voice/venv; see VOICE.md. tinyasr isn't a package:
+# its library is in deploy/tinyasr.
 numpy
 sherpa-onnx

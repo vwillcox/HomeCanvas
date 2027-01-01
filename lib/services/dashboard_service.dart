@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart' show Size;
 import '../dashboard/dashboard_fonts.dart';
 import '../dashboard/dashboard_model.dart';
 import '../dashboard/dashboard_theme.dart';
+import '../dashboard/smart_slot.dart';
 import '../dashboard/live_preview.dart';
 import '../dashboard/tile_renderer.dart';
 import '../config/app_config.dart' show SenderToken;
@@ -779,8 +780,17 @@ class DashboardService extends ChangeNotifier {
         return await _serveFont(request, path.substring('/fonts/'.length));
       }
 
-      // An add-on's own pages: reading only, on the same terms as the rest,
-      // or a paired device's token — see [_pairedDeviceReading].
+      // An add-on's own pages: read on the same terms as the rest, or with
+      // a paired device's token — see [_pairedDeviceReading]. A change has
+      // to say it comes from a page here: a browser always sends an Origin
+      // with one, so unlike elsewhere none at all is refused too.
+      if (path.startsWith('/addon/') &&
+          request.method != 'GET' &&
+          request.method != 'HEAD' &&
+          (request.headers.value('origin') == null ||
+              !_fromThisSite(request))) {
+        return await _status(request, HttpStatus.forbidden);
+      }
       if (path.startsWith('/addon/') &&
           (await addonPages?.call(request) ?? false)) {
         return;
@@ -804,7 +814,7 @@ class DashboardService extends ChangeNotifier {
   Map<String, dynamic> _previewLines() {
     final data = _previewData?.call() ?? const PreviewData();
     final out = <String, dynamic>{};
-    for (final w in settings.widgets) {
+    for (final w in settings.everyWidget) {
       final type = WidgetRegistry.find(w.type);
       final live = type?.live;
       if (live == null) continue;
@@ -1302,7 +1312,7 @@ class DashboardService extends ChangeNotifier {
     final config = DashboardWidgetConfig.fromJson(
       (data['widget'] as Map).cast<String, dynamic>(),
     );
-    keepSecrets(config, settings.widgets);
+    keepSecrets(config, settings.everyWidget);
     final png = await render(
       TileRenderRequest(
         config: config,
@@ -1384,8 +1394,9 @@ class DashboardService extends ChangeNotifier {
 
     final incoming = DashboardSettings.fromJson(data);
     final current = settings;
+    final saved = current.everyWidget;
     for (final w in incoming.widgets) {
-      keepSecrets(w, current.widgets);
+      keepSecrets(w, saved);
     }
     // The editor owns the layout and the theme; it has no business changing
     // whether the mode exists or which port it is served on, both of which
@@ -1426,12 +1437,24 @@ class DashboardService extends ChangeNotifier {
   static Map<String, dynamic> maskSecrets(Map<String, dynamic> json) {
     Object? masked(Object? w) {
       if (w is! Map || w['options'] is! Map) return w;
+      final options = w['options'] as Map;
+      if (w['type'] == smartSlotType && options[slotWidgetsKey] is List) {
+        return {
+          ...w.cast<String, dynamic>(),
+          'options': {
+            ...options.cast<String, dynamic>(),
+            slotWidgetsKey: [
+              for (final e in options[slotWidgetsKey] as List) masked(e),
+            ],
+          },
+        };
+      }
       final secret = _secretKeys('${w['type']}');
       if (secret.isEmpty) return w;
       return {
         ...w.cast<String, dynamic>(),
         'options': {
-          for (final e in (w['options'] as Map).entries)
+          for (final e in options.entries)
             '${e.key}': secret.contains(e.key) && '${e.value ?? ''}'.isNotEmpty
                 ? secretMask
                 : e.value,
@@ -1449,12 +1472,16 @@ class DashboardService extends ChangeNotifier {
   /// Puts back the key saved for [w] wherever it has only [secretMask] —
   /// taken from the tile of the same id and type in [saved], and from no
   /// other, so a tile cannot borrow another's key. With none saved, the
-  /// setting is left empty.
+  /// setting is left empty. For a smart slot, each of its widgets' keys:
+  /// [saved] is the dashboard's `everyWidget`.
   @visibleForTesting
   static void keepSecrets(
     DashboardWidgetConfig w,
     List<DashboardWidgetConfig> saved,
   ) {
+    for (final e in SlotEntry.of(w)) {
+      keepSecrets(e.widget, saved);
+    }
     final secret = _secretKeys(w.type);
     if (secret.isEmpty) return;
     final before = saved
@@ -1624,7 +1651,7 @@ class DashboardService extends ChangeNotifier {
     if (addons == null) return _status(request, HttpStatus.notFound);
     Future<void> listed({bool fresh = false}) async => _json(request, {
       ...await addons.listing(
-        {for (final w in settings.widgets) w.type},
+        {for (final w in settings.everyWidget) w.type},
         theme: settings.themeId,
         fresh: fresh,
       ),

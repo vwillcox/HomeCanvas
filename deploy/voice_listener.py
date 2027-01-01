@@ -3,7 +3,7 @@
 installer — and for what is said after it.
 
 Everything happens on this machine: the microphone is read through PipeWire
-and the speech is recognised here by sherpa-onnx. Nothing is sent anywhere
+and the speech is recognised here by tinyasr and sherpa-onnx. Nothing is sent anywhere
 and nothing is kept — the sound is held for a few seconds, in memory, and
 only the words made of it leave this program.
 
@@ -60,6 +60,7 @@ import urllib.request
 import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tiny_asr import TinyAsr  # noqa: E402
 from wake_word import WakeWord, words as wake_words  # noqa: E402
 
 RATE = 16000
@@ -67,14 +68,17 @@ RATE = 16000
 CHUNK = RATE // 10 * 2
 
 HOME = os.path.expanduser("~/.local/share/homecanvas/voice")
-# Two recognisers, a larger one and a small, both run on everything said.
-# Neither hears "canvas" every time, and they miss it at different times:
-# of twelve "hey canvas" recorded at the panel one heard nine and the other
-# ten, and between them eleven.
-MODELS = [
-    os.path.join(HOME, "models/sherpa-onnx-moonshine-base-en-int8"),
-    os.path.join(HOME, "models/sherpa-onnx-moonshine-tiny-en-int8"),
-]
+MODELS = os.path.join(HOME, "models")
+# Two recognisers, both run on everything said, as they mishear different
+# things: tinyasr, which is told the wake words to expect, and then the larger
+# Moonshine. Of nineteen commands said at the panel, near and far, tinyasr
+# heard the wake words in all of them and the two Moonshines in sixteen; and
+# what tinyasr got wrong ("pulls the music") Moonshine mostly had right.
+#
+# The small Moonshine takes tinyasr's place where that isn't set up: a panel
+# from before it, or a machine there is no tinyasr for.
+MOONSHINE = os.path.join(MODELS, "sherpa-onnx-moonshine-base-en-int8")
+MOONSHINE_SMALL = os.path.join(MODELS, "sherpa-onnx-moonshine-tiny-en-int8")
 KIOSK = "http://127.0.0.1:8766"
 
 
@@ -216,13 +220,14 @@ def listen_for(message):
     return max(0, min(int(seconds * 10), 300))
 
 
-def load_recognisers():
-    """Both recognisers, loaded. Raises when sherpa-onnx or a model is not
-    there — for the caller to say so."""
-    import sherpa_onnx
+class Moonshine:
+    """A Moonshine recogniser, loaded from its folder. Raises when
+    sherpa-onnx or the model is not there."""
 
-    return [
-        sherpa_onnx.OfflineRecognizer.from_moonshine(
+    def __init__(self, model):
+        import sherpa_onnx
+
+        self._recogniser = sherpa_onnx.OfflineRecognizer.from_moonshine(
             preprocessor=os.path.join(model, "preprocess.onnx"),
             encoder=os.path.join(model, "encode.int8.onnx"),
             uncached_decoder=os.path.join(model, "uncached_decode.int8.onnx"),
@@ -230,8 +235,26 @@ def load_recognisers():
             tokens=os.path.join(model, "tokens.txt"),
             num_threads=2,
         )
-        for model in MODELS
-    ]
+
+    def hear(self, samples):
+        """The words in [samples]: 16 kHz mono, a numpy array of float32."""
+        stream = self._recogniser.create_stream()
+        stream.accept_waveform(RATE, samples)
+        self._recogniser.decode_stream(stream)
+        return stream.result.text
+
+
+def load_recognisers(expect="", tiny_asr=TinyAsr, moonshine=Moonshine):
+    """The recognisers, loaded, the likelier right first. [expect] is the
+    wake phrase, for tinyasr to listen out for. Raises when Moonshine is not
+    there — for the caller to say so; without tinyasr it does as it did
+    before there was one."""
+    try:
+        first = tiny_asr(MODELS, expect=expect)
+    except Exception as exc:  # noqa: BLE001 - any reason: there is another
+        print(f"tinyasr not used: {exc}", file=sys.stderr, flush=True)
+        return [moonshine(MOONSHINE), moonshine(MOONSHINE_SMALL)]
+    return [first, moonshine(MOONSHINE)]
 
 
 def transcribe(recognisers, sound):
@@ -239,13 +262,7 @@ def transcribe(recognisers, sound):
     import numpy
 
     samples = numpy.frombuffer(sound, dtype=numpy.int16).astype(numpy.float32) / 32768
-    texts = []
-    for recogniser in recognisers:
-        stream = recogniser.create_stream()
-        stream.accept_waveform(RATE, samples)
-        recogniser.decode_stream(stream)
-        texts.append(stream.result.text.lower().strip())
-    return texts
+    return [recogniser.hear(samples).lower().strip() for recogniser in recognisers]
 
 
 def microphone(target=None):
@@ -276,7 +293,7 @@ def main():
             pass  # Not JSON: "hey canvas" it is.
 
     try:
-        recognisers = load_recognisers()
+        recognisers = load_recognisers(expect=WAKE.phrase)
         if args.file:
             mic = open(args.file, "rb")
         else:
