@@ -1239,6 +1239,17 @@ class VoiceCommands {
     if (said.isEmpty) return false;
     if (_questions.contains(said.first)) return true;
     if (said.any(_switching.contains)) return true;
+    // "Turn the lounge lights", with no on or off, and "lounge lights on":
+    // a light is never a page, though "lights" sounds like "flights". But
+    // "turn to the lights" asks for one.
+    if (said.any(_lightWords.contains)) {
+      final verb = said.indexWhere(const {'turn', 'switch'}.contains);
+      if (verb < 0
+          ? said.last == 'on'
+          : said.elementAtOrNull(verb + 1) != 'to') {
+        return true;
+      }
+    }
     // "Turn the lamp on", "switch on the fan" — but not "switch to the
     // stocks" or "turn to page three", which are the panel's.
     return (said.first == 'turn' || said.first == 'switch') &&

@@ -634,6 +634,11 @@ exposed"*, that's the fix. Give devices and areas the names you'd say
 [custom sentences](https://www.home-assistant.io/voice_control/custom_sentences/)
 in `custom_sentences/en/` in Home Assistant's config folder.
 
+A room's lights with neither on nor off said — *"turn the lounge lights"* —
+are passed to Assist too, never taken for a page. Assist has no answer to that
+by itself: an automation in Home Assistant with a *Sentence* trigger can make
+it switch them over.
+
 ## Trying it without speaking
 
 The kiosk's control port on the Pi takes commands as typed text, which is

@@ -131,6 +131,44 @@ void main() {
       expect(_switched('hey canvas lights on'), 'lights on');
     });
 
+    test('a room\'s lights are never the flights page', () {
+      final panel = VoiceCommands(
+        pageCount: 2,
+        pages: const [
+          DashboardPage(name: 'Main'),
+          DashboardPage(name: ''),
+        ],
+        widgets: [
+          DashboardWidgetConfig(
+            id: 'planes',
+            type: 'planes',
+            x: 0,
+            y: 0,
+            width: 3,
+            height: 2,
+            page: 1,
+          ),
+        ],
+        nameOf: (_) => 'Planes',
+      );
+      for (final said in [
+        'hey canvas turn the lounge lights',
+        'hey canvas turn the hallway light',
+        'hey canvas switch the bedroom lights',
+        'hey canvas lounge lights on',
+        // The wake words misheard.
+        'hake and ruth turn the hallway light on',
+      ]) {
+        expect(panel.resolve(said), isNull, reason: said);
+      }
+      for (final said in [
+        'hey canvas turn to the flights',
+        'hey canvas show me the flights',
+      ]) {
+        expect(panel.resolve(said), isA<VoiceShowPage>(), reason: said);
+      }
+    });
+
     test('both at once', () {
       expect(
         _switched('hey canvas turn the tv and the lights off'),
