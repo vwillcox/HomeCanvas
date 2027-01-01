@@ -1,8 +1,9 @@
 # Changelog
 
-## 2.2.0 — unreleased
+## 2.2.0 — 2027-01-01
 
-Android apps on the panel, for the Android apps add-on.
+Voice control hears better and does more, several widgets can share one
+place, and the panel is ready for Android apps.
 
 - **A Dashboard button over Android apps.** An Android app opened from the
   dashboard fills the screen, with a small button halfway down its right
@@ -55,6 +56,9 @@ Android apps on the panel, for the Android apps add-on.
   headlines": the panel says it out loud, with the music paused, and "stop"
   stops it. "Show the weather" still turns to its page. These used to go to
   Home Assistant, which is still asked when the panel has no answer.
+- **A room's lights are never taken for a page.** "Turn the lounge lights",
+  with neither on nor off said, opened the flights page; it now goes to Home
+  Assistant, where an automation can answer it.
 - "The R matrix", "the old matrix" and "the arm matrix" are taken for the Art
   Matrix, as that is how it has been misheard.
 - **Parcel pages over their tile on Hyprland**, as on labwc, rather than in
