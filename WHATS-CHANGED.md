@@ -1,6 +1,6 @@
-# What's changed in test build 2.2.0-h
+# What's changed in test build 2.2.0-i
 
-This is the **`testing`** branch, **test build 2.2.0-h**: HomeCanvas 2.1.2
+This is the **`testing`** branch, **test build 2.2.0-i**: HomeCanvas 2.1.2
 with changes that aren't in the stable version yet.
 
 > **A testing version is unstable and still being tested.** It may not
@@ -79,6 +79,8 @@ with changes that aren't in the stable version yet.
 
 ## 9. Smaller things
 
+- *"Turn the lounge lights"*, with neither on nor off said, no longer opens the
+  flights page: it goes to Home Assistant, where an automation can answer it.
 - "The R matrix" and "the old matrix" are taken for the Art Matrix.
 
 - The PC stats add-on's words can be translated, and American spelling no
