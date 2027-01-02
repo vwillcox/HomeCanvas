@@ -511,6 +511,14 @@
       "height": 4
     },
     {
+      "type": "sound_visualiser",
+      "name": "Sound visualiser",
+      "description": "The sound in the room, drawn live from the panel’s microphones. Touch it for the whole screen.",
+      "category": "Photos, music & TV",
+      "width": 4,
+      "height": 2
+    },
+    {
       "type": "speedtest",
       "name": "Speed test",
       "description": "Runs Ookla speedtest and shows download and upload on one dial as it goes, with ping, jitter and packet loss. Tap to start. Needs the speedtest CLI installed — see INSTALL.md.",

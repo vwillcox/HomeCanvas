@@ -50,6 +50,7 @@ SPELLING = {
     "prioritise": "prioritize", "summarise": "summarize",
     "apologise": "apologize", "realise": "realize",
     "optimise": "optimize", "optimised": "optimized",
+    "visualiser": "visualizer", "equaliser": "equalizer",
     "synchronise": "synchronize", "synchronised": "synchronized",
     "authorise": "authorize", "authorised": "authorized",
     "personalise": "personalize", "personalised": "personalized",
